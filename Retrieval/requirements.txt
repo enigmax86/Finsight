@@ -1,0 +1,13 @@
+langchain
+langgraph
+langchain_community
+langchain_openai
+langchain_core
+pydantic
+typing_extensions
+typing
+tiktoken
+chromadb
+langchainhub
+pypdf
+pathway
