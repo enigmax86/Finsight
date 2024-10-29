@@ -1,6 +1,6 @@
 from langchain.schema import Document
 
-from agents import metadata_extractor, missing_info_detector, retrieval_grader, question_rewriter, rag_chain , create_retrieval_agent
+from agents import metadata_extractor, missing_info_detector, retrieval_grader, question_rewriter, rag_chain, rerank_documents, create_retrieval_agent
 
 from tools import web_search_tool
 
@@ -82,6 +82,7 @@ def generate(state):
     print("---GENERATE---")
     question = state["question"]
     documents = state["documents"]
+    documents=rerank_documents(question,documents)
 
     # RAG generation
     generation = rag_chain.invoke({"context": documents, "question": question})
