@@ -20,7 +20,7 @@ from langchain_chroma import Chroma
 
 from langchain_groq import ChatGroq
 
-groq_api_key = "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"
+groq_api_key = "GROQ_API_KEY"
 
 # LLM
 llm = ChatGroq(groq_api_key = groq_api_key , model_name = "Gemma2-9b-It")
