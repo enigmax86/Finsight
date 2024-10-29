@@ -1,0 +1,73 @@
+
+import logging
+logging.basicConfig(level=logging.DEBUG)
+import os
+# from dotenv import load_dotenv
+import pathway as pw
+from pathway.udfs import DiskCache, ExponentialBackoffRetryStrategy
+from pathway.xpacks.llm import embedders, llms, parsers, prompts
+from pathway.xpacks.llm.question_answering import BaseRAGQuestionAnswerer
+from pathway.xpacks.llm.vector_store import VectorStoreServer
+
+# load_dotenv("new.env")
+os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract/tessdata/"
+
+# pw.set_license_key(os.getenv("pathway_key"))
+OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(name)s %(levelname)s %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+folder = pw.io.fs.read(
+    path="./data/",
+    format="binary",
+    with_metadata=True,
+)
+sources = [
+    folder,
+]  # define the inputs (local folders & files, google drive, sharepoint, ...)
+chat = llms.OpenAIChat(
+    model="gpt-4o",
+    retry_strategy=ExponentialBackoffRetryStrategy(max_retries=6),
+    cache_strategy=DiskCache(),
+    temperature=0.0,
+)
+app_host = "0.0.0.0"
+app_port = 7000
+parser = parsers.OpenParse()
+embedder = embedders.OpenAIEmbedder(cache_strategy=DiskCache())
+doc_store = VectorStoreServer(
+        *sources,
+        embedder=embedder,
+        splitter=None,  # OpenParse parser handles the chunking
+        parser=parser,
+    )
+doc_store.run_server(app_host, app_port, threaded = True, with_cache=True)
+
+
+### Testing on vector client of pathways ###
+
+# db = VectorStoreClient(host=app_host, port=app_port)
+
+# q = "what is the totalstockholders equity as of december 31, 2022"
+# print(db.query(q,k=3))
+
+# Output = [{'dist': 0.14999115467071533, 'metadata': {'created_at': 1730220317, 'modified_at': 1730220317, 'owner': 'resnick', 'path': 'data/20230203_alphabet_10K.pdf', 'seen_at': 1730222583}, 'text': 'text1'}, {'dist': 0.15165269374847412, 'metadata': {'created_at': 1730220317, 'modified_at': 1730220317, 'owner': 'resnick', 'path': 'data/20230203_alphabet_10K.pdf', 'seen_at': 1730222583}, 'text': 'text2'}, {'dist': 0.15495169162750244, 'metadata': {'created_at': 1730220317, 'modified_at': 1730220317, 'owner': 'resnick', 'path': 'data/20230203_alphabet_10K.pdf', 'seen_at': 1730222583}, 'text': "text3"}]
+
+### Testing on basic rag ###
+
+# app = BaseRAGQuestionAnswerer(
+#         llm=chat,
+#         indexer=doc_store,
+#         search_topk=6,
+#         short_prompt_template=prompts.prompt_qa,
+#     )
+# app.build_server(host=app_host, port=app_port)
+# app.run_server(with_cache=True, terminate_on_error=False)
+
+### Commands ###
+
+# curl -X 'POST' 'http://0.0.0.0:8000/v1/pw_list_documents' -H 'accept: */*' -H 'Content-Type: application/json'
+# curl -X 'POST'   'http://0.0.0.0:8000/v1/pw_ai_answer'   -H 'accept: */*'   -H 'Content-Type: application/json'   -d '{"prompt": "what is the TotalStockholders equity as of December 31, 2022`"}'
