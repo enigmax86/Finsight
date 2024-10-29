@@ -12,3 +12,5 @@ langchainhub
 pypdf
 pathway
 langchain_groq
+langchain-chroma
+langchain-nomic

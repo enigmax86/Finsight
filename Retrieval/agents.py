@@ -171,3 +171,39 @@ def create_retrieval_agent(data_folder: str, persist_dir: str = "chroma_db") -> 
     """
     vectorstore = load_documents_and_build_vectorstore(data_folder, persist_dir)
     return RetrievalMethods(vectorstore)
+
+
+# Define the metadata structure for reranking
+class DocumentRerank(BaseModel):
+    """Structure for document reranking based on query relevance."""
+    relevance_score: float = Field(description="A numerical score indicating document relevance to the query.")
+    summary: str = Field(description="Short summary highlighting why this document is relevant to the query.")
+
+# System prompt for reranking
+reranking_system_prompt = """You are a document reranker that evaluates the relevance of retrieved documents to a user's query. 
+Given a document and a query, assign a relevance score between 0 and 1 (1 being the highest relevance) based on how well the document addresses the query.
+Additionally, provide a brief summary explaining why the document is relevant to the query."""
+
+rerank_prompt_template = ChatPromptTemplate.from_messages(
+    [
+        ("system", reranking_system_prompt),
+        ("human", "Query: {query}\nDocument: {document}\nProvide a relevance score and explanation for this document.")
+    ]
+)
+reranker = rerank_prompt_template | llm.with_structured_output(DocumentRerank)
+
+# Reranking function to score each document based on relevance to the query
+def rerank_documents(query: str, documents: List[str]) -> List[Tuple[str, float]]:
+    reranked_docs = []
+    
+    # Apply the reranking prompt to each document
+    for document in documents:
+        result = reranker.invoke(query=query, document=document)
+        reranked_docs.append((document, result.relevance_score))
+
+    # Sort documents by relevance score (highest first)
+    reranked_docs = sorted(reranked_docs, key=lambda x: x[1], reverse=True)
+    reranked=[]
+    for doc, score in reranked_docs :
+        reranked.append(doc)
+    return reranked
