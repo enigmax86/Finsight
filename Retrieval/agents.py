@@ -1,13 +1,29 @@
 from typing import List, Optional
+import os
 
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
 
 from pydantic import BaseModel, Field
 from langchain import hub
 from langchain_core.output_parsers import StrOutputParser
 
-llm = ChatOpenAI(model="gpt-4-turbo", temperature=0)
+from typing import List, Optional
+from langchain.schema import Document
+from langchain_core.prompts import ChatPromptTemplate
+from langchain.vectorstores import VectorStore
+from langchain_nomic.embeddings import NomicEmbeddings
+from langchain.chains import RetrievalQA
+from pydantic import BaseModel
+from utils.input_processing import load_and_index_pdfs
+# from langchain_community.vectorstores import Chroma
+from langchain_chroma import Chroma
+
+from langchain_groq import ChatGroq
+
+groq_api_key = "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"
+
+# LLM
+llm = ChatGroq(groq_api_key = groq_api_key , model_name = "Gemma2-9b-It")
 
 # Define the metadata structure that the agent will output
 class QueryMetadata(BaseModel):
@@ -21,7 +37,7 @@ Identify key information such as:
 1. Company name
 2. Filing date or date range
 3. Main topics of interest like revenue, net income, risk factors, ESG (Environmental, Social, and Governance)
-
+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
 Respond with the metadata in a structured format.
 """
 metadata_extraction_prompt = ChatPromptTemplate.from_messages(
@@ -96,3 +112,62 @@ prompt = hub.pull("rlm/rag-prompt")
 def format_docs(docs):
     return "\n\n".join(doc.page_content for doc in docs)
 rag_chain = prompt | llm | StrOutputParser()
+
+
+class RetrievalMethods:
+    def __init__(self, vectorstore: VectorStore):
+        self.vectorstore = vectorstore
+
+    def keyword_search(self, query: str) -> List[Document]:
+        """Retrieve documents using keyword search."""
+        return self.vectorstore.similarity_search(query)
+
+    def semantic_search(self, query: str, top_k: int = 5) -> List[Document]:
+        """Retrieve documents using semantic search based on embeddings."""
+        return self.vectorstore.similarity_search(query, k=top_k)
+
+
+def load_documents_and_build_vectorstore(data_folder: str, persist_dir: str = "chroma_db") -> VectorStore:
+    """
+    Load PDF files from a folder, process them, and return a persistent vector store.
+    
+    Args:
+        data_folder (str): The folder where PDF documents are stored.
+        persist_dir (str): The directory where the Chroma vector store will be saved.
+        
+    Returns:
+        VectorStore: A vector store with persisted embeddings.
+    """
+    embedding = NomicEmbeddings(model="nomic-embed-text-v1.5", inference_mode="local")
+
+    # Check if the vector store already exists in the specified directory
+    if os.path.exists(persist_dir):
+        chromaVectorStore = Chroma(persist_directory=persist_dir, embedding_function=embedding)
+    else:
+        # Load and index documents, then store in Chroma
+        docs = load_and_index_pdfs(data_folder)
+        chromaVectorStore = Chroma.from_documents(
+            documents=docs,
+            collection_name="rag-chroma",
+            embedding=embedding,
+            persist_directory=persist_dir 
+        )
+        # Save the vector store to the directory
+        chromaVectorStore.persist()
+
+    return chromaVectorStore
+
+
+def create_retrieval_agent(data_folder: str, persist_dir: str = "chroma_db") -> RetrievalMethods:
+    """
+    Initialize the retrieval agent with a persistent vector store.
+    
+    Args:
+        data_folder (str): The folder where PDF documents are stored.
+        persist_dir (str): The directory where the Chroma vector store will be saved or loaded from.
+        
+    Returns:
+        RetrievalMethods: A retrieval agent with access to the vector store.
+    """
+    vectorstore = load_documents_and_build_vectorstore(data_folder, persist_dir)
+    return RetrievalMethods(vectorstore)

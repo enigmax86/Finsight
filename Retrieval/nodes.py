@@ -1,6 +1,6 @@
 from langchain.schema import Document
 
-from agents import metadata_extractor, missing_info_detector, retrieval_grader, question_rewriter, rag_chain
+from agents import metadata_extractor, missing_info_detector, retrieval_grader, question_rewriter, rag_chain , create_retrieval_agent
 
 from tools import web_search_tool
 
@@ -8,6 +8,7 @@ from tools import web_search_tool
 def extract_metadata(state):
     """
     Extract metadata from the user query to optimize document retrieval.
+    export TAVILY_API_KEY="your-api-key"
 
     Args:
         state (dict): The current graph state
@@ -37,24 +38,35 @@ def extract_metadata(state):
         }
     }
 
-def retrieve(state):
-    """
-    Retrieve documents
 
-    Args:
-        state (dict): The current graph state
+def retrieve(state, method='semantic_search'):
 
-    Returns:
-        state (dict): New key added to state, documents, that contains retrieved documents
-    """
-    print("---RETRIEVE---")
+    """Retrieve documents using the specified method."""
+    print(f"---RETRIEVE USING METHOD: {method.upper()}---")
+
     question = state["question"]
-    no_of_retrievals=state["no_of_retrievals"]
-    metadata=state["metadata"]
+    metadata = state.get("metadata", {})
 
-    # Retrieval
-    documents = retriever.invoke({"query":question,"metadata":metadata})
-    return {"documents": documents, "question": question,"no_of_retrievals":no_of_retrievals+1}
+    data_folder = "data"
+    retrieval_agent = create_retrieval_agent(data_folder)
+    
+    combined_docs = []
+    top_k = 5 
+
+    if method == 'keyword_search':
+        print("---PERFORMING KEYWORD SEARCH---")
+        combined_docs = retrieval_agent.keyword_search(question)
+        
+    elif method == 'semantic_search':
+        print("---PERFORMING SEMANTIC SEARCH---")
+        combined_docs = retrieval_agent.semantic_search(question, top_k)
+        
+    # Filtering out duplicates or irrelevant documents here
+    
+    # Deduplicate documents based on their content
+    combined_docs = list({doc.page_content: doc for doc in combined_docs}.values())  # Deduplicate based on page_content
+
+    return {"documents": combined_docs, "question": question}
 
 
 def generate(state):
