@@ -7,7 +7,7 @@ prompt = hub.pull("rlm/rag-prompt")
 rag_chain = prompt | llm.llm | StrOutputParser()
 
 
-def generate(state: state.GraphState):
+def generate_answer(state: state.GraphState):
     """
     Generates the answer based on the documents and the question present in the state.
     """

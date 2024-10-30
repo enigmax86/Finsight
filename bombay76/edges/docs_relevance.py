@@ -1,4 +1,4 @@
-from bombay76 import state
+from bombay76 import state, nodes
 
 
 def assess_docs_relevance(state: state.GraphState):
@@ -17,11 +17,11 @@ def assess_docs_relevance(state: state.GraphState):
         print("---DECISION: ALL DOCUMENTS ARE NOT RELEVANT TO QUESTION---")
         if state["no_of_retrievals"] < 3:
             print("---TRANSFORM QUERY CALLED---")
-            return "transform_query"
+            return nodes.rewrite_question.__name__
         else:
             print("---CALLING WEB SEARCH---")
-            return "web_search"
+            return nodes.search_web.__name__
     else:
         # We have relevant documents, so generate answer
         print("---DECISION: GENERATE---")
-        return "generate"
+        return nodes.generate_answer.__name__
