@@ -5,6 +5,8 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from bombay76.llm import llm
 
+# TODO: use a more specific model for document reranking such as Cohere
+
 
 class DocumentRerank(BaseModel):
     """Structure for document reranking based on query relevance."""
