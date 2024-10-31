@@ -20,13 +20,13 @@ class DocumentRerank(BaseModel):
 
 
 # System prompt for reranking
-reranking_system_prompt = """You are a document reranker that evaluates the relevance of retrieved documents to a user's query. 
+_system_prompt = """You are a document reranker that evaluates the relevance of retrieved documents to a user's query. 
 Given a document and a query, assign a relevance score between 0 and 1 (1 being the highest relevance) based on how well the document addresses the query.
 Additionally, provide a brief summary explaining why the document is relevant to the query."""
 
 rerank_prompt_template = ChatPromptTemplate.from_messages(
     [
-        ("system", reranking_system_prompt),
+        ("system", _system_prompt),
         (
             "human",
             "Query: {query}\nDocument: {document}\nProvide a relevance score and explanation for this document.",

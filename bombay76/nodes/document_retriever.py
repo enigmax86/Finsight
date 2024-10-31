@@ -2,7 +2,7 @@ from bombay76 import state, config
 from bombay76.retriever import retriever
 
 
-def retrieve_documents(state: state.GraphState):
+def retrieve_documents(state: state.InternalRAGState):
     """Retrieve documents using the specified method."""
     print(f"---RETRIEVE DOCUMENTS---")
 

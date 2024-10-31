@@ -1,12 +1,13 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
+from bombay76 import state
 from bombay76.llm import llm
 
-system = """You are a question re-writer that converts an input question to a better version that is optimized for vectorstore retrieval. Look at the input and try to reason about the underlying semantic intent / meaning."""
+_system_prompt = """You are a question re-writer that converts an input question to a better version that is optimized for vectorstore retrieval. Look at the input and try to reason about the underlying semantic intent / meaning."""
 re_write_prompt = ChatPromptTemplate.from_messages(
     [
-        ("system", system),
+        ("system", _system_prompt),
         (
             "human",
             "Here is the initial question: \n\n {question} \n Formulate an improved question.",
@@ -16,7 +17,7 @@ re_write_prompt = ChatPromptTemplate.from_messages(
 question_rewriter = re_write_prompt | llm | StrOutputParser()
 
 
-def rewrite_question(state):
+def rewrite_question(state: state.InternalRAGState):
     """
     Transform the query to produce a better question.
 

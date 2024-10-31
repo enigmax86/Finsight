@@ -3,6 +3,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 
+from bombay76 import state
 from bombay76.llm import llm
 
 
@@ -38,15 +39,9 @@ metadata_extractor = metadata_extraction_prompt | llm.with_structured_output(
 )
 
 
-def extract_metadata(state):
+def extract_metadata(state: state.InternalRAGState):
     """
     Extract metadata from the user query to optimize document retrieval.
-
-    Args:
-        state (dict): The current graph state
-
-    Returns:
-        state (dict): New key added to state, metadata, that contains extracted metadata
     """
     print("---EXTRACT METADATA---")
     query = state["question"]

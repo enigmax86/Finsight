@@ -1,8 +1,9 @@
-from typing import List, Optional
+from typing import List
 
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 
+from bombay76 import state
 from bombay76.llm import llm
 
 
@@ -18,21 +19,20 @@ class MissingInfo(BaseModel):
     )
 
 
-structured_llm_grader = llm.with_structured_output(MissingInfo)
-system = """You are an evaluator determining if the retrieved documents provide sufficient information to answer the user question.\n
+_system_prompt = """You are an evaluator determining if the retrieved documents provide sufficient information to answer the user question.\n
     If the documents contain enough information to answer the question, classify them as 'sufficient.'\n
     If critical information is missing to answer the question, classify as 'insufficient' and list the missing elements briefly.\n
     Aim to capture any gaps in data that prevent a complete answer to the user question."""
 grade_prompt = ChatPromptTemplate.from_messages(
     [
-        ("system", system),
+        ("system", _system_prompt),
         ("human", "Retrieved document: \n\n {document} \n\n User question: {question}"),
     ]
 )
-missing_info_detector = grade_prompt | structured_llm_grader
+missing_info_detector = grade_prompt | llm.with_structured_output(MissingInfo)
 
 
-def detect_missing_info(state):
+def detect_missing_info(state: state.InternalRAGState):
     """
     Determines whether the retrieved documents contain enough information to answer the question
     """

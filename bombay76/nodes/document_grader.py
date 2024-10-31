@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 
+from bombay76 import state
 from bombay76.llm import llm
 
 
@@ -17,20 +18,20 @@ class DocumentGraderInput(BaseModel):
     document: str
 
 
-system = """You are a grader assessing relevance of a retrieved document to a user question. \n 
+_system_prompt = """You are a grader assessing relevance of a retrieved document to a user question. \n 
     If the document contains keyword(s) or semantic meaning related to the user question, grade it as relevant. \n
     It does not need to be a stringent test. The goal is to filter out erroneous retrievals. \n
     Give a binary score 'yes' or 'no' score to indicate whether the document is relevant to the question."""
 grade_prompt = ChatPromptTemplate.from_messages(
     [
-        ("system", system),
+        ("system", _system_prompt),
         ("human", "Retrieved document: \n\n {document} \n\n User question: {question}"),
     ]
 )
 retrieval_grader = grade_prompt | llm.with_structured_output(DocumentGrade)
 
 
-def grade_documents(state):
+def grade_documents(state: state.InternalRAGState):
     """
     Determines whether the retrieved documents are relevant to the question.
 

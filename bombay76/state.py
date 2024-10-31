@@ -1,13 +1,17 @@
-from typing import List, TypedDict
+from typing import List, TypedDict, Annotated
+import operator
 
 
-class GraphState(TypedDict):
-    """
-    Represents the state of our graph.
-    """
-
+class OverallState(TypedDict):
     question: str
-    generation: str
+    decomposed_questions: List[str]
+    decomposed_answers: Annotated[List[str], operator.add]
+    answer: str
+
+
+class InternalRAGState(TypedDict):
+    question: str
+    answer: str
     documents: List[str]
     no_of_retrievals: int
     HIL: bool

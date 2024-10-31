@@ -1,7 +1,7 @@
 from bombay76 import state, nodes
 
 
-def assess_docs_relevance(state: state.GraphState):
+def assess_docs_relevance(state: state.InternalRAGState):
     """
     Determines whether to generate an answer, or re-generate a question.
     """
