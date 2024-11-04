@@ -3,13 +3,13 @@ import os
 from dotenv import load_dotenv
 
 import pathway as pw
-from pathway.udfs import DiskCache
-from pathway.xpacks.llm import embedders, parsers
+from pathway.udfs import DiskCache, ExponentialBackoffRetryStrategy
+from pathway.xpacks.llm import embedders, parsers, prompts, llms
 from pathway.xpacks.llm.vector_store import VectorStoreServer
 
 from bombay76 import config
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract/tessdata/"
+os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata/"
 
 folder = pw.io.fs.read(
     path="./data/",
@@ -19,8 +19,23 @@ folder = pw.io.fs.read(
 
 # define the inputs (local folders & files, google drive, sharepoint, ...)
 sources = [folder]
+
 # TODO: Change the parser to a custom one according to our needs
-parser = parsers.OpenParse()
+vision_llm = llms.OpenAIChat(
+    model="gpt-4o-mini",
+    cache_strategy=DiskCache(),
+    retry_strategy=ExponentialBackoffRetryStrategy(max_retries=4),
+    # verbose=True,
+)
+parser = parsers.OpenParse(
+    table_args={
+        "parsing_algorithm": "llm",
+        "llm": vision_llm,
+        "prompt": prompts.DEFAULT_MD_TABLE_PARSE_PROMPT,
+    },
+    parse_images=False,
+    cache_strategy=DiskCache(),
+)
 embedder = embedders.OpenAIEmbedder(cache_strategy=DiskCache())
 
 if __name__ == "__main__":
