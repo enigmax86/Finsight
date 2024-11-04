@@ -162,4 +162,4 @@ cython_debug/
 #.idea/
 
 # pathway cache
-Cache
+Cache*
