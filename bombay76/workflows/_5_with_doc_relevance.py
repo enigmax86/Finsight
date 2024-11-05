@@ -2,17 +2,13 @@ from langgraph.graph import END, StateGraph, START
 
 from bombay76 import state, nodes ,edges
 
-##-------------- checking doc_relevance without reranking
-
-# q -> metadata_extraction -> retrival -> GRADE_DOCS (check_doc_relevance) -> generation
-#                                 ^
-#                                 |                 |
-#                                 |-----------------| REWRITING       
-#
+############-------- checking doc_relevance without reranking
 
 # fmt: off
 
 graph = StateGraph(state.InternalRAGState)
+
+# state.InternalRAGState = {"no_of_retrievals" : 0}
 
 graph.add_node(nodes.retrieve_documents.__name__, nodes.retrieve_documents)
 graph.add_node(nodes.extract_metadata.__name__, nodes.extract_metadata)
@@ -36,7 +32,7 @@ graph.add_conditional_edges(
 )
 graph.add_edge(nodes.rewrite_question.__name__ , nodes.retrieve_documents.__name__)
 graph.add_edge(nodes.retrieve_documents.__name__ , nodes.grade_documents.__name__)
-# graph.add_edge(nodes.search_web.__name__ , nodes.generate_answer.__name__)
+graph.add_edge(nodes.search_web.__name__ , nodes.generate_answer.__name__)
 graph.add_edge(nodes.generate_answer.__name__, END)
 # fmt: on
 

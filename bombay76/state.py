@@ -21,9 +21,9 @@ class InternalRAGState(TypedDict):
     missing_info: List[str]
     metadata: dict
     answer_contains_hallucinations: bool
-    # loop_step : Annotated[int , operator.add]
+    is_answer_sufficient: bool
     loop_step : int
     hallucinations_retries : int
-    # hallucinations_retries : Annotated[int , operator.add]
+    answer_generation_retries : int
 
 

@@ -12,5 +12,7 @@ DOCS_RELEVANCE_THRESHOLD = 1
 
 ## 
 MAX_HALLUCINATION_RETRIES = 3
+MAX_ANSWER_GENERATION_RETRIES = 1
+
 
 CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}

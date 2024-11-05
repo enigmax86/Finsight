@@ -20,12 +20,7 @@ def search_web(state):
 
     # Web search
     docs = web_search_tool.invoke({"query": question})
-    web_results = []
-    res = "\n".join([d["content"] for d in docs])
-    res = Document(page_content=res)
-    web_results.append(res)
-    # web_results = Document(page_content=web_results)
-
-    print("---WEB RESULTS--- :", web_results)
+    web_results = "\n".join([d["content"] for d in docs])
+    web_results = Document(page_content=web_results)
 
     return {"documents": web_results, "question": question}
