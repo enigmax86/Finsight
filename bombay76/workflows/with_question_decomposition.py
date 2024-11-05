@@ -2,7 +2,7 @@ from langgraph.graph import END, StateGraph, START
 
 from bombay76 import state, nodes, edges
 
-from .naive_rag import naive_rag
+from ._1_naive_rag import naive_rag
 
 
 def _rag_subgraph(state: state.InternalRAGState):

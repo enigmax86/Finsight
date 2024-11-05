@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 
 from bombay76.llm import llm
+from bombay76 import state
 
 # TODO: use a more specific model for document reranking such as Cohere
 
@@ -36,12 +37,15 @@ rerank_prompt_template = ChatPromptTemplate.from_messages(
 reranker = rerank_prompt_template | llm.with_structured_output(DocumentRerank)
 
 
-def rerank_documents(query: str, documents: List[str]) -> List[Tuple[str, float]]:
+# def rerank_documents(query: str, documents: List[str]) -> List[Tuple[str, float]]:
+def rerank_documents(state: state.InternalRAGState):
+    print("---RERANKING DOCUMENTS---")
     reranked_docs = []
-
+    documents = state["documents"]
+    query = state["question"]
     # Apply the reranking prompt to each document
     for document in documents:
-        result = reranker.invoke(query=query, document=document)  # type: ignore
+        result = reranker.invoke(input= {"query":query, "document":document})  # type: ignore
         reranked_docs.append((document, result.relevance_score))
 
     # Sort documents by relevance score (highest first)
@@ -49,4 +53,8 @@ def rerank_documents(query: str, documents: List[str]) -> List[Tuple[str, float]
     reranked = []
     for doc, score in reranked_docs:
         reranked.append(doc)
-    return reranked
+    
+    state["documents"] = rerank_documents
+    return state
+
+

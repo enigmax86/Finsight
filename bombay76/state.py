@@ -1,4 +1,5 @@
-from typing import List, TypedDict, Annotated
+from typing import List, TypedDict, Annotated , Dict
+from dataclasses import dataclass , field
 import operator
 
 
@@ -19,3 +20,10 @@ class InternalRAGState(TypedDict):
     HIL: bool
     missing_info: List[str]
     metadata: dict
+    answer_contains_hallucinations: bool
+    # loop_step : Annotated[int , operator.add]
+    loop_step : int
+    hallucinations_retries : int
+    # hallucinations_retries : Annotated[int , operator.add]
+
+
