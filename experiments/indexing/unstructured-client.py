@@ -11,6 +11,7 @@ from pathway.udfs import DiskCache, ExponentialBackoffRetryStrategy
 from pathway.xpacks.llm import embedders, llms, parsers, prompts
 from pathway.xpacks.llm.question_answering import BaseRAGQuestionAnswerer
 from pathway.xpacks.llm.vector_store import VectorStoreServer
+from pathway.xpacks.llm.splitters import TokenCountSplitter
 
 #LOGGING TO DEBUG ISSUES IN BETWEEN
 
@@ -43,17 +44,24 @@ chat = llms.OpenAIChat(
 app_host = "0.0.0.0"
 app_port = 3000
 
-#parser=parsers.ParseUnstructured()
-parser = parsers.ParseUnstructured(strategy='hi_res', extract_image_block_types=['Image','Table'],extract_image_block_output_dir='./images-GO')
+# SETTING UP HOST FOR SERVER AND ALSO THE PARSER (this is where we can change from Unstructured to OpenParse)
+app_host = "0.0.0.0"
+app_port = 5000
+
+parser = parsers.ParseUnstructured(mode='single',strategy='hi_res', extract_image_block_types=['Image','Table'],extract_image_block_output_dir='./images-FY-elements')
+#parser=parsers.OpenParse()
+text_splitter = TokenCountSplitter(max_tokens=300)
 
 embedder = embedders.OpenAIEmbedder(cache_strategy=DiskCache())
 doc_store = VectorStoreServer(
         *sources,
         embedder=embedder,
-        splitter=None,  # OpenParse parser handles the chunking
+        splitter=text_splitter,  # OpenParse parser handles the chunking
         parser=parser,
     )
 
+
+doc_store.run_server(app_host, app_port, threaded=False, with_cache=True)
 
 
 #time.sleep()
@@ -68,6 +76,7 @@ doc_store = VectorStoreServer(
 #Output = [{'dist': 0.14999115467071533, 'metadata': {'created_at': 1730220317, 'modified_at': 1730220317, 'owner': 'resnick', 'path': 'data/20230203_alphabet_10K.pdf', 'seen_at': 1730222583}, 'text': 'text1'}, {'dist': 0.15165269374847412, 'metadata': {'created_at': 1730220317, 'modified_at': 1730220317, 'owner': 'resnick', 'path': 'data/20230203_alphabet_10K.pdf', 'seen_at': 1730222583}, 'text': 'text2'}, {'dist': 0.15495169162750244, 'metadata': {'created_at': 1730220317, 'modified_at': 1730220317, 'owner': 'resnick', 'path': 'data/20230203_alphabet_10K.pdf', 'seen_at': 1730222583}, 'text': "text3"}]
 
 ### Testing on basic rag ###
+
 
 app = BaseRAGQuestionAnswerer(
          llm=chat,
