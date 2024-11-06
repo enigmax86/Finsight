@@ -77,7 +77,7 @@ doc_store.run_server(app_host, app_port, threaded=False, with_cache=True)
 
 ### Testing on basic rag ###
 
-
+'''
 app = BaseRAGQuestionAnswerer(
          llm=chat,
          indexer=doc_store,
@@ -86,7 +86,7 @@ app = BaseRAGQuestionAnswerer(
      )
 app.build_server(host=app_host, port=app_port)
 app.run_server(with_cache=True, terminate_on_error=False)
-
+'''
 ### Commands ###
 
 # curl -X 'POST' 'http://0.0.0.0:8000/v1/pw_list_documents' -H 'accept: */*' -H 'Content-Type: application/json'
