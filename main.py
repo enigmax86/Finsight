@@ -3,13 +3,28 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from bombay76 import config
-from bombay76.workflows.with_question_decomposition import with_question_decomposition
+from bombay76.workflows.crag_with_HITL import crag_with_HITL
 
-res = with_question_decomposition.invoke(
-    {
-        "question": "Compare the revenue of Apple and Google."
-        # "question": "What is the revenue of Apple?"
-    },
-    # config=config.CHAIN_DEBUG_CONFIG,
+initial_input = {"question": "What is the revenue of Apple?"}
+
+# Thread
+thread = {"configurable": {"thread_id": "1"}}
+
+# Run the graph until the first interruption
+for event in crag_with_HITL.stream(initial_input, thread, stream_mode="values"):
+    print(event)
+print("---ASKING USER FOR CLARIFICATION---")
+state=crag_with_HITL.get_state(thread).values
+clarifying_questions=state["clarifying_questions"]
+clarifications = []
+
+for question in clarifying_questions:
+    print("CLARIFYING QUESTION:", question)
+    user_response = input(f"{question}: ")
+    clarifications.append(f"{question}: {user_response}")
+crag_with_HITL.update_state(
+    thread,
+    {"clarifications":clarifications}
 )
-print("\n\n\nFinal Answer:", res["answer"])
+for event in crag_with_HITL.stream(None, thread, stream_mode="values"):
+    print(event)

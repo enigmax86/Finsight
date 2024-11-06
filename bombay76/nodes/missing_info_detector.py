@@ -32,7 +32,7 @@ grade_prompt = ChatPromptTemplate.from_messages(
 missing_info_detector = grade_prompt | llm.with_structured_output(MissingInfo)
 
 
-def detect_missing_info(state: state.InternalRAGState):
+def detect_missing_info(state: state.InternalRAGState) -> state.HIL_State:
     """
     Determines whether the retrieved documents contain enough information to answer the question
     """
@@ -48,10 +48,8 @@ def detect_missing_info(state: state.InternalRAGState):
         for m in missing_info:
             print("MISSING INFO :", m)
         return {
-            "question": question,
-            "documents": documents,
             "HIL": True,
             "missing_info": missing_info,
         }
     else:
-        return {"question": question, "documents": documents, "HIL": False}
+        return {"HIL": False}

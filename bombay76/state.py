@@ -7,6 +7,8 @@ class OverallState(TypedDict):
     decomposed_questions: List[str]
     decomposed_answers: Annotated[List[str], operator.add]
     answer: str
+    clarifying_questions: List[str]
+    clarifications :List[str]
 
 
 class InternalRAGState(TypedDict):
@@ -14,6 +16,9 @@ class InternalRAGState(TypedDict):
     answer: str
     documents: List[str]
     no_of_retrievals: int
+    metadata: dict
+
+class HIL_State(TypedDict):
     HIL: bool
     missing_info: List[str]
-    metadata: dict
+    Action_after_HIL:str
