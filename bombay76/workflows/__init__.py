@@ -2,3 +2,13 @@ from ._1_naive_rag import naive_rag as NaiveRAG
 from .crag import crag as CRAG
 from .with_question_decomposition import with_question_decomposition as RAG_QD
 from .with_question_decomposition_v2 import with_question_decomposition_v2 as RAG_QD_v2
+from .crag_with_HITL import crag_with_HITL
+from ._2_with_metadata_extraction import with_metadata_extraction
+from ._3_with_reranking import with_rerank_rag as Rerank_RAG_V1
+from ._4_with_reranking_and_metadat_extraction import with_rerank_rag as Rerank_RAG_V2
+from ._5_with_doc_relevance import with_doc_relevance
+from ._6_with_hallucination_checker import with_hallucination_checker
+from ._8_combinedv1 import with_combinedv1
+from ._9_with_answer_grader import with_answer_grader
+from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
+from .with_HITL_and_question_decomposition import with_HITL_and_question_decomposition
