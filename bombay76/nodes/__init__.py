@@ -4,8 +4,14 @@ from .document_retriever import retrieve_documents
 from .answer_generator import generate_answer
 from .metadata_extractor import extract_metadata
 from .missing_info_detector import detect_missing_info
-from .question_decomposer import decompose_question, combine_answers
+from .question_decomposer import (
+    decompose_question,
+    decompose_question_v2,
+    combine_answers,
+)
 from .question_rewriter import rewrite_question
 from .web_searcher import search_web
+from .hallucination_grader import grade_hallucinations
+from .answer_grader import grade_answer
 from .HITL_query_clarifier import ask_clarifying_questions
 from .query_refiner import refine_query

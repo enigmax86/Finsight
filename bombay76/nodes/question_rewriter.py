@@ -31,7 +31,13 @@ def rewrite_question(state: state.InternalRAGState):
     print("---TRANSFORM QUERY---")
     question = state["question"]
     documents = state["documents"]
+    loop_step = state.get("loop_step" , 0)
+
 
     # Re-write question
     better_question = question_rewriter.invoke({"question": question})
-    return {"documents": documents, "question": better_question}
+    return {"documents": documents, "question": better_question , "loop_step" : loop_step+1}
+    # return {"documents": documents, "question": better_question }
+
+# def rewrite_with_hyde(state: state.InternalRAGState):
+
