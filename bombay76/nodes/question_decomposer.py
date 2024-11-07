@@ -54,9 +54,18 @@ class DecomposedQuestionGroups(BaseModel):
     )
 
 
-_decomposer_system_prompt_v2 = """I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.  Each group should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question. Within each group, arrange the questions in a sequence such that each question logically depends on the answers from the previous questions. Aim for a clear flow in each group, allowing the solution to build progressively from start to finish
+_decomposer_system_prompt_v2 = """I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.
+Each group should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question.
+Within each group, arrange the questions in a sequence such that each question logically depends on the answers from the previous questions.
+Aim for a clear flow in each group, allowing the solution to build progressively from start to finish.
+Don't create questions which are asking for definitions or meanings.
 
-Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions."""
+It is not necessary to decompose a question if it is simple.
+Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
+
+Here are some examples:
+1. "What is Apple Inc.'s fiscal year-end date?" => [["What is Apple Inc.'s fiscal year-end date?"]]
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => [["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"]]"""
 
 question_decomposition_prompt_v2 = ChatPromptTemplate.from_messages(
     [
