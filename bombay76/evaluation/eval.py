@@ -31,6 +31,7 @@ def evaluateEndToEnd(
     dataset_name:str,
     evaluators:List[BaseEvaluator]|BaseEvaluator,
     workflow_name:Optional[str]=None,   
+    metadata:Optional[Dict[str,str]]=None
 ):
     if not workflow_name:
         workflow_name = workflow.__class__.__name__
@@ -48,7 +49,7 @@ def evaluateEndToEnd(
         experiment_prefix=f"end2end-latency-{workflow_name}-{dataset_name}",
         metadata= {
             "evaluators" : [ev.info for ev in evaluators]
-        }
+        }|metadata
     )
     
     all_experiment_results = evaluate(
@@ -59,7 +60,7 @@ def evaluateEndToEnd(
         experiment_prefix=f"end2end-metrics-{workflow_name}-{dataset_name}",
         metadata= {
             "evaluators" : [ev.info for ev in evaluators]
-        }
+        }|metadata
     )
     
     return latency_experiment_results,all_experiment_results
@@ -267,27 +268,32 @@ class EntityF1(EntityExtractionEvaluator, ): #BaseModel):
         
 if __name__=="__main__":
     
+    indexer = "unstructured"
+    
     from ..workflows import NaiveRAG,RAG_QD_v2,RAG_QD
     evaluateEndToEnd(
         workflow=NaiveRAG,
-        workflow_name="NaiveRAG",
+        workflow_name=f"NaiveRAG-{indexer}",
         dataset_name="indexing-intra-merged-00",
         # evaluators=[cot_qaEvaluator(),EntityPrecision()]
-        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()]
+        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
+        metadata={"indexer":indexer}
     )
     
-    evaluateEndToEnd(
-        workflow=RAG_QD,
-        workflow_name="RAG_QD",
-        dataset_name="indexing-intra-merged-00",
-        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()]
-    )
+    # evaluateEndToEnd(
+    #     workflow=RAG_QD,
+    #     workflow_name="RAG_QD",
+    #     dataset_name="indexing-intra-merged-00",
+    #     evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
+    #     metadata={"indexer":indexer}
+    # )
     
     evaluateEndToEnd(
         workflow=RAG_QD_v2,
-        workflow_name="RAG_QD_v2",
+        workflow_name=f"RAG_QD_v2-{indexer}",
         dataset_name="indexing-intra-merged-00",
-        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()]
+        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
+        metadata={"indexer":indexer}
     )
     
     
