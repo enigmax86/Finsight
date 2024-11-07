@@ -54,7 +54,7 @@ def rerank_documents(state: state.InternalRAGState):
     for doc, score in reranked_docs:
         reranked.append(doc)
     
-    state["documents"] = rerank_documents
+    state["documents"] = reranked
     return state
 
 
