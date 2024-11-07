@@ -3,8 +3,9 @@ from langchain_core.output_parsers import StrOutputParser
 
 from bombay76 import llm, state
 
-prompt = hub.pull("rlm/rag-prompt")
+prompt = hub.pull("rag-prompt")
 web_generator_prompt = prompt 
+
 rag_chain = prompt | llm.llm | StrOutputParser()
 
 modified_template = """

@@ -2,7 +2,7 @@ import os
 import pathway
 
 import logging
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 
 
 # from dotenv import load_dotenv
@@ -34,7 +34,7 @@ sources = [
     folder,
 ]  # define the inputs (local folders & files, google drive, sharepoint, ...)
 chat = llms.OpenAIChat(
-    model="gpt-4o",
+    model="gpt-4o-mini",
     retry_strategy=ExponentialBackoffRetryStrategy(max_retries=6),
     cache_strategy=DiskCache(),
     temperature=0.0,
@@ -42,7 +42,7 @@ chat = llms.OpenAIChat(
 
 # SETTING UP HOST FOR SERVER AND ALSO THE PARSER (this is where we can change from Unstructured to OpenParse)
 app_host = "0.0.0.0"
-app_port = 3000
+app_port = 7000
 
 # SETTING UP HOST FOR SERVER AND ALSO THE PARSER (this is where we can change from Unstructured to OpenParse)
 app_host = "0.0.0.0"

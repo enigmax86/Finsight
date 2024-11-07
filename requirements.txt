@@ -19,3 +19,6 @@ torch
 torchvision
 transformers
 langsmith
+ragas
+polars
+openparse
