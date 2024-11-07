@@ -13,11 +13,9 @@ pypdf
 pathway
 langchain_groq
 langchain-chroma
-langchain-nomic
+openparse
 python-dotenv
 torch
 torchvision
 transformers
 langsmith
-ragas
-polars
