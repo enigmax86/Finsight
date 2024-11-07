@@ -18,8 +18,7 @@ def assess_docs_relevance(state: state.InternalRAGState):
         print("---DECISION: NO. OF RELEVANT DOCS LESS THAN THRESHOLD---" )
         loop_step = state.get("loop_step" , 0)
         print("loop_step" , loop_step)
-        if loop_step < 5:
-            # state["no_of_retrievals"] +=1   # Increment retrieval count using the method
+        if loop_step < 3:
             print("---TRANSFORM QUERY CALLED---")
             return nodes.rewrite_question.__name__
         else:
