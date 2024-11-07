@@ -33,6 +33,8 @@ folder = pw.io.fs.read(
 sources = [
     folder,
 ]  # define the inputs (local folders & files, google drive, sharepoint, ...)
+
+
 chat = llms.OpenAIChat(
     model="gpt-4o-mini",
     retry_strategy=ExponentialBackoffRetryStrategy(max_retries=6),
@@ -42,21 +44,19 @@ chat = llms.OpenAIChat(
 
 # SETTING UP HOST FOR SERVER AND ALSO THE PARSER (this is where we can change from Unstructured to OpenParse)
 app_host = "0.0.0.0"
-app_port = 7000
-
-# SETTING UP HOST FOR SERVER AND ALSO THE PARSER (this is where we can change from Unstructured to OpenParse)
-app_host = "0.0.0.0"
 app_port = 5000
 
-parser = parsers.ParseUnstructured(mode='single',strategy='hi_res', extract_image_block_types=['Image','Table'],extract_image_block_output_dir='./images-FY-elements')
+parser = parsers.ParseUnstructured(startegy='hi_res', mode='elements',extract_image_block_types=['Image','Table'],extract_image_block_output_dir='./images-FY-elements2')
+
 #parser=parsers.OpenParse()
-text_splitter = TokenCountSplitter(max_tokens=300)
+#text_splitter = TokenCountSplitter(max_tokens=100)
 
 embedder = embedders.OpenAIEmbedder(cache_strategy=DiskCache())
+
 doc_store = VectorStoreServer(
         *sources,
         embedder=embedder,
-        splitter=text_splitter,  # OpenParse parser handles the chunking
+        splitter=None,  # OpenParse parser handles the chunking
         parser=parser,
     )
 
