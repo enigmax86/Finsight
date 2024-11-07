@@ -3,7 +3,7 @@ from langgraph.graph import END, StateGraph, START
 from bombay76 import state, nodes, edges
 from bombay76.nodes.question_decomposer import question_combiner
 
-from ._1_naive_rag import naive_rag
+from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 
 
 def _rag_subgraph(state: state.InternalRAGState):
@@ -21,7 +21,7 @@ def _rag_subgraph(state: state.InternalRAGState):
             print("Combined question: ", question)
 
         prev_question = question
-        prev_answer = naive_rag.invoke({"question": question})["answer"]
+        prev_answer = with_doc_relevance.invoke({"question": question})["answer"]
 
     return {
         "decomposed_questions": [prev_question],

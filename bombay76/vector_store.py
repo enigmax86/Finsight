@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 
 import pathway as pw
 from pathway.udfs import DiskCache, ExponentialBackoffRetryStrategy
-from pathway.xpacks.llm import embedders, parsers, prompts, llms
+from pathway.xpacks.llm import embedders, parsers, llms
 from pathway.xpacks.llm.vector_store import VectorStoreServer
 
 from bombay76 import config
@@ -25,13 +25,18 @@ vision_llm = llms.OpenAIChat(
     model="gpt-4o-mini",
     cache_strategy=DiskCache(),
     retry_strategy=ExponentialBackoffRetryStrategy(max_retries=4),
-    # verbose=True,
+    verbose=True,
 )
+TABLE_PARSE_PROMPT = """Explain the following table row by row, covering each detail precisely.
+For each row, include all values and their associated units, measurements, or categories with the appropriate column names.
+Begin each row explanation by identifying the row title or label if present. For each of the rows, describe each column with its specific information and unit, and ensure no data is skipped.
+Make sure each row is in natural language and not just labels and numbers.
+If it is not a table, return 'No table.'."""
 parser = parsers.OpenParse(
     table_args={
         "parsing_algorithm": "llm",
         "llm": vision_llm,
-        "prompt": prompts.DEFAULT_MD_TABLE_PARSE_PROMPT,
+        "prompt": TABLE_PARSE_PROMPT,
     },
     parse_images=False,
     cache_strategy=DiskCache(),
