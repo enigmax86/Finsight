@@ -26,5 +26,5 @@ crag_with_HITL.update_state(
     thread,
     {"clarifications":clarifications}
 )
-for event in crag_with_HITL.stream(None, thread, stream_mode="values"):
+for event in crag_with_HITL.stream(None, thread, stream_mode="values",subgraphs=True):
     print(event)

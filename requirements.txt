@@ -21,3 +21,4 @@ transformers
 langsmith
 ragas
 polars
+cohere

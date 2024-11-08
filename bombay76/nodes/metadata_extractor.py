@@ -26,7 +26,7 @@ _system_prompt = """You are a metadata extractor for financial queries focusing 
 Extract relevant metadata to make retrieval more accurate.
 Identify key information such as:
 1. Company name
-2. Filing date or date range
+2. Filing year
 3. Main topics of interest like revenue, net income, risk factors, ESG (Environmental, Social, and Governance)
 
 Respond with the metadata in a structured format.
