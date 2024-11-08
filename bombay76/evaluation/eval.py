@@ -27,11 +27,13 @@ class BaseEvaluator(): #BaseModel):
 ##
 
 def evaluateEndToEnd(
+    experiment_name:str,
     workflow,
     dataset_name:str,
     evaluators:List[BaseEvaluator]|BaseEvaluator,
     workflow_name:Optional[str]=None,   
-    metadata:Optional[Dict[str,str]]=None
+    metadata:Optional[Dict[str,str]]=None,
+    dataset_reps:int=1
 ):
     if not workflow_name:
         workflow_name = workflow.__class__.__name__
@@ -46,10 +48,11 @@ def evaluateEndToEnd(
         data=client.list_examples(dataset_name=dataset_name,limit=subset_size),
         evaluators=[ev.evaluate for ev in evaluators],
         max_concurrency=4,
-        experiment_prefix=f"end2end-latency-{workflow_name}-{dataset_name}",
+        experiment_prefix=f"{experiment_name}-latency-{workflow_name}-{dataset_name}",
         metadata= {
             "evaluators" : [ev.info for ev in evaluators]
-        }|metadata
+        }|metadata,
+        num_repetitions=dataset_reps
     )
     
     all_experiment_results = evaluate(
@@ -57,10 +60,11 @@ def evaluateEndToEnd(
         data=dataset_name,
         evaluators=[ev.evaluate for ev in evaluators],
         max_concurrency=config.EVAL_QUERY_BATCH_SIZE,
-        experiment_prefix=f"end2end-metrics-{workflow_name}-{dataset_name}",
+        experiment_prefix=f"{experiment_name}-metrics-{workflow_name}-{dataset_name}",
         metadata= {
             "evaluators" : [ev.info for ev in evaluators]
-        }|metadata
+        }|metadata,
+        num_repetitions=dataset_reps
     )
     
     return latency_experiment_results,all_experiment_results
@@ -196,7 +200,7 @@ class RAGASEvaluator(BaseEvaluator):
     def info(self) -> Dict[str, str]:
         return {"name":self.__class__.__name__,"metric": self.metric.name}       
     
-    def evaluate(self,run:Run,example:Example):
+    def _evaluate(self,run:Run,example:Example):
         sample = self.convert_to_ragas_sample(run,example)
         if isinstance(self.metric,MultiTurnMetric):
             score = self.metric.multi_turn_score(sample)
@@ -221,6 +225,26 @@ def to_multi_turn_sample(run:Run,example:Example) -> MultiTurnSample:
         user_input=conversation,
         reference=example.inputs["question"]
     )   
+    
+class EvalSimpleRAG(RAGASEvaluator):
+    def __init__(self,metric:RagasBaseMetric):
+        super().__init__(metric)
+        
+    def convert_to_ragas_sample(self, run: Run, example: Example) -> RagasBaseSample:
+        return to_single_turn_sample(run,example)
+    
+    ## TODO: make this handle multiple generations, and generations anywhere in the tree
+    def evaluate(self,run:Run,example:Example):
+        rag_generation_run = next(list_runs(run, "generate_answer"))
+        return self._evaluate(rag_generation_run,example)
+
+## generator to list runs of that instance. Assumes no nested runs of name
+def list_runs(run:Run,name:str):
+    for child_run in run.child_runs:
+        if child_run.name == name:
+            yield child_run 
+        else:
+            yield from list_runs(child_run,name)
 
 ## Evaluators for short entity/objective answers
 
@@ -268,32 +292,31 @@ class EntityF1(EntityExtractionEvaluator, ): #BaseModel):
         
 if __name__=="__main__":
     
+    experiment = "end2end"
     indexer = "unstructured"
     
-    from ..workflows import NaiveRAG,RAG_QD_v2,RAG_QD
+    from ..workflows import NaiveRAG,with_doc_relevance
     evaluateEndToEnd(
-        workflow=NaiveRAG,
-        workflow_name=f"NaiveRAG-{indexer}",
-        dataset_name="indexing-intra-merged-00",
+        experiment_name=experiment,
+        workflow=with_doc_relevance,
+        workflow_name=f"RAG_doc_rel-{indexer}",
+        dataset_name="indexing-intra-merged-01",
         # evaluators=[cot_qaEvaluator(),EntityPrecision()]
         evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
-        metadata={"indexer":indexer}
+        metadata={"indexer":indexer},
+        dataset_reps=2
     )
-    
-    # evaluateEndToEnd(
-    #     workflow=RAG_QD,
-    #     workflow_name="RAG_QD",
-    #     dataset_name="indexing-intra-merged-00",
-    #     evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
-    #     metadata={"indexer":indexer}
-    # )
-    
     evaluateEndToEnd(
-        workflow=RAG_QD_v2,
-        workflow_name=f"RAG_QD_v2-{indexer}",
-        dataset_name="indexing-intra-merged-00",
+        experiment_name=experiment,
+        workflow=NaiveRAG,
+        workflow_name=f"NaiveRAG-{indexer}",
+        dataset_name="indexing-intra-merged-01",
+        # evaluators=[cot_qaEvaluator(),EntityPrecision()]
         evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
-        metadata={"indexer":indexer}
+        metadata={"indexer":indexer},
+        dataset_reps=2
     )
+    
+    
     
     
