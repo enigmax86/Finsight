@@ -16,18 +16,17 @@ class QueryMetadata(BaseModel):
     filing_date_range: Optional[str] = Field(
         description="Time period or date range relevant to the filing (e.g., 2021-2023)"
     )
-    topics: List[str] = Field(
-        default=[],
-        description="Key topics of interest (e.g., revenue, net income, risk factors, ESG)",
-    )
+    # topics: List[str] = Field(
+    #     default=[],
+    #     description="Key topics of interest (e.g., revenue, net income, risk factors, ESG)",
+    # )
 
 
 _system_prompt = """You are a metadata extractor for financial queries focusing on 10-K reports. 
 Extract relevant metadata to make retrieval more accurate.
 Identify key information such as:
 1. Company name
-2. Filing date or date range
-3. Main topics of interest like revenue, net income, risk factors, ESG (Environmental, Social, and Governance)
+2. Filing date or date range ( Year )
 
 Respond with the metadata in a structured format.
 """
@@ -52,17 +51,17 @@ def extract_metadata(state: state.InternalRAGState):
     # Unpack metadata for easy access
     company_name = extracted_metadata.company_name
     filing_date_range = extracted_metadata.filing_date_range
-    topics = extracted_metadata.topics
+    # topics = extracted_metadata.topics
 
     print(
-        f"Extracted Metadata - Company: {company_name}, Date Range: {filing_date_range}, Topics: {topics}"
+        f"Extracted Metadata - company_name: {company_name}, year: {filing_date_range}"
     )
 
     return {
         "question": query,
         "metadata": {
             "company_name": company_name,
-            "filing_date_range": filing_date_range,
-            "topics": topics,
+            "year": filing_date_range,
+            # "topics": topics,
         },
     }

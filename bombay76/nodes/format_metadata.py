@@ -1,0 +1,111 @@
+from typing import Dict , TypedDict , Annotated
+from pydantic import BaseModel, Field
+from langchain_core.prompts import ChatPromptTemplate
+from bombay76.llm import llm
+from bombay76 import state
+import json
+
+
+_system_prompt = """
+You are an assistant that takes metadata in the form of a dictionary and converts it into a series of JMESPath expressions that can be used for filtering metadata.
+
+The metadata input is in the form:
+{{
+    "company": "Apple",
+    "year": "2022",
+}}
+
+You need to generate the corresponding JMESPath expressions that would be used to filter documents based on the metadata fields.
+
+Return the JMESPath expressions as a string according to the exact format below. 
+The expressions should be suitable for filtering the metadata keys like 'company', 'year', and 'topics'.
+
+JMESPATH Expression examples : "year == `2022` && company == `Alphabet`"
+JMESPATH Expression examples : "year == `2021` || "year == `2022`"
+"""
+
+# Define the prompt template for processing metadata to JMESPath expressions
+metadata_prompt_template = ChatPromptTemplate.from_messages(
+    [
+        ("system", _system_prompt),
+        (
+            "human",
+            "Metadata: {metadata}\nConvert this metadata into JMESPath expressions for filtering.",
+        ),
+    ]
+)
+
+
+# Define the function to process metadata and convert it to JMESPath expressions
+metadata_converter = metadata_prompt_template | llm.with_structured_output(list)
+
+_extract_parent_prompt = """
+    1. You are an assistant who knows all about Large scale and small scale parent companies and their sub companies and products. 
+    2. From the company name in the metadata provided in the input you need to return the name of the parent company owning that small company or product. 
+    3. Make sure to return only the name of the parent company as a word and nothing else . 
+    4. Make sure that your output is only 1-2 words containing the name of the parent company. 
+    5. Your output should not be a sentence.
+"""
+
+extract_parent_template = ChatPromptTemplate.from_messages(
+    [
+        ("system", _extract_parent_prompt),
+        (
+            "human", 
+            "Give the name of the parent company for the company or product mentioned in the metadata : {metadata}."
+        )
+    ]
+)
+
+
+extract_parent = extract_parent_template | llm
+
+def dict_to_escaped_string(input_dict):
+    # Convert dictionary to string
+    dict_str = json.dumps(input_dict)
+
+    # Add escape sequences before curly braces
+    escaped_str = dict_str.replace("{", r"{{").replace("}", r"}}")
+
+    return escaped_str
+
+def convert_metadata_to_jmespath_llm(metadata: Dict) -> list[str]: # Not working pretty well ( output format is not always JMESpath)
+    """
+    Convert the input metadata (dictionary) into JMESPath expressions for filtering.
+
+    Args:
+        metadata (Dict): The metadata to be converted.
+
+    Returns:
+        list[str]: The list of JMESPath expressions that can be used for filtering.
+    """
+    metadata_str = dict_to_escaped_string(metadata)
+    print(metadata)
+    result = metadata_converter.invoke({"metadata": metadata_str})
+    print("---FORMATTED METADATA : " , result)
+    
+    return result
+
+def company_to_parent(metadata: dict) -> dict: 
+
+    parent = extract_parent.invoke({"metadata":metadata})
+    metadata["company_name"] = parent.content
+    return metadata
+
+
+def convert_metadata_to_jmespath(metadata: dict) -> str:
+
+    metadata = company_to_parent(metadata)
+    jmespath_parts = []
+
+    for key, value in metadata.items():
+        if value is None:
+            continue
+        elif isinstance(value, list):
+            for item in value:
+                jmespath_parts.append(f"contains({key}, `{item}`)")
+        else:
+            jmespath_parts.append(f"{key} == `{value}`")
+    return " && ".join(jmespath_parts)
+
+
