@@ -71,7 +71,6 @@ def generate_web_answer(state: state.InternalRAGState):
     documents = state["documents"]
 
     print("web_documents" , documents)
-    # RAG generation
     answer: str = rag_chain_web.invoke({"context": documents, "question": question})
     print("answer" , answer)
     return {"documents": documents, "question": question, "answer": answer}

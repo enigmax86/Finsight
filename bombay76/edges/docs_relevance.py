@@ -11,7 +11,7 @@ def assess_docs_relevance(state: state.InternalRAGState):
     filtered_documents = state["documents"]  # Accessing the internal state dictionary
     print("filtered documents length" , len(filtered_documents))
 
-    if len(filtered_documents) <= DOCS_RELEVANCE_THRESHOLD:
+    if len(filtered_documents) < DOCS_RELEVANCE_THRESHOLD:
         # All documents have been filtered as irrelevant
         # We will re-generate a new query if we have not done so already (at least 3 times)
         # otherwise, we will call web search

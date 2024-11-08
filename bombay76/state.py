@@ -20,16 +20,16 @@ class InternalRAGState(TypedDict):
     documents: List[str]
     no_of_retrievals: int
     metadata: dict
+    loop_step : int
+    is_answer_sufficient: bool
+    answer_contains_hallucinations: bool
+    hallucinations_retries : int
+    answer_generation_retries : int
 
 class HIL_State(TypedDict):
     HIL: bool
     missing_info: List[str]
     Action_after_HIL:str
     metadata: dict
-    answer_contains_hallucinations: bool
-    is_answer_sufficient: bool
-    loop_step : int
-    hallucinations_retries : int
-    answer_generation_retries : int
 
 
