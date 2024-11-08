@@ -22,3 +22,4 @@ langsmith
 ragas
 polars
 openparse
+cohere

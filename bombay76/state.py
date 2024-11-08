@@ -11,6 +11,7 @@ class OverallState(TypedDict):
     answer: str
     clarifying_questions: List[str]
     clarifications :List[str]
+    follow_up_questions : List[str]
 
 
 class InternalRAGState(TypedDict):
