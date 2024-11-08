@@ -37,13 +37,13 @@ print(res["answer"])
 # clarifying_questions=state["clarifying_questions"]
 # clarifications = []
 
-for question in clarifying_questions:
-    print("CLARIFYING QUESTION:", question)
-    user_response = input(f"{question}: ")
-    clarifications.append(f"{question}: {user_response}")
-crag_with_HITL.update_state(
-    thread,
-    {"clarifications":clarifications}
-)
-for event in crag_with_HITL.stream(None, thread, stream_mode="values",subgraphs=True):
-    print(event)
+# for question in clarifying_questions:
+#     print("CLARIFYING QUESTION:", question)
+#     user_response = input(f"{question}: ")
+#     clarifications.append(f"{question}: {user_response}")
+# crag_with_HITL.update_state(
+#     thread,
+#     {"clarifications":clarifications}
+# )
+# for event in crag_with_HITL.stream(None, thread, stream_mode="values",subgraphs=True):
+#     print(event)

@@ -11,4 +11,5 @@ from ._6_with_hallucination_checker import with_hallucination_checker
 from ._8_combinedv1 import with_combinedv1
 from ._9_with_answer_grader import with_answer_grader
 from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
+from ._11_with_metadata_filtering import with_metadata_filtering
 from .with_HITL_and_question_decomposition import with_HITL_and_question_decomposition
