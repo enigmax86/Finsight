@@ -1,9 +1,15 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 from typing import List, Callable, Dict, Set,Optional
 
 from langsmith import Client
 from langsmith.evaluation import evaluate
 
 from functools import partial
+from .. import config
+from langsmith.schemas import Example, Run
+from abc import ABC, abstractmethod
 
 # from pydantic import BaseModel
 
@@ -15,7 +21,7 @@ class BaseEvaluator(): #BaseModel):
         """Returns information about the evaluator."""
         return {"name": self.__class__.__name__}
     
-    def evaluate(self, input_data: Dict[str, str]) -> Dict[str, str]:
+    def evaluate(self,run:Run,example:Example):
         """Default evaluation method, can be overridden by subclasses."""
         pass
 ##
@@ -25,6 +31,7 @@ def evaluateEndToEnd(
     dataset_name:str,
     evaluators:List[BaseEvaluator]|BaseEvaluator,
     workflow_name:Optional[str]=None,   
+    metadata:Optional[Dict[str,str]]=None
 ):
     if not workflow_name:
         workflow_name = workflow.__class__.__name__
@@ -33,26 +40,36 @@ def evaluateEndToEnd(
     client = Client()
     dataset = client.read_dataset(dataset_name=dataset_name)
     
+    subset_size = 20
+    latency_experiment_results = evaluate(
+        workflow.invoke,
+        data=client.list_examples(dataset_name=dataset_name,limit=subset_size),
+        evaluators=[ev.evaluate for ev in evaluators],
+        max_concurrency=4,
+        experiment_prefix=f"end2end-latency-{workflow_name}-{dataset_name}",
+        metadata= {
+            "evaluators" : [ev.info for ev in evaluators]
+        }|metadata
+    )
     
-    
-    experiment_results = evaluate(
+    all_experiment_results = evaluate(
         workflow.invoke,
         data=dataset_name,
         evaluators=[ev.evaluate for ev in evaluators],
-        experiment_prefix=f"end2end-{workflow_name}-{dataset_name}",
+        max_concurrency=config.EVAL_QUERY_BATCH_SIZE,
+        experiment_prefix=f"end2end-metrics-{workflow_name}-{dataset_name}",
         metadata= {
             "evaluators" : [ev.info for ev in evaluators]
-        }
+        }|metadata
     )
     
-    return experiment_results
+    return latency_experiment_results,all_experiment_results
     
 
 #### Some Evaluators ###
 
 from langsmith.evaluation import LangChainStringEvaluator
 from langsmith.evaluation.llm_evaluator import CategoricalScoreConfig, LLMEvaluator,ContinuousScoreConfig
-from langsmith.schemas import Example, Run
 from langchain import hub
 
 class BaseLLMJudge(BaseEvaluator):
@@ -80,7 +97,7 @@ class LLMCorrectnessBin(LLMEvaluatorCustom):
     Does binary scoring 0-1
     """
     def __init__(self,model_name="gpt-4o"):
-        prompt = hub.pull("langchain-ai/rag-answer-vs-reference") # make them point to our private engineered prompts
+        prompt = hub.pull("answer-correctness-binary") # make them point to our private engineered prompts
         ## prompt variables
             
         map_variables = lambda run,example: {
@@ -101,7 +118,7 @@ class LLMCorrectnessGrade(LLMEvaluatorCustom):
     Does 0-3 scoring
     """
     def __init__(self,model_name="gpt-4o"):
-        prompt = hub.pull("rlm/rag-answer-vs-reference") # make them point to our private engineered prompts
+        prompt = hub.pull("answer-correctness-4scale") # make them point to our private engineered prompts
         ## prompt variables
             
         map_variables = lambda run,example: {
@@ -124,7 +141,7 @@ class LLMHelpfullnessBin(LLMEvaluatorCustom):
     Scores binary 0-1
     """
     def __init__(self,model_name="gpt-4o"):
-        prompt = hub.pull("rlm/rag-answer-helpfulness:45243e03") # make them point to our private engineered prompts
+        prompt = hub.pull("answer-helpfullness-metric-binary")
         map_variables = lambda run,example: {
             "input.question": example.inputs["question"],
             "output": run.outputs["answer"]
@@ -144,7 +161,7 @@ class LLMUsefullnessBin(LLMEvaluatorCustom):
     Scores binary 0-1
     """
     def __init__(self,model_name="gpt-4o"):
-        prompt = hub.pull("yanmachx/rag-answer-usefulness") # make them point to our private engineered prompts
+        prompt = hub.pull("answer-usefulness-binary") # make them point to our private engineered prompts
         map_variables = lambda run,example: {
             "question": example.inputs["question"],
             "answer": run.outputs["answer"]
@@ -159,8 +176,51 @@ class LLMUsefullnessBin(LLMEvaluatorCustom):
 ## Create more LLMJudge evaluators from langsmith hub, or our own
 
 ## RAG Evaluators
-# import ragas ## wrappers over ragas @saketh can check this out for some componentwise evals
+import ragas
+from ragas.metrics.base import SingleTurnMetric,MultiTurnMetric
+from ragas import SingleTurnSample,MultiTurnSample
 
+RagasBaseMetric = SingleTurnMetric | MultiTurnMetric
+RagasBaseSample = SingleTurnSample | MultiTurnSample
+
+## Wrapper for RAGA evaluators
+class RAGASEvaluator(BaseEvaluator):
+    def __init__(self,metric:RagasBaseMetric):
+        super().__init__()
+        self.metric = metric
+        
+    @abstractmethod
+    def convert_to_ragas_sample(self, run: Run, example: Example) -> RagasBaseSample:
+        pass
+    
+    def info(self) -> Dict[str, str]:
+        return {"name":self.__class__.__name__,"metric": self.metric.name}       
+    
+    def evaluate(self,run:Run,example:Example):
+        sample = self.convert_to_ragas_sample(run,example)
+        if isinstance(self.metric,MultiTurnMetric):
+            score = self.metric.multi_turn_score(sample)
+        elif isinstance(self.metric,SingleTurnMetric):
+            score = self.metric.single_turn_score(sample)
+        return {"key":self.metric.name,
+                 "score": score}
+
+def to_single_turn_sample(run:Run,example:Example) -> SingleTurnSample:
+    return SingleTurnSample(
+        user_input = example.inputs["question"],
+        reference = example.outputs["answer"],
+        response = run.outputs["answer"],
+        retrieved_contexts=example.inputs.get("context",[]),
+    )
+
+## TODO: complete the function, or use it for different types.
+def to_multi_turn_sample(run:Run,example:Example) -> MultiTurnSample:
+    ## define things like AiMessage etc
+    conversation = []
+    return MultiTurnSample(
+        user_input=conversation,
+        reference=example.inputs["question"]
+    )   
 
 ## Evaluators for short entity/objective answers
 
@@ -207,20 +267,33 @@ class EntityF1(EntityExtractionEvaluator, ): #BaseModel):
         self.score_func = f1_score
         
 if __name__=="__main__":
-    from ..workflows import NaiveRAG,RAG_QD_v2
+    
+    indexer = "unstructured"
+    
+    from ..workflows import NaiveRAG,RAG_QD_v2,RAG_QD
     evaluateEndToEnd(
         workflow=NaiveRAG,
-        workflow_name="NaiveRAG",
-        dataset_name="test-AG-25Q",
+        workflow_name=f"NaiveRAG-{indexer}",
+        dataset_name="indexing-intra-merged-00",
         # evaluators=[cot_qaEvaluator(),EntityPrecision()]
-        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()]
+        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
+        metadata={"indexer":indexer}
     )
+    
+    # evaluateEndToEnd(
+    #     workflow=RAG_QD,
+    #     workflow_name="RAG_QD",
+    #     dataset_name="indexing-intra-merged-00",
+    #     evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
+    #     metadata={"indexer":indexer}
+    # )
     
     evaluateEndToEnd(
         workflow=RAG_QD_v2,
-        workflow_name="RAG_QD_v2",
-        dataset_name="test-AG-25Q",
-        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()]
+        workflow_name=f"RAG_QD_v2-{indexer}",
+        dataset_name="indexing-intra-merged-00",
+        evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
+        metadata={"indexer":indexer}
     )
     
     

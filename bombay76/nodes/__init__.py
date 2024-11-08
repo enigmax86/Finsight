@@ -1,7 +1,7 @@
 from .document_grader import grade_documents
 from .document_reranker import rerank_documents
 from .document_retriever import retrieve_documents
-from .answer_generator import generate_answer
+from .answer_generator import generate_answer, generate_web_answer
 from .metadata_extractor import extract_metadata
 from .missing_info_detector import detect_missing_info
 from .question_decomposer import (
@@ -9,7 +9,7 @@ from .question_decomposer import (
     decompose_question_v2,
     combine_answers,
 )
-from .question_rewriter import rewrite_question
+from .question_rewriter import rewrite_question , rewrite_with_hyde
 from .web_searcher import search_web
 from .hallucination_grader import grade_hallucinations
 from .answer_grader import grade_answer

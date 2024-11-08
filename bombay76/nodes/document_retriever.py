@@ -19,3 +19,5 @@ def retrieve_documents(state: state.InternalRAGState):
     # Filtering out duplicates or irrelevant documents here
 
     return {"documents": docs, "question": question}
+
+

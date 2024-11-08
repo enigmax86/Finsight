@@ -16,3 +16,6 @@ MAX_ANSWER_GENERATION_RETRIES = 1
 
 
 CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
+
+PATHWAY_TIMEOUT = 10
+EVAL_QUERY_BATCH_SIZE = 15

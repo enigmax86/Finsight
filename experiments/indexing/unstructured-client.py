@@ -2,7 +2,7 @@ import os
 import pathway
 
 import logging
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 
 
 # from dotenv import load_dotenv
@@ -11,6 +11,7 @@ from pathway.udfs import DiskCache, ExponentialBackoffRetryStrategy
 from pathway.xpacks.llm import embedders, llms, parsers, prompts
 from pathway.xpacks.llm.question_answering import BaseRAGQuestionAnswerer
 from pathway.xpacks.llm.vector_store import VectorStoreServer
+from pathway.xpacks.llm.splitters import TokenCountSplitter
 
 #LOGGING TO DEBUG ISSUES IN BETWEEN
 
@@ -32,8 +33,10 @@ folder = pw.io.fs.read(
 sources = [
     folder,
 ]  # define the inputs (local folders & files, google drive, sharepoint, ...)
+
+
 chat = llms.OpenAIChat(
-    model="gpt-4o",
+    model="gpt-4o-mini",
     retry_strategy=ExponentialBackoffRetryStrategy(max_retries=6),
     cache_strategy=DiskCache(),
     temperature=0.0,
@@ -41,12 +44,15 @@ chat = llms.OpenAIChat(
 
 # SETTING UP HOST FOR SERVER AND ALSO THE PARSER (this is where we can change from Unstructured to OpenParse)
 app_host = "0.0.0.0"
-app_port = 3000
+app_port = 5000
 
-#parser=parsers.ParseUnstructured()
-parser = parsers.ParseUnstructured(strategy='hi_res', extract_image_block_types=['Image','Table'],extract_image_block_output_dir='./images-GO')
+parser = parsers.ParseUnstructured(startegy='hi_res', mode='elements',extract_image_block_types=['Image','Table'],extract_image_block_output_dir='./images-FY-elements2')
+
+#parser=parsers.OpenParse()
+#text_splitter = TokenCountSplitter(max_tokens=100)
 
 embedder = embedders.OpenAIEmbedder(cache_strategy=DiskCache())
+
 doc_store = VectorStoreServer(
         *sources,
         embedder=embedder,
@@ -54,6 +60,8 @@ doc_store = VectorStoreServer(
         parser=parser,
     )
 
+
+doc_store.run_server(app_host, app_port, threaded=False, with_cache=True)
 
 
 #time.sleep()
@@ -69,6 +77,7 @@ doc_store = VectorStoreServer(
 
 ### Testing on basic rag ###
 
+'''
 app = BaseRAGQuestionAnswerer(
          llm=chat,
          indexer=doc_store,
@@ -77,7 +86,7 @@ app = BaseRAGQuestionAnswerer(
      )
 app.build_server(host=app_host, port=app_port)
 app.run_server(with_cache=True, terminate_on_error=False)
-
+'''
 ### Commands ###
 
 # curl -X 'POST' 'http://0.0.0.0:8000/v1/pw_list_documents' -H 'accept: */*' -H 'Content-Type: application/json'
