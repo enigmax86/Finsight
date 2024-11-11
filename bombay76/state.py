@@ -12,6 +12,7 @@ class OverallState(TypedDict):
     clarifying_questions: List[str]
     clarifications :List[str]
     follow_up_questions : List[str]
+    modified_query: str
 
 
 class InternalRAGState(TypedDict):
