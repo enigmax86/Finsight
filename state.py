@@ -29,8 +29,13 @@ class InternalRAGState(TypedDict):
     answer_contains_hallucinations: bool
     hallucinations_retries : int
     answer_generation_retries : int
-    # number_of_question: Annotated[List[int], operator.add]
-    
+
+class HIL_State(TypedDict):
+    HIL: bool
+    missing_info: List[str]
+    Action_after_HIL:str
+    metadata: dict
+
 class Metric(BaseModel):
     name: str
     description: str
@@ -66,6 +71,7 @@ class FileName(BaseModel):
 
 class Visualizable(BaseModel):
     is_visualizable: bool
+    
 class VisualizerState(TypedDict):
     input_data: str 
     is_visualizable: Visualizable

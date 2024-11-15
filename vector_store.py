@@ -17,7 +17,7 @@ from pathway.xpacks.llm.vector_store import VectorStoreServer
 import config
 from llm import llm
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata/"
+os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/5/tessdata/"
 
 
 class FinancialStatementSchema(BaseModel):
@@ -138,7 +138,9 @@ parser = CustomOpenParse(
     parse_images=False,
     cache_strategy=DiskCache(),
 )
-embedder = embedders.OpenAIEmbedder(cache_strategy=DiskCache())
+embedder = embedders.OpenAIEmbedder(
+    # model="text-embedding-3-large",
+    cache_strategy=DiskCache())
 
 if __name__ == "__main__":
     logging.basicConfig(

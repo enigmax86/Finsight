@@ -15,12 +15,23 @@ def search_web(state):
         state (dict): Updates documents key with appended web results
     """
 
-    print("---WEB SEARCH---")
+    # question_group_id = state["question_group_id"]
+    # log_message("---WEB SEARCH---", f"question_group{question_group_id}")
     question = state["question"]
 
-    # Web search
+    # Perform web search
     docs = web_search_tool.invoke({"query": question})
-    web_results = "\n".join([d["content"] for d in docs])
+    print("docs:", docs)  # Debugging line to inspect docs structure
+
+    # Process docs based on its actual structure
+    if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
+        web_results = "\n".join([d.page_content for d in docs])  # If docs are Document instances
+    elif isinstance(docs, list) and all(isinstance(d, dict) and "content" in d for d in docs):
+        web_results = "\n".join([d["content"] for d in docs])  # If docs are dictionaries
+    else:
+        web_results = "\n".join(docs)  # Assume docs is a list of strings or has content directly
+
+    # Wrap the final results in a Document
     web_results = Document(page_content=web_results)
 
     return {"documents": web_results, "question": question}

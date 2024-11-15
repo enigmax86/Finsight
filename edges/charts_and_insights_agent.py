@@ -1,14 +1,15 @@
-# from langgraph.constants import Send
-# import state, nodes
+from langgraph.constants import Send
+import state, nodes
+from langgraph.graph import END
 
-# def YorN__parallel(state: state.VisualizerState):
-#     # if state["is_visualizable"].is_visualizable:
-#         return [Send(nodes., {"input_data": state["input_data"]}), Send("get_charts_desc", {"input_data": state["input_data"]})]
-#     else:
-#         return "END"
+def YorN__parallel(state: state.VisualizerState):
+    if state["is_visualizable"].is_visualizable:
+        return [Send(nodes.get_metrics.__name__, {"input_data": state["input_data"]}), Send(nodes.get_charts_desc.__name__, {"input_data": state["input_data"]})]
+    else:
+        return END
     
-# def get_metrics__parallel(state: state.VisualizerState):
-#     return [Send("get_metric_value", metric) for metric in state["metrics"]]
+def get_metrics__parallel(state: state.VisualizerState):
+    return [Send(nodes.get_metric_value.__name__, metric) for metric in state["metrics"]]
 
-# def get_charts__parallel(state: state.VisualizerState):
-#     return [Send("generate_chart_code_and_save", chart) for chart in state["charts"]]
+def get_charts__parallel(state: state.VisualizerState):
+    return [Send(nodes.generate_chart_code_and_save.__name__, chart) for chart in state["charts"]]

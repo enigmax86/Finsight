@@ -53,7 +53,7 @@ def evaluateEndToEnd(
             metadata= {
                 "evaluators" : [ev.info for ev in evaluators]
             }|metadata,
-            num_repetitions=dataset_reps*round(dataset.example_count/subset_size)
+            num_repetitions=2
         )
         
         return experiment_results
@@ -162,7 +162,7 @@ class LLMHelpfullnessBin(LLMEvaluatorCustom):
     def __init__(self,model_name="gpt-4o"):
         prompt = hub.pull("answer-helpfullness-metric-binary")
         map_variables = lambda run,example: {
-            "input.question": example.inputs["question"],
+            "question": example.inputs["question"],
             "output": run.outputs["answer"]
         }
         
@@ -308,33 +308,18 @@ class EntityF1(EntityExtractionEvaluator, ): #BaseModel):
 if __name__=="__main__":
     
     experiment = "end2end"
-    indexer = "unstructured"
+    indexer = "openparse"
     
-    from workflows import naive_rag,final_workflow
-    # evaluateEndToEnd(
-    #     experiment_name=experiment,
-    #     workflow=with_doc_relevance,
-    #     workflow_name=f"RAG_doc_rel-{indexer}",
-    #     dataset_name="intra-company-",
-    #     # evaluators=[cot_qaEvaluator(),EntityPrecision()]
-    #     evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
-    #     metadata={"indexer":indexer},
-    #     dataset_reps=2
-    # )
-    # evaluateEndToEnd(
-    #     experiment_name=experiment,
-    #     workflow=NaiveRAG,
-    #     workflow_name=f"NaiveRAG-{indexer}",
-    #     dataset_name="indexing-intra-merged-01",
-    #     # evaluators=[cot_qaEvaluator(),EntityPrecision()]
-    #     evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
-    #     metadata={"indexer":indexer},
-    #     dataset_reps=2
-    # )
-    for dataset in ["intra-company-merged-green","intra-company-merged-red",
+    from ..workflows import RAG_QD_v2,NaiveRAG
+    
+    ## TODO: go inside RAG_QD, and RAG_QD_v2 and modify the RAG pipeline
+    
+    
+    for dataset in [#"intra-company-merged-green",
+                    "intra-company-merged-red",
                     # "intra-company-merged-01"
                     ]:
-        for name,workflow in (("NaiveRAG",naive_rag),("v2-DocRelMEx",final_workflow)):
+        for name,workflow in (("NaiveRAG",NaiveRAG),("v2-DocRelMEx",RAG_QD_v2)):
             evaluateEndToEnd(
                 experiment_name=experiment,
                 workflow=workflow,
@@ -346,6 +331,16 @@ if __name__=="__main__":
                 metadata={"indexer":indexer},
                 dataset_reps=1
             )
+    # evaluateEndToEnd(
+    #     experiment_name=experiment,
+    #     workflow=NaiveRAG,
+    #     workflow_name=f"NaiveRAG-{indexer}",
+    #     dataset_name="indexing-intra-merged-01",
+    #     # evaluators=[cot_qaEvaluator(),EntityPrecision()]
+    #     evaluators=[LLMCorrectnessGrade(),LLMCorrectnessBin(),LLMHelpfullnessBin(),LLMUsefullnessBin()],
+    #     metadata={"indexer":indexer},
+    #     dataset_reps=2
+    # )
     
     
     

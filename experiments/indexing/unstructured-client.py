@@ -1,6 +1,7 @@
 import os 
 import pathway
-
+from dotenv import load_dotenv
+load_dotenv()
 import logging
 logging.basicConfig(level=logging.INFO)
 
@@ -44,9 +45,10 @@ chat = llms.OpenAIChat(
 
 # SETTING UP HOST FOR SERVER AND ALSO THE PARSER (this is where we can change from Unstructured to OpenParse)
 app_host = "0.0.0.0"
-app_port = 5000
+app_port = 7000
 
-parser = parsers.ParseUnstructured(startegy='hi_res', mode='elements',extract_image_block_types=['Image','Table'],extract_image_block_output_dir='./images-FY-elements2')
+parser = parsers.ParseUnstructured(startegy='hi_res', mode='elements',extract_image_block_types=['Image','Table'],extract_image_block_output_dir='./images-FY-elements2',
+                                   cache_strategy=DiskCache())
 
 #parser=parsers.OpenParse()
 #text_splitter = TokenCountSplitter(max_tokens=100)
