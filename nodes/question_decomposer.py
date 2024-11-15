@@ -66,7 +66,7 @@ Make sure not to decompose more than necessary or have any trivial subquestions 
 Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
 Here are some examples:
 1. "What is Apple Inc.'s fiscal year-end date?" => [["What is Apple Inc.'s fiscal year-end date?"]]
-2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => [["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"]]"""
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => [["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]"""
 
 question_decomposition_prompt_v2 = ChatPromptTemplate.from_messages(
     [
