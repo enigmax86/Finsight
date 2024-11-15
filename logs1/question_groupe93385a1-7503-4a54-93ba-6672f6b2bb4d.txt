@@ -1,0 +1,23 @@
+---EXTRACT METADATA---
+Extracted Metadata - company_name: Google, year: 2022
+---RETRIEVE DOCUMENTS---
+Formatted Metadata (being used for filtering) : "company_name == `alphabet` && year == `2022`" 
+---CHECK DOCUMENT RELEVANCE TO QUESTION---
+---GRADE: DOCUMENT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---ASSESS GRADED DOCUMENTS---
+filtered documents length : 1
+---DECISION: GENERATE---
+---GENERATE---
+-----FINAL ANSWER------
+Google's R&D expense for the year 2022 was $39,500 million [1].
+
+Sources:
+[1] Alphabet Inc. 10-K Report 2022, page 35
+---CHECK IF ANSWER SATISFIES QUERY---
+---GRADE: ANSWER IS SUFFICIENT---
+---CHECK IF GENERATED ANSWER SATISFY QUERY---
+---ANSWER_SUFFICIENT: ENDING WORKFLOW---

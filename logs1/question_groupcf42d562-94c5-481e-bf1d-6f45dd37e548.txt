@@ -1,0 +1,42 @@
+---EXTRACT METADATA---
+Extracted Metadata - company_name: Apple, year: 2022
+---RETRIEVE DOCUMENTS---
+Formatted Metadata (being used for filtering) : "company_name == `apple` && year == `2022`" 
+---CHECK DOCUMENT RELEVANCE TO QUESTION---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---ASSESS GRADED DOCUMENTS---
+filtered documents length : 2
+---DECISION: GENERATE---
+---GENERATE---
+-----FINAL ANSWER------
+I don't have the specific information regarding Apple's R&D expense in 2022 as the provided context does not include the necessary details from the text content of the documents.
+---CHECK IF ANSWER SATISFIES QUERY---
+---GRADE: ANSWER IS INSUFFICIENT---
+---CHECK IF GENERATED ANSWER SATISFY QUERY---
+---ANSWER INSUFFICIENT: RETRY 1---
+---REROUTING TO RETRIEVER---
+---TRANSFORM QUERY USING HyDE---
+---RETRIEVE DOCUMENTS---
+---CHECK DOCUMENT RELEVANCE TO QUESTION---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---ASSESS GRADED DOCUMENTS---
+filtered documents length : 3
+---DECISION: GENERATE---
+---GENERATE---
+-----FINAL ANSWER------
+In the fiscal year 2022, Apple Inc. spent a total of $26,251 million on research and development (R&D) [1].
+
+Sources:
+[1] (Apple Inc. Annual Financial Report 2022, data/apple-10k-2024.pdf, page 26)
+---CHECK IF ANSWER SATISFIES QUERY---
+---GRADE: ANSWER IS SUFFICIENT---
+---CHECK IF GENERATED ANSWER SATISFY QUERY---
+---ANSWER_SUFFICIENT: ENDING WORKFLOW---

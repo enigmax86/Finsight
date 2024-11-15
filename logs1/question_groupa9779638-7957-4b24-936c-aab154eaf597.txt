@@ -1,0 +1,23 @@
+---EXTRACT METADATA---
+Extracted Metadata - company_name: Google, year: 2023
+---RETRIEVE DOCUMENTS---
+Formatted Metadata (being used for filtering) : "company_name == `alphabet` && year == `2023`" 
+---CHECK DOCUMENT RELEVANCE TO QUESTION---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---ASSESS GRADED DOCUMENTS---
+filtered documents length : 1
+---DECISION: GENERATE---
+---GENERATE---
+-----FINAL ANSWER------
+Google's Research and Development (R&D) expenses for the year ended December 31, 2023, were $45,427 million [1].
+
+Sources:
+[1] GOOG 10-K 2023, data/goog-10-k-2023.pdf, page 38.
+---CHECK IF ANSWER SATISFIES QUERY---
+---GRADE: ANSWER IS SUFFICIENT---
+---CHECK IF GENERATED ANSWER SATISFY QUERY---
+---ANSWER_SUFFICIENT: ENDING WORKFLOW---

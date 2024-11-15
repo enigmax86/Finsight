@@ -11,8 +11,6 @@ chromadb
 langchainhub
 pypdf
 pathway
-langchain_groq
-langchain-chroma
 openparse
 python-dotenv
 torch
@@ -23,3 +21,6 @@ ragas
 polars
 openparse
 cohere
+gradio
+numexpr
+e2b_code_interpreter

@@ -34,5 +34,5 @@ EXPOSE 7000
 USER appuser
 
 # Run the application
-CMD ["python", "-m", "bombay76.vector_store"]
+CMD ["python", "-m", "vector_store"]
 # CMD ["/bin/bash"]

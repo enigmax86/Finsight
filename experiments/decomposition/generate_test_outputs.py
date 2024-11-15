@@ -1,4 +1,4 @@
-from bombay76.nodes.question_decomposer import (
+from nodes.question_decomposer import (
     question_decomposer,
     question_decomposer_v2,
 )

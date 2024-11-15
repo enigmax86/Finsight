@@ -1,0 +1,45 @@
+---EXTRACT METADATA---
+Extracted Metadata - company_name: Apple, year: 2023
+---RETRIEVE DOCUMENTS---
+Formatted Metadata (being used for filtering) : "company_name == `apple` && year == `2023`" 
+---CHECK DOCUMENT RELEVANCE TO QUESTION---
+---GRADE: DOCUMENT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---ASSESS GRADED DOCUMENTS---
+filtered documents length : 3
+---DECISION: GENERATE---
+---GENERATE---
+-----FINAL ANSWER------
+The specific dollar amount of Apple's R&D expense in 2023 is not provided in the provided context. However, it is noted that the R&D expense increased due to higher headcount-related expenses[1].
+
+Sources:
+[1] Apple Inc. | 2023 Form 10-K, data/apple-10k-2023.pdf, page 25
+---CHECK IF ANSWER SATISFIES QUERY---
+---GRADE: ANSWER IS INSUFFICIENT---
+---CHECK IF GENERATED ANSWER SATISFY QUERY---
+---ANSWER INSUFFICIENT: RETRY 1---
+---REROUTING TO RETRIEVER---
+---TRANSFORM QUERY USING HyDE---
+---RETRIEVE DOCUMENTS---
+---CHECK DOCUMENT RELEVANCE TO QUESTION---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT NOT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---GRADE: DOCUMENT RELEVANT---
+---ASSESS GRADED DOCUMENTS---
+filtered documents length : 3
+---DECISION: GENERATE---
+---GENERATE---
+-----FINAL ANSWER------
+In the fiscal year 2023, Apple Inc. invested a total of $29,915 million in research and development (R&D). This expenditure marked a 14% increase from the previous year, where R&D expenses were $26,251 million [1].
+
+Sources:
+[1] (Apple Inc. Financial Overview 2023, data/apple-10k-2023.pdf, page 25)
+---CHECK IF ANSWER SATISFIES QUERY---
+---GRADE: ANSWER IS SUFFICIENT---
+---CHECK IF GENERATED ANSWER SATISFY QUERY---
+---ANSWER_SUFFICIENT: ENDING WORKFLOW---
