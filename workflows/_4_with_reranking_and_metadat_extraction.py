@@ -7,7 +7,7 @@ import state, nodes
 ## q -> metadata_extraction -> retrival -> reranking -> generation
 
 graph = StateGraph(state.InternalRAGState)
-graph.add_node(nodes.retrieve_documents.__name__, nodes.retrieve_documents_with_metadata)
+graph.add_node(nodes.retrieve_documents_with_metadata.__name__, nodes.retrieve_documents_with_metadata)
 graph.add_node(nodes.generate_answer.__name__, nodes.generate_answer)
 graph.add_node(nodes.rerank_documents.__name__ , nodes.rerank_documents)
 graph.add_node(nodes.extract_metadata.__name__, nodes.extract_metadata)
