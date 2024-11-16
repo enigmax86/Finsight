@@ -7,6 +7,7 @@ graph = StateGraph(state.InternalRAGState)
 graph.add_node(nodes.retrieve_documents_with_metadata.__name__, nodes.retrieve_documents_with_metadata)
 graph.add_node(nodes.extract_metadata.__name__, nodes.extract_metadata)
 graph.add_node(nodes.generate_answer.__name__, nodes.generate_answer)
+
 graph.add_edge(START, nodes.extract_metadata.__name__)
 graph.add_edge(nodes.extract_metadata.__name__, nodes.retrieve_documents_with_metadata.__name__)
 graph.add_edge(nodes.retrieve_documents_with_metadata.__name__, nodes.generate_answer.__name__)

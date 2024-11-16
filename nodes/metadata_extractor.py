@@ -43,11 +43,10 @@ def extract_metadata(state: state.InternalRAGState):
     """
     Extract metadata from the user query to optimize document retrieval.
     """
-    question_group_id=state["question_group_id"]
+    question_group_id = state["question_group_id"]
     query = state["question"]
     log_message(f"---QUERY: {query}", f"question_group{question_group_id}")
     # log_message("---EXTRACT METADATA---",f"question_group{question_group_id}")
-    
 
     # Use the metadata extractor to extract relevant information from the query
     extracted_metadata = metadata_extractor.invoke({"query": query})
@@ -57,8 +56,10 @@ def extract_metadata(state: state.InternalRAGState):
     filing_date_range = extracted_metadata.filing_date_range
     # topics = extracted_metadata.topics
 
-    log_message("------"
-        f"Extracted Metadata - company_name: {company_name}, year: {filing_date_range}",f"question_group{question_group_id}"
+    log_message(
+        "------"
+        f"Extracted Metadata - company_name: {company_name}, year: {filing_date_range}",
+        f"question_group{question_group_id}",
     )
 
     return {

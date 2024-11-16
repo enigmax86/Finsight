@@ -140,7 +140,8 @@ parser = CustomOpenParse(
 )
 embedder = embedders.OpenAIEmbedder(
     # model="text-embedding-3-large",
-    cache_strategy=DiskCache())
+    cache_strategy=DiskCache()
+)
 
 if __name__ == "__main__":
     logging.basicConfig(

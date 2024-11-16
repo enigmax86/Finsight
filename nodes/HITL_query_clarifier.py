@@ -12,7 +12,7 @@ class ClarifyingQuestion(BaseModel):
 
     clarifying_questions: Optional[List[str]] = Field(
         default=None,
-        description="Suggest specific clarifying questions to ask the user to refine the query before retrieval."
+        description="Suggest specific clarifying questions to ask the user to refine the query before retrieval.",
     )
 
 
@@ -58,13 +58,11 @@ _system_prompt_for_clarify = """You are a query evaluator tasked with identifyin
 
     Now, given the following user query, generate clarifying questions as needed:"""
 clarify_prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", _system_prompt_for_clarify),
-        ("human", "User query: {query}")
-    ]
+    [("system", _system_prompt_for_clarify), ("human", "User query: {query}")]
 )
-clarifying_question_generator = clarify_prompt | llm.with_structured_output(ClarifyingQuestion)
-
+clarifying_question_generator = clarify_prompt | llm.with_structured_output(
+    ClarifyingQuestion
+)
 
 
 def ask_clarifying_questions(state: state.OverallState):
@@ -77,6 +75,4 @@ def ask_clarifying_questions(state: state.OverallState):
     log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
     query = state["question"]
     clarifying_output = clarifying_question_generator.invoke({"query": query})
-    return {"clarifying_questions":clarifying_output.clarifying_questions}
-
-
+    return {"clarifying_questions": clarifying_output.clarifying_questions}
