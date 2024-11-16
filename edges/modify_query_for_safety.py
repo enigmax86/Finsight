@@ -4,9 +4,9 @@ from utils import log_message
 
 
 def query_modified_or_not(state: state.OverallState):
-    modified_query=state["modified_query"]
+    modified_query = state["modified_query"]
     if not modified_query:
         log_message("----FILTERING NOT POSSIBLE----ENDING WORKFLOW----")
         return END
-    else :
+    else:
         return nodes.ask_clarifying_questions.__name__

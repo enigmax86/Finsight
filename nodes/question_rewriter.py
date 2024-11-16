@@ -31,6 +31,7 @@ hyde_prompt = ChatPromptTemplate.from_messages(
 )
 hyde_rewriter = hyde_prompt | llm | StrOutputParser()
 
+
 def rewrite_question(state: state.InternalRAGState):
     """
     Transform the query to produce a better question.
@@ -41,16 +42,21 @@ def rewrite_question(state: state.InternalRAGState):
     Returns:
         state (dict): Updates question key with a re-phrased question
     """
-    question_group_id=state["question_group_id"]
+    question_group_id = state["question_group_id"]
 
-    log_message("---TRANSFORM QUERY---",f"question_group{question_group_id}")
+    log_message("---TRANSFORM QUERY---", f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]
     loop_step = state.get("loop_step", 0)
 
     # Re-write question
     better_question = question_rewriter.invoke({"question": question})
-    return {"documents": documents, "question": better_question, "loop_step": loop_step + 1}
+    return {
+        "documents": documents,
+        "question": better_question,
+        "loop_step": loop_step + 1,
+    }
+
 
 def rewrite_with_hyde(state: state.InternalRAGState):
     """
@@ -62,21 +68,26 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     Returns:
         state (dict): Updates question key with a re-phrased question based on HyDE
     """
-    question_group_id=state["question_group_id"]
+    question_group_id = state["question_group_id"]
 
-    log_message("------TRANSFORMING QUERY USING HyDE AND REWRITING------",f"question_group{question_group_id}")
+    log_message(
+        "------TRANSFORMING QUERY USING HyDE AND REWRITING------",
+        f"question_group{question_group_id}",
+    )
     question = state["question"]
     documents = state["documents"]
     loop_step = state.get("loop_step", 0)
-    
-    
 
     # Generate hypothetical document and re-write question based on it
     better_question = hyde_rewriter.invoke({"question": question})
-    
+
     # better_question = better_question + 'xxxxxxxxxx'
-    
+
     rewriting_question = question_rewriter.invoke({"question": question})
-    
-    better_question = better_question+ 'xxxxxxxxxx' + rewriting_question
-    return {"documents": documents, "question": better_question, "loop_step": loop_step + 1}
+
+    better_question = better_question + "xxxxxxxxxx" + rewriting_question
+    return {
+        "documents": documents,
+        "question": better_question,
+        "loop_step": loop_step + 1,
+    }

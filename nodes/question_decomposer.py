@@ -133,7 +133,7 @@ class CombinedAnswer(BaseModel):
     )
 
 
-_answer_combiner_system_prompt =  """
+_answer_combiner_system_prompt = """
 
 1.⁠ ⁠The key task here is to summarize information from multiple answers that each address a specific aspect of the original question.
 2.⁠ ⁠The goal is to combine these answers into a cohesive and comprehensive response that captures the full essence of the original question.
