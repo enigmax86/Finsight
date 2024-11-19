@@ -1,7 +1,7 @@
 from langgraph.types import Send
 from utils import log_message
 
-import state
+import state,nodes
 
 
 def send_decomposed_questions(state: state.OverallState):
@@ -35,3 +35,17 @@ def send_decomposed_question_groups_with_serial_hack(state: state.OverallState):
 
     question_groups = state["decomposed_question_groups"]
     return [Send("rag1", {"question_group": [group]}) for group in question_groups]
+
+def send_further_decompose(state: state.QuestionDecomposer):
+    """
+    Sends the decomposition back into the decomposition
+    """
+    subquestions=state['subquestions']
+    if(state['decompose_further']):
+        return [Send('decompose_question_v3',{"question":question, "collection":state['collection'], "counter":state['counter']}) for question in subquestions]
+
+    else:
+        return nodes.answer_v3.__name__
+    
+    
+

@@ -10,7 +10,7 @@ class FollowUpQuestion(BaseModel):
 
     follow_up_questions: Optional[List[str]] = Field(
         default=None,
-        description="Suggest specific follow-up questions to ask the user based on the final answer for deeper exploration."
+        description="Suggest specific follow-up questions to ask the user based on the final answer for deeper exploration.",
     )
 
 
@@ -21,10 +21,15 @@ _system_prompt_for_followup = """You are a query refinement assistant. Given an 
 followup_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_for_followup),
-        ("human", "Original query: {query}\nDecomposed answers: {decomposed_answers}\nFinal answer: {final_answer}")
+        (
+            "human",
+            "Original query: {query}\nDecomposed answers: {decomposed_answers}\nFinal answer: {final_answer}",
+        ),
     ]
 )
-followup_question_generator = followup_prompt | llm.with_structured_output(FollowUpQuestion)
+followup_question_generator = followup_prompt | llm.with_structured_output(
+    FollowUpQuestion
+)
 
 
 def ask_followup_questions(state: state.OverallState):
@@ -39,10 +44,12 @@ def ask_followup_questions(state: state.OverallState):
     decomposed_answers = state.get("decomposed_answers", [])
     final_answer = state.get("answer", "")
 
-    followup_output = followup_question_generator.invoke({
-        "query": query,
-        "decomposed_answers": decomposed_answers,
-        "final_answer": final_answer
-    })
+    followup_output = followup_question_generator.invoke(
+        {
+            "query": query,
+            "decomposed_answers": decomposed_answers,
+            "final_answer": final_answer,
+        }
+    )
 
     return {"follow_up_questions": followup_output.follow_up_questions}

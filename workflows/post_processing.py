@@ -1,10 +1,9 @@
 from langgraph.graph import END, StateGraph, START
-from utils import log_message
 
 import state, nodes, edges
 
-# Set up visualization workflow
 
+# fmt: off
 visualization_agent = StateGraph(state.VisualizerState)
 visualization_agent.add_edge(START, nodes.is_visualizable_route.__name__)
 visualization_agent.add_node(nodes.is_visualizable_route.__name__,nodes.is_visualizable_route)
@@ -22,5 +21,6 @@ visualization_agent.add_edge(nodes.get_metric_value.__name__, nodes.get_insights
 visualization_agent.add_edge(nodes.generate_chart_code_and_save.__name__, nodes.charts_final_output.__name__)
 visualization_agent.add_edge(nodes.get_insights.__name__, END)
 visualization_agent.add_edge(nodes.charts_final_output.__name__, END)
+# fmt: on
 
 visual_workflow = visualization_agent.compile()

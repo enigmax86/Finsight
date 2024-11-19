@@ -4,6 +4,7 @@ import state
 from llm import llm
 from utils import log_message
 
+
 class HallucinationGrade(BaseModel):
     """Binary score for hallucination check on generated answers."""
 
@@ -31,11 +32,16 @@ Provide a binary score 'yes' or 'no' to indicate whether the answer contains hal
 hallucination_grade_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt),
-        ("human", "Generated answer: \n\n {answer} \n\n Supporting documents: {supporting_documents}"),
+        (
+            "human",
+            "Generated answer: \n\n {answer} \n\n Supporting documents: {supporting_documents}",
+        ),
     ]
 )
 
-hallucination_grader = hallucination_grade_prompt | llm.with_structured_output(HallucinationGrade)
+hallucination_grader = hallucination_grade_prompt | llm.with_structured_output(
+    HallucinationGrade
+)
 
 
 def grade_hallucinations(state: state.InternalRAGState):
@@ -49,11 +55,16 @@ def grade_hallucinations(state: state.InternalRAGState):
         state (dict): Updates answer with a hallucination flag if hallucinations are detected
     """
     question_group_id = state["question_group_id"]
-    log_message("---CHECK GENERATED ANSWER FOR HALLUCINATIONS---", f"question_group{question_group_id}")
+    log_message(
+        "---CHECK GENERATED ANSWER FOR HALLUCINATIONS---",
+        f"question_group{question_group_id}",
+    )
     answer = state["answer"]
     try:
         print(state["documents"])
-        supporting_documents = " ".join([doc.page_content for doc in state["documents"]])
+        supporting_documents = " ".join(
+            [doc.page_content for doc in state["documents"]]
+        )
     except:
         supporting_documents = " ".join([" ".join(doc) for doc in state["documents"]])
     # supporting_documents = " ".join([doc.page_content for doc in state["documents"]])
@@ -65,10 +76,16 @@ def grade_hallucinations(state: state.InternalRAGState):
     hallucination_flag = score.binary_score  # type: ignore
 
     if hallucination_flag == "yes":
-        log_message("---GRADE: ANSWER CONTAINS HALLUCINATIONS---", f"question_group{question_group_id}")
+        log_message(
+            "---GRADE: ANSWER CONTAINS HALLUCINATIONS---",
+            f"question_group{question_group_id}",
+        )
         state["answer_contains_hallucinations"] = True
     else:
-        log_message("---GRADE: ANSWER DOES NOT CONTAIN HALLUCINATIONS---", f"question_group{question_group_id}")
+        log_message(
+            "---GRADE: ANSWER DOES NOT CONTAIN HALLUCINATIONS---",
+            f"question_group{question_group_id}",
+        )
         state["answer_contains_hallucinations"] = False
 
     state["hallucinations_retries"] = state.get("hallucinations_retries", 0)

@@ -6,9 +6,12 @@ from .metadata_extractor import extract_metadata
 from .question_decomposer import (
     decompose_question,
     decompose_question_v2,
+    decompose_question_v3,
+    question_decomposer_v3,
     combine_answers,
+    answer_v3
 )
-from .question_rewriter import rewrite_question , rewrite_with_hyde
+from .question_rewriter import rewrite_question, rewrite_with_hyde
 from .web_searcher import search_web
 from .hallucination_grader import grade_hallucinations
 from .answer_grader import grade_answer
@@ -18,3 +21,13 @@ from .format_metadata import convert_metadata_to_jmespath
 from .safety_checker import check_safety
 from .charts_and_insights_agent import get_metrics, get_metric_value, get_insights, get_charts_desc, generate_chart_code_and_save, is_visualizable_route, charts_final_output
 from .analysts import create_analysts, agent_node
+from .initial_assistant import process_query
+from .charts_and_insights_agent import (
+    get_metrics,
+    get_metric_value,
+    get_insights,
+    get_charts_desc,
+    generate_chart_code_and_save,
+    is_visualizable_route,
+    charts_final_output,
+)
