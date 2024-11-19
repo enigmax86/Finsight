@@ -29,7 +29,7 @@ class LLMEvaluatorCustom(BaseLLMJudge):
         )
 
 
-class LLMCorrectnessBin(LLMEvaluatorCustom):
+class LLMCorrectnessBinary(LLMEvaluatorCustom):
     """
     Checks the correctness of the answer with respect to the reference answer
     Does binary scoring 0-1
@@ -55,17 +55,14 @@ class LLMCorrectnessBin(LLMEvaluatorCustom):
         )
 
 
-class LLMCorrectnessGrade(LLMEvaluatorCustom):
+class LLMCorrectness(LLMEvaluatorCustom):
     """
     Checks the correctness of the answer with respect to the reference answer
     Does 0-3 scoring
     """
 
     def __init__(self, model_name="gpt-4o"):
-        prompt = hub.pull(
-            "answer-correctness-4scale"
-        )  # make them point to our private engineered prompts
-        ## prompt variables
+        prompt = hub.pull("answer-correctness-4scale")
 
         map_variables = lambda run, example: {
             "question": example.inputs["question"],
@@ -87,7 +84,7 @@ class LLMCorrectnessGrade(LLMEvaluatorCustom):
         )
 
 
-class LLMHelpfullnessBin(LLMEvaluatorCustom):
+class LLMHelpfullness(LLMEvaluatorCustom):
     """
     Evaluates the helpfulness of the answer
     does not require the correct answer
@@ -113,7 +110,7 @@ class LLMHelpfullnessBin(LLMEvaluatorCustom):
         )
 
 
-class LLMUsefullnessBin(LLMEvaluatorCustom):
+class LLMUsefullness(LLMEvaluatorCustom):
     """
     Evaluates the usefulness of the answer
     does not require the correct answer
@@ -122,9 +119,7 @@ class LLMUsefullnessBin(LLMEvaluatorCustom):
     """
 
     def __init__(self, model_name="gpt-4o"):
-        prompt = hub.pull(
-            "answer-usefulness-binary"
-        )  # make them point to our private engineered prompts
+        prompt = hub.pull("answer-usefulness-binary")
         map_variables = lambda run, example: {
             "question": example.inputs["question"],
             "answer": run.outputs["answer"],
