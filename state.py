@@ -13,6 +13,7 @@ class OverallState(TypedDict):
     clarifying_questions: List[str]
     clarifications: List[str]
     follow_up_questions: List[str]
+    question_tree:dict
 
 
 class InternalRAGState(TypedDict):
@@ -29,6 +30,15 @@ class InternalRAGState(TypedDict):
     answer_contains_hallucinations: bool
     hallucinations_retries: int
     answer_generation_retries: int
+
+class QuestionDecomposer(TypedDict):
+    subquestions:Annotated[List[str], operator.add]
+    collection:Annotated[List[str],operator.add]
+    question:str
+    counter:int
+    previous_question:str
+    decompose_further:bool
+
 
 
 class HIL_State(TypedDict):

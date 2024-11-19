@@ -17,7 +17,7 @@ from pathway.xpacks.llm.vector_store import VectorStoreServer
 import config
 from llm import llm
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/5/tessdata/"
+os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata/"
 
 
 class FinancialStatementSchema(BaseModel):

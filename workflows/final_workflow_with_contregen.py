@@ -1,139 +1,115 @@
 from langgraph.graph import END, StateGraph, START
-from utils import log_message
+import uuid
+from langgraph.types import Send
 
 import state, nodes, edges
-from nodes.question_decomposer import question_combiner
-import uuid
-from .retriever_without_hallucination import with_doc_relevance
-from ._1_naive_rag import naive_rag
+from utils import log_message
+from nodes.question_decomposer import question_decomposer_v3
+from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
+from nodes.question_decomposer import question_combiner_v2
 
 
-def rag1_to_rag2(state: state.InternalRAGState):
-    print("State here is ------------------------------------", state)
-    if len(state["question_group"][-1]) == 1:
-        return nodes.combine_answers.__name__
-    else :
-        return rag2.__name__
+def build_question_tree(question, depth=0, max_depth=3,is_root=True):
     
-def rag2_to_rag3(state: state.InternalRAGState):
-    print("State here is ------------------------------------", state)
-    if len(state["question_group"][-1]) == 2:
-        return nodes.combine_answers.__name__
-    else:
-        return rag3.__name__
+    if depth > max_depth:
+        return question  # Leaf node: return the question itself
+    
+    subquestions = question_decomposer_v3.invoke({"question": question}).decomposed_questions
 
-# def _rag_subgraph(state: state.InternalRAGState):
-#     prev_question = None
-#     prev_answer = None
-#     question_group_id=str(uuid.uuid4())
-#     for question in state["question_group"]:
-#         # question_group_id=state["question_group_id"]
-#         if prev_answer:
-#             question = question_combiner.invoke(
-#                 {
-#                     "next_question": question,
-#                     "prev_question": prev_question,
-#                     "prev_answer": prev_answer,
-#                 }
-#             ).combined_question
-#             log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
+    # Base case: Stop if the subquestion list is empty or redundant
+    if not subquestions or subquestions[0] == question:
+        return question  # Leaf node: return the question itself
 
-#         prev_question = question
-#         prev_answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+    # Recursive case: Build a tree for each subquestion
+    tree = {}
+    for subquestion in subquestions:
+        child_tree = build_question_tree(subquestion, depth + 1, max_depth, is_root=False)
 
-#     return {
-#         "decomposed_questions": [prev_question],
-#         "decomposed_answers": [prev_answer],
-#     }
+        # If the child is a leaf, include it as a value directly
+        if isinstance(child_tree, str):
+            tree[subquestion] = child_tree
+        else:
+            tree[subquestion] = child_tree
 
-def rag1(state: state.InternalRAGState):
-    # prev_question = None
-    # prev_answer = None
-    question_group_id=str(uuid.uuid4())
-    # for question in state["question_group"]:
-        # question_group_id=state["question_group_id"]
-        # if prev_answer:
-        #     question = question_combiner.invoke(
-        #         {
-        #             "next_question": question,
-        #             "prev_question": prev_question,
-        #             "prev_answer": prev_answer,
-        #         }
-        #     ).combined_question
-        #     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
+    # Wrap the entire tree under the original question if this is the root
+    return {question: tree} if is_root else tree
 
-    # prev_question = question
-    answer1 = with_doc_relevance.invoke({"question": state["question_group"][-1][0],"question_group_id":question_group_id})["answer"]
+def tree_node(state:state.OverallState):
+    question=state['question']
+    tree=build_question_tree(question,0,3)
 
     return {
-        # "decomposed_questions": [prev_question],
-        "decomposed_answers": [answer1],
-        "question_group" : [state["question_group"]]
-        # "number_of_question" : [len(state["question_group"])]
+        "question_tree":tree
     }
+
+def answer_node(state:state.OverallState):
+    question_tree=state['question_tree']
+    final_question,_=answer_tree(question_tree)
+    question_group_id = str(uuid.uuid4())
+
     
-def rag2(state: state.InternalRAGState):
-    # prev_question = None
-    # prev_answer = None
-    question_group_id=str(uuid.uuid4())
-    # for question in state["question_group"]:
-    #     # question_group_id=state["question_group_id"]
-    #     if prev_answer:
-    question = question_combiner.invoke(
+        
+    
+    answer=with_doc_relevance.invoke(
         {
-            "next_question": state["question_group"][-1][1],
-            "prev_question": state["question_group"][-1][0],
-            "prev_answer": state["decomposed_answers"][0],
+            "question": final_question,
+            "question_group_id": question_group_id,
         }
-    ).combined_question
-    log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-    answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+            )["answer"]
     
-    # decomposed_answers = state["decomposed_answers"][-1].append(answer)
-
-    return {
-        # "decomposed_questions": [prev_question],
-        "decomposed_answers": [answer],
-        "question_group" : [state["question_group"]]
-        # "number_of_question" : [len(state["question_group"])]
+    return{
+        "final_answer":answer
     }
+
+def answer_tree(tree):
     
-def rag3(state: state.InternalRAGState):
-    # prev_question = None
-    # prev_answer = None
-    question_group_id=str(uuid.uuid4())
-    # for question in state["question_group"]:
-    #     # question_group_id=state["question_group_id"]
-    #     if prev_answer:
-    question = question_combiner.invoke(
+    if isinstance(tree, str):
+        question_group_id = str(uuid.uuid4())
+
+        
+        
+        answer = with_doc_relevance.invoke(
         {
-            "next_question": state["question_group"][-1][2],
-            "prev_question": state["question_group"][-1][1],
-            "prev_answer": state["decomposed_answers"][1],
+            "question": tree,
+            "question_group_id": question_group_id,
         }
-    ).combined_question
-    log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-    answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+            )["answer"]
+        
+        return tree, {tree: answer}  # Return the question and answer mapping
+
+    subtree_answers = {}  # Collect answers for all subtrees
+    child_question_answers = []  # List of child question-answer dictionaries
+
+    for question, subtree in tree.items():
+        updated_question, subtree_map = answer_tree(subtree)  # Recursively process subtree
+        subtree_answers.update(subtree_map)  # Add subtree answers to global mapping
+        child_question_answers.append({"question": updated_question, "answer": subtree_map[updated_question]})
+
     
-    # decomposed_answers = state["decomposed_answers"][-1].append(answer)
+    original_question = list(tree.keys())[0]
+    child_questions_answers = "\n".join(
+        [f"{child['question']}: {child['answer']}" for child in child_question_answers]
+    )
+    updated_parent_question = question_combiner_v2.invoke(
+        {
+            "original_question": original_question,
+            "child_questions_answers": child_questions_answers,
+        }
+    )
 
-    return {
-        # "decomposed_questions": [prev_question],
-        "decomposed_answers": [answer],
-        # "number_of_question" : [len(state["question_group"])]
-        "question_group" : [state["question_group"]]
-    }
+    parent_answer = f"Answer for updated question: '{updated_parent_question}'"
+    subtree_answers[updated_parent_question] = parent_answer
 
+    return updated_parent_question, subtree_answers
 # fmt: off
 graph = StateGraph(state.OverallState)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
-graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
+
 graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
-graph.add_node(rag1.__name__, rag1)
-graph.add_node(rag2.__name__, rag2)
-graph.add_node(rag3.__name__, rag3)
-graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
+graph.add_node(tree_node.__name__,tree_node)
+graph.add_node(answer_node.__name__,answer_node)
+
 graph.add_edge(START, nodes.check_safety.__name__)
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
@@ -147,32 +123,22 @@ graph.add_conditional_edges(
         nodes.ask_clarifying_questions.__name__,
         edges.refine_query_or_not,
         {
-            nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
+            tree_node.__name__:tree_node.__name__,
             nodes.refine_query.__name__:nodes.refine_query.__name__
         }
 )
-graph.add_edge(nodes.refine_query.__name__,nodes.decompose_question_v2.__name__)
-graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__]) # type: ignore
+graph.add_edge(nodes.refine_query.__name__,tree_node.__name__)
+graph.add_edge(tree_node.__name__, answer_node.__name__) # type: ignore
+graph.add_edge(answer_node.__name__, END)
 
-
-graph.add_conditional_edges(rag1.__name__, rag1_to_rag2,
-                                {
-                                nodes.combine_answers.__name__,
-                                rag2.__name__
-                                })
-graph.add_conditional_edges(rag2.__name__, rag2_to_rag3,
-                                {
-                                nodes.combine_answers.__name__,
-                               rag3.__name__
-                                })
-graph.add_edge(rag3.__name__, nodes.combine_answers.__name__)
-graph.add_edge(nodes.combine_answers.__name__, END)
 # fmt: on
 # Set up memory
 from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
-final_workflow= graph.compile(checkpointer=memory,interrupt_before=[nodes.refine_query.__name__])
+final_workflow = graph.compile(
+    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
+)
 
 # # Set up visualization workflow
 # visualization_agent = StateGraph(state.VisualizerState)

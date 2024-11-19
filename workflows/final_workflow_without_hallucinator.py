@@ -4,7 +4,7 @@ import uuid
 import state, nodes, edges
 from utils import log_message
 from nodes.question_decomposer import question_combiner
-from .retriever_without_hallucination import with_doc_relevance
+from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 
 
 def rag1_to_rag2(state: state.InternalRAGState):
@@ -21,32 +21,6 @@ def rag2_to_rag3(state: state.InternalRAGState):
         return nodes.combine_answers.__name__
     else:
         return rag3.__name__
-
-
-# def _rag_subgraph(state: state.InternalRAGState):
-#     prev_question = None
-#     prev_answer = None
-#     question_group_id=str(uuid.uuid4())
-#     for question in state["question_group"]:
-#         # question_group_id=state["question_group_id"]
-#         if prev_answer:
-#             question = question_combiner.invoke(
-#                 {
-#                     "next_question": question,
-#                     "prev_question": prev_question,
-#                     "prev_answer": prev_answer,
-#                 }
-#             ).combined_question
-#             log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-
-#         prev_question = question
-#         prev_answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
-
-#     return {
-#         "decomposed_questions": [prev_question],
-#         "decomposed_answers": [prev_answer],
-#     }
-
 
 def rag1(state: state.InternalRAGState):
     # prev_question = None

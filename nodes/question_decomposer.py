@@ -96,20 +96,19 @@ def decompose_question_v2(state: state.OverallState):
 
 _decomposer_system_prompt_v3 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
 If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
-It is fine to create broad sub-questions which would require more breaking down. Dont break down unless not necessary.
-Each sub-question should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question.
+**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
 Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.
 Don't create questions which are asking for definitions or meanings.
 
-It is not necessary to decompose a question if it is simple.
+If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording**
 Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
-Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
 Here are some examples:
-1. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?","Which segments does Apple generate significant revenue in, other than hardware sales?"]
-2. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"]
-3. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]
+1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?","Which segments does Apple generate significant revenue in, other than hardware sales?"]
+3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"] 
 4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022',"What is Microsoft's growth in revenue over 2019,2020,2021 and 2022"]
 5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Microsoft's revenue in 2019","What is Microsoft's revenue in 2020","What is Microsoft's revenue in 2021","What is Microsoft's revenue in 2022"]
+6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]
 """
 
 question_decomposition_prompt_v3 = ChatPromptTemplate.from_messages(
@@ -123,22 +122,33 @@ question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_
 )
 
 
-def decompose_question_v3(state: state.OverallState):
+
+
+def decompose_question_v3(state: state.QuestionDecomposer):
     """
     Decompose the user question into a tree based on Contregen paper
     """
     log_message("---DECOMPOSING QUESTION IN TREE FORMART---")
 
     question = state["question"]
+    counter=state['counter']
 
     decomposed_questions = question_decomposer_v3.invoke({"question": question})
     decomposed_questions = decomposed_questions.decomposed_questions
 
+    counter+=1
+    if(len(decomposed_questions)==1 or counter==3):
+        decompose_further=False
+    else:
+        decompose_further=True
+    
+    collection=state['collection']
+    collection.append(question)
+
     log_message(f"Parent question:{question}\n Decomposed questions: {decomposed_questions}")
 
-    return {"decomposed_questions": decomposed_questions}
+    return {"subquestions": decomposed_questions,"decompose_further":decompose_further,"counter":counter,"collection":collection}
 
-    
 
 
 class CombinedQuestion(BaseModel):
@@ -149,7 +159,8 @@ class CombinedQuestion(BaseModel):
     )
 
 
-_question_combiner_system_prompt = """Combine the follow-up question with the previous answer to generate a new question that includes all the necessary information to fully answer the follow-up.
+_question_combiner_system_prompt = """Combine the follow-up question with the previous answer to generate a new question which is concise that includes all the necessary information to fully answer the follow-up.
+Return only the follouw-up or improved question and not the remaining context
 Ensure the new question is clear, complete, and captures both the context and details needed to respond effectively.
 """
 
@@ -169,6 +180,25 @@ question_combiner = question_combination_prompt | llm.with_structured_output(
     CombinedQuestion
 )
 
+_question_combiner_system_prompt_v2="""Combine the follow-up question and their answers along with the original question to generate a new question that includes all the necessary information to fully answer the follow-up.
+Ensure the new question is clear, complete, and captures both the context and details needed to respond effectively.
+"""
+
+question_combination_prompt_v2 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _question_combiner_system_prompt),
+        (
+            "human",
+            """Here are the child questions and their answers:
+{child_questions_answers}
+
+Here is the follow-up question:{original_question}""",
+        ),
+    ]
+)
+question_combiner_v2 = question_combination_prompt_v2 | llm.with_structured_output(
+    CombinedQuestion
+)
 
 class CombinedAnswer(BaseModel):
     """The structure for combined answer generated by the combining the answers of the decomposed questions."""
@@ -231,3 +261,7 @@ def combine_answers(state: state.OverallState):
     log_message(f"Combined answer: {combined_answer}")
 
     return {"final_answer": combined_answer}
+
+
+def answer_v3(state:state.QuestionDecomposer):
+    print('answer_v3')
