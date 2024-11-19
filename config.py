@@ -10,14 +10,14 @@ NUM_DOCS_TO_RETRIEVE = 5
 #Number of previous messages to consider for conversational awareness
 NUM_PREV_MESSAGES=5
 
-## Threshold number for docs relevance check to pass 
+## Threshold number for docs relevance check to pass
 DOCS_RELEVANCE_THRESHOLD = 1
 
 ## Number of metrics and charts for post processing
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
-## 
+##
 MAX_HALLUCINATION_RETRIES = 3
 MAX_ANSWER_GENERATION_RETRIES = 1
 

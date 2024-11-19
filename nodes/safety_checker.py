@@ -10,8 +10,9 @@ from llm import llm
 class SafetyChecker(BaseModel):
     modified_query: Optional[str] = Field(
         default=None,
-        description="modify the query if it contains any harmful or useless content"
+        description="modify the query if it contains any harmful or useless content",
     )
+
 
 _system_prompt_for_safety = """You are a safety checker tasked with identifying and handling potentially harmful or unnecessary content in user queries. Your responsibilities are as follows:
 
@@ -38,16 +39,17 @@ _system_prompt_for_safety = """You are a safety checker tasked with identifying 
 """
 
 safety_prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", _system_prompt_for_safety),
-        ("human", "User query: {query}")
-    ]
+    [("system", _system_prompt_for_safety), ("human", "User query: {query}")]
 )
 
 query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
+
 
 def check_safety(state: state.OverallState):
     log_message("---CHECKING FOR HARMFUL CONTENT---")
     query = state["question"]
     safety_output = query_safety_checker.invoke({"query": query})
-    return {"modified_query": safety_output.modified_query, "question": safety_output.modified_query}
+    return {
+        "modified_query": safety_output.modified_query,
+        "question": safety_output.modified_query,
+    }

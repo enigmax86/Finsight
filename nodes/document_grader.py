@@ -45,9 +45,11 @@ def grade_documents(state: state.InternalRAGState):
     # f"question_group{question_group_id}"
     question = state["question"]
     documents = state["documents"]
-    question_group_id=state["question_group_id"]
-    log_message(f"------CHECKING RELEVANCE OF {len(documents)} RETRIEVED CHUNKS TO THE QUERY------",f"question_group{question_group_id}")
-    
+    question_group_id = state["question_group_id"]
+    log_message(
+        f"------CHECKING RELEVANCE OF {len(documents)} RETRIEVED CHUNKS TO THE QUERY------",
+        f"question_group{question_group_id}",
+    )
 
     # Score each doc
     filtered_docs = []

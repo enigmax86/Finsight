@@ -1,16 +1,16 @@
 from langgraph.graph import END, StateGraph, START
-from utils import log_message
+import uuid
 
 import state, nodes, edges
+from utils import log_message
 from nodes.question_decomposer import question_combiner
-import uuid
 from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 
 
 def _rag_subgraph(state: state.InternalRAGState):
     prev_question = None
     prev_answer = None
-    question_group_id=str(uuid.uuid4())
+    question_group_id = str(uuid.uuid4())
     for question in state["question_group"]:
         # question_group_id=state["question_group_id"]
         if prev_answer:
@@ -21,10 +21,14 @@ def _rag_subgraph(state: state.InternalRAGState):
                     "prev_answer": prev_answer,
                 }
             ).combined_question
-            log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
+            log_message(
+                f"Combined question:  {question}", f"question_group{question_group_id}"
+            )
 
         prev_question = question
-        prev_answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+        prev_answer = with_doc_relevance.invoke(
+            {"question": question, "question_group_id": question_group_id}
+        )["answer"]
 
     return {
         "decomposed_questions": [prev_question],
@@ -63,8 +67,11 @@ graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_dec
 graph.add_edge("rag", nodes.combine_answers.__name__)
 graph.add_edge(nodes.combine_answers.__name__, END)
 # fmt: on
+
 # Set up memory
 from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
-final_workflow= graph.compile(checkpointer=memory,interrupt_before=[nodes.refine_query.__name__])
+final_workflow = graph.compile(
+    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
+)

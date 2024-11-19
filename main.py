@@ -4,7 +4,10 @@ import os
 load_dotenv()
 from utils import log_message
 import config
+
 from workflows.final_workflow_without_hallucinator import final_workflow as app
+#from workflows.final_workflow_with_contregen import final_workflow as app
+
 
 # Initialize the chatbot
 def chatbot():
