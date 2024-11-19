@@ -47,9 +47,6 @@ def answer_node(state:state.OverallState):
     final_question,_=answer_tree(question_tree)
     question_group_id = str(uuid.uuid4())
 
-    
-        
-    
     answer=with_doc_relevance.invoke(
         {
             "question": final_question,
