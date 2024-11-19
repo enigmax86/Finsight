@@ -2,9 +2,11 @@ from typing import List, TypedDict, Annotated , Dict
 from dataclasses import dataclass , field
 from pydantic import BaseModel
 import operator
+from langgraph.graph.message import add_messages
 
 
 class OverallState(TypedDict):
+    messages: Annotated[list, add_messages]
     question: str
     decomposed_questions: Annotated[List[str], operator.add]
     decomposed_question_groups: List[str]
@@ -29,13 +31,7 @@ class InternalRAGState(TypedDict):
     answer_contains_hallucinations: bool
     hallucinations_retries : int
     answer_generation_retries : int
-
-class HIL_State(TypedDict):
-    HIL: bool
-    missing_info: List[str]
-    Action_after_HIL:str
-    metadata: dict
-
+    
 class Metric(BaseModel):
     name: str
     description: str

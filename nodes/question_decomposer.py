@@ -2,8 +2,9 @@ from typing import List
 
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.messages import AIMessage, RemoveMessage
 from utils import log_message
-
+from config import NUM_PREV_MESSAGES
 import state
 from llm import llm
 
@@ -158,8 +159,27 @@ Here is the original question: {original_question}""",
 answers_combiner = answers_combination_prompt | llm.with_structured_output(
     CombinedAnswer
 )
+from state import OverallState
+def reset_state_except_final_and_messages(state: OverallState):
+    """
+    Resets all keys in the `OverallState` dictionary except for `final_answer` and `messages`.
+    
+    Args:
+        state (OverallState): The state dictionary to be modified.
+    """
+    for key in state.keys():
+        if key not in {"final_answer", "messages"}:
+            # Reset lists and strings appropriately
+            if isinstance(state[key], list):
+                state[key] = []
+            elif isinstance(state[key], str):
+                state[key] = ""
 
-
+def delete_messages(state):
+    messages = state["messages"]
+    if len(messages) > NUM_PREV_MESSAGES:
+        return {"messages": [RemoveMessage(id=m.id) for m in messages[:-NUM_PREV_MESSAGES]]}
+    
 def combine_answers(state: state.OverallState):
     """
     Combines the answers of the decomposed questions into a single final answer.
@@ -183,6 +203,13 @@ def combine_answers(state: state.OverallState):
     )
     combined_answer = combined_answer.combined_answer
 
-    log_message(f"Combined answer: {combined_answer}")
 
-    return {"final_answer": combined_answer}
+
+    log_message(f"Combined answer: {combined_answer}")
+    delete_messages(state)
+    reset_state_except_final_and_messages(state)
+
+    
+
+    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+            ,"clarifying_questions":[]}

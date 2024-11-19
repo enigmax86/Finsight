@@ -126,6 +126,7 @@ def rag3(state: state.InternalRAGState):
 
 # fmt: off
 graph = StateGraph(state.OverallState)
+graph.add_node(nodes.process_query.__name__,nodes.process_query)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
@@ -135,11 +136,20 @@ graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
 graph.add_edge(START, nodes.check_safety.__name__)
+graph.add_edge(nodes.check_safety.__name__,nodes.process_query.__name__)
+graph.add_conditional_edges(
+    nodes.process_query.__name__,
+    edges.route_initial_query,
+    {
+        nodes.ask_clarifying_questions.__name__ : nodes.ask_clarifying_questions.__name__,
+        "end_workflow": END
+    }
+)
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
     edges.query_modified_or_not,
     {
-        nodes.ask_clarifying_questions.__name__:nodes.ask_clarifying_questions.__name__,
+        nodes.process_query.__name__:nodes.process_query.__name__,
         END:END
     }
 )
