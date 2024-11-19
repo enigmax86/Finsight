@@ -1,8 +1,25 @@
 from typing import List, TypedDict, Annotated , Dict
 from dataclasses import dataclass , field
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import operator
+from langgraph.graph import MessagesState
 
+class Analyst(BaseModel):
+    affiliation: str = Field(
+        description="Primary affiliation of the analyst.",
+    )
+    name: str = Field(
+        description="Name of the analyst."
+    )
+    role: str = Field(
+        description="Role of the analyst in the context of the question.",
+    )
+    description: str = Field(
+        description="Description of the analyst focus, concerns, and motives.",
+    )
+    @property
+    def persona(self) -> str:
+        return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
 
 class OverallState(TypedDict):
     question: str
@@ -13,7 +30,9 @@ class OverallState(TypedDict):
     clarifying_questions: List[str]
     clarifications :List[str]
     follow_up_questions : List[str]
-
+    max_analysts: int # Number of analysts
+    analysts: List[Analyst] # Analyst asking questions
+    messages: Annotated[List[str], operator.add]
 
 class InternalRAGState(TypedDict):
     question: str
@@ -81,3 +100,9 @@ class VisualizerState(TypedDict):
     charts: list[Chart]
     final_chart_names: Annotated[list[FileName], operator.add] 
     final_output: str
+
+class GenerateAnalystsState(TypedDict):
+    question: str # question asked
+    max_analysts: int # Number of analysts
+    human_analyst_feedback: str # Human feedback
+    analysts: List[Analyst] # Analyst asking questions
