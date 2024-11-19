@@ -29,6 +29,9 @@ class InternalRAGState(TypedDict):
     answer_contains_hallucinations: bool
     hallucinations_retries : int
     answer_generation_retries : int
+    prev_node : str
+    insufficiency_reason : str
+    irrelevancy_reason : str
     # number_of_question: Annotated[List[int], operator.add]
     
 class Metric(BaseModel):

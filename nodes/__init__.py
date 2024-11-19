@@ -11,6 +11,7 @@ from .question_decomposer import (
 from .question_rewriter import rewrite_question , rewrite_with_hyde
 from .web_searcher import search_web
 from .hallucination_grader import grade_hallucinations
+from .hallucination_grader_hhem import grade_hallucinations_hhem
 from .answer_grader import grade_answer
 from .HITL_query_clarifier import ask_clarifying_questions
 from .query_refiner import refine_query

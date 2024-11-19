@@ -14,7 +14,7 @@ def assess_answer(state: state.InternalRAGState):
     Returns:
         str: The next node to execute in the workflow.
     """
-    question_group_id=state["question_group_id"]
+    question_group_id=state.get("question_group_id",1)
     log_message("------CHECKING IF GENERATED ANSWER SATISFY QUERY------",f"question_group{question_group_id}")
 
     # Checking for hallucination flag and  retry count

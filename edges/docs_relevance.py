@@ -6,7 +6,7 @@ def assess_docs_relevance(state: state.InternalRAGState):
     """
     Determines whether to generate an answer, or re-generate a question.
     """
-    question_group_id=state["question_group_id"]
+    question_group_id=state.get("question_group_id",1)
     # log_message("---ASSESS GRADED DOCUMENTS---",f"question_group{question_group_id}")
 
     filtered_documents = state["documents"]  # Accessing the internal state dictionary

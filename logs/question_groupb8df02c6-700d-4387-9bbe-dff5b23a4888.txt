@@ -1,0 +1,22 @@
+---QUERY: How does Google manage foreign currency risks across its international operations in 2022?
+------Extracted Metadata - company_name: Google, year: 2022
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 0
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 1
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 2
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 3
+------CALLING WEB SEARCH------
+Combined question:  How does Google manage foreign currency risks across its international operations in 2022, and what strategies or tools did Google use in 2022 to mitigate the impact of exchange rate fluctuations?

@@ -18,6 +18,7 @@ NUM_CHARTS = 5
 MAX_HALLUCINATION_RETRIES = 3
 MAX_ANSWER_GENERATION_RETRIES = 1
 
+TOKENIZER_CACHE_DIR = "hub/"
 
 CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 

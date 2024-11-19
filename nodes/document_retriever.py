@@ -7,7 +7,8 @@ from utils import log_message
 
 def retrieve_documents(state: state.InternalRAGState):
     """Retrieve documents using the specified method."""
-    question_group_id=state["question_group_id"]
+
+    question_group_id=state.get("question_group_id",1)
     
 
     question = state["question"]
@@ -42,7 +43,7 @@ def retrieve_documents(state: state.InternalRAGState):
 
 def retrieve_documents_with_metadata(state: state.InternalRAGState):
     """Retrieve documents using the specified method."""
-    question_group_id=state["question_group_id"]
+    question_group_id=state.get("question_group_id",1)
     log_message(f"------RETRIEVING DOCUMENTS------",f"question_group{question_group_id}")
 
     question = state["question"]

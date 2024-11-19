@@ -50,15 +50,15 @@ def generate_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
-    question_group_id=state["question_group_id"]
+    # question_group_id=state["question_group_id"]
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]
 
     # RAG generation
     answer: str = rag_chain.invoke({"context": documents, "question": question})
-    log_message("-------FINAL ANSWER GENERATION--------",f"question_group{question_group_id}")
-    log_message("-------" + answer,f"question_group{question_group_id}")
+    # log_message("-------FINAL ANSWER GENERATION--------",f"question_group{question_group_id}")
+    # log_message("-------" + answer,f"question_group{question_group_id}")
     return {"documents": documents, "question": question, "answer": answer}
 
 rag_chain_web = web_generator_prompt | llm.llm | StrOutputParser()
@@ -67,13 +67,13 @@ def generate_web_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
-    question_group_id=state["question_group_id"]
+    # question_group_id=state["question_group_id"]
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]
 
-    log_message(f"web_documents : {documents}",f"question_group{question_group_id}")
+    # log_message(f"web_documents : {documents}",f"question_group{question_group_id}")
     answer: str = rag_chain_web.invoke({"context": documents, "question": question})
-    log_message("-------FINAL ANSWER GENERATION--------",f"question_group{question_group_id}")
-    log_message("------" + answer,f"question_group{question_group_id}")
+    # log_message("-------FINAL ANSWER GENERATION--------",f"question_group{question_group_id}")
+    # log_message("------" + answer,f"question_group{question_group_id}")
     return {"documents": documents, "question": question, "answer": answer}

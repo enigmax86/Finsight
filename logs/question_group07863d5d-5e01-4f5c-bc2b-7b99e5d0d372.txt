@@ -1,0 +1,22 @@
+---QUERY: How does Google manage foreign currency risks across its international operations in 2023?
+------Extracted Metadata - company_name: Google, year: 2023
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 0
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 1
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 2
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 3
+------CALLING WEB SEARCH------
+Combined question:  How does Google manage foreign currency risks across its international operations in 2023, and what specific strategies or tools did the company use to mitigate the impact of exchange rate fluctuations?
