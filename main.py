@@ -5,10 +5,14 @@ load_dotenv()
 from utils import log_message
 import config
 
+<<<<<<< HEAD
 #from workflows.final_workflow_without_hallucinator import final_workflow as app
 from workflows.generator_critic import final_workflow as app
+=======
+# from workflows.final_workflow_without_hallucinator import final_workflow as app
+>>>>>>> 758c4883a9e8ccdcaae2a183a71675a38affea1b
 # from workflows.final_workflow_with_contregen import final_workflow as app
-
+from workflows.contregen import final_workflow_with_contregen as app
 
 # Initialize the chatbot
 def chatbot():

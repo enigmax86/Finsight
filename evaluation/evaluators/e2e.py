@@ -2,7 +2,12 @@ from langchain import hub
 from langsmith.schemas import Example, Run
 from langsmith.evaluation import EvaluationResult
 from langsmith.evaluation.llm_evaluator import LLMEvaluator, ContinuousScoreConfig
+from ragas.metrics.base import SingleTurnMetric as RagasMetric
+from ragas.metrics import Faithfulness, ResponseRelevancy, NoiseSensitivity
+from ragas.llms import LangchainLLMWrapper
+from ragas import SingleTurnSample
 
+from llm import llm
 from .base import BaseEvaluator
 
 
@@ -27,6 +32,21 @@ class LLMEvaluatorCustom(BaseLLMJudge):
             map_variables=map_variables,
             model_name=model_name,
         )
+
+
+class RagasEvaluatorCustom(BaseEvaluator):
+    def __init__(self, metric: RagasMetric):
+        self.metric = metric
+        if hasattr(self.metric, "llm"):
+            metric.llm = LangchainLLMWrapper(llm)  # type: ignore
+
+    def convert_run_to_sample(self, run: Run, example: Example):
+        raise NotImplementedError
+
+    def evaluate(self, run: Run, example: Example) -> EvaluationResult:
+        sample = self.convert_run_to_sample(run, example)
+        score = self.metric.single_turn_score(sample)
+        return EvaluationResult(key=self.__class__.__name__, score=score)
 
 
 class LLMCorrectnessBinary(LLMEvaluatorCustom):
@@ -133,3 +153,73 @@ class LLMUsefullness(LLMEvaluatorCustom):
             map_variables=map_variables,
             model_name=model_name,
         )
+
+
+class LLMFaithfulness(RagasEvaluatorCustom):
+    """
+    Evaluates the faithfulness of the answer (does not require the correct answer)
+
+    Scores between 0 and 1
+    """
+
+    def __init__(self):
+        super().__init__(metric=Faithfulness())
+
+    def convert_run_to_sample(self, run: Run, example: Example) -> SingleTurnSample:
+        if run.outputs is None or "answer" not in run.outputs:
+            raise ValueError("Run must have `answer` and `documents` in outputs")
+
+        sample = SingleTurnSample(
+            user_input=run.inputs["question"],
+            response=run.outputs["answer"],
+            retrieved_contexts=run.outputs["documents"],
+        )
+
+        return sample
+
+
+class LLMResponseRelevancy(RagasEvaluatorCustom):
+    """
+    Evaluates the relevancy of the answer with respect to the question
+
+    Scores between 0 and 1
+    """
+
+    def __init__(self):
+        super().__init__(metric=ResponseRelevancy())
+
+    def convert_run_to_sample(self, run: Run, example: Example) -> SingleTurnSample:
+        if run.outputs is None or "answer" not in run.outputs:
+            raise ValueError("Run must have `answer` and `documents` in outputs")
+
+        sample = SingleTurnSample(
+            user_input=run.inputs["question"],
+            response=run.outputs["answer"],
+            retrieved_contexts=run.outputs["documents"],
+        )
+
+        return sample
+
+
+class LLMNoiseSensitivity(RagasEvaluatorCustom):
+    """
+    Evaluates the relevancy of the answer with respect to the question
+
+    Scores between 0 and 1
+    """
+
+    def __init__(self):
+        super().__init__(metric=NoiseSensitivity())
+
+    def convert_run_to_sample(self, run: Run, example: Example) -> SingleTurnSample:
+        if run.outputs is None or "answer" not in run.outputs:
+            raise ValueError("Run must have `answer` and `documents` in outputs")
+
+        sample = SingleTurnSample(
+            user_input=run.inputs["question"],
+            response=run.outputs["answer"],
+            retrieved_contexts=run.outputs["documents"],
+            reference=example["answer"],
+        )
+
+        return sample
