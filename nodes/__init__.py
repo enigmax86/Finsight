@@ -9,7 +9,7 @@ from .question_decomposer import (
     decompose_question_v3,
     question_decomposer_v3,
     combine_answers,
-    answer_v3
+    combine_answer_v2
 )
 from .question_rewriter import rewrite_question, rewrite_with_hyde
 from .web_searcher import search_web

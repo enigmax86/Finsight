@@ -12,5 +12,6 @@ from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 from ._11_with_metadata_filtering import with_metadata_filtering
 from .post_processing import visual_workflow
 from .final_workflow import final_workflow
+from .contregen import final_workflow_with_contregen
 
 
