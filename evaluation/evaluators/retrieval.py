@@ -32,4 +32,4 @@ class NonLLMContextPrecision(BaseEvaluator):
         )
         score = numerator / denominator
 
-        return EvaluationResult(key=self.__class__.__name__, value=score)
+        return EvaluationResult(key=self.__class__.__name__, score=score)
