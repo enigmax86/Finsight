@@ -36,6 +36,28 @@ def send_decomposed_question_groups_with_serial_hack(state: state.OverallState):
     question_groups = state["decomposed_question_groups"]
     return [Send("rag1", {"question_group": [group]}) for group in question_groups]
 
+def critic_check(state: state.OverallState):
+    """
+    After the decomposed check, 
+    """
+    log_message("---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---")
+
+    critic_suggestions=state['critic_suggestion']
+    critic_count=state['critic_count']
+    question_groups = state["decomposed_question_groups"]
+
+    if(critic_suggestions.strip()=='No changes.' or critic_count==3):
+        return [Send("rag1", {"question_group": [group]}) for group in question_groups]
+    
+    else:
+        return nodes.decompose_question_v4.__name__
+
+    
+    
+
+
+
+# TODO - Delete this function
 def send_further_decompose(state: state.QuestionDecomposer):
     """
     Sends the decomposition back into the decomposition
