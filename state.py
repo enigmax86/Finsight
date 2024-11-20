@@ -3,10 +3,6 @@ from dataclasses import dataclass , field
 from pydantic import BaseModel, Field
 import operator
 from langgraph.graph import MessagesState
-from typing import List, TypedDict, Annotated, Dict, Optional
-from dataclasses import dataclass, field
-from pydantic import BaseModel
-import operator
 from langgraph.graph.message import add_messages
 
 class Analyst(BaseModel):
@@ -85,6 +81,8 @@ class OverallState(TypedDict):
     question: str
     decomposed_questions: Annotated[List[str], operator.add]
     decomposed_question_groups: List[str]
+    critic_suggestion:str
+    critic_counter:int
     decomposed_answers: Annotated[List[str], operator.add]
     final_answer: str
     clarifying_questions: List[str]

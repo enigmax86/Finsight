@@ -6,10 +6,15 @@ from .metadata_extractor import extract_metadata
 from .question_decomposer import (
     decompose_question,
     decompose_question_v2,
-    decompose_question_v3,
+    decompose_question_v4,
     question_decomposer_v3,
     combine_answers,
+<<<<<<< HEAD
+    answer_v3,
+    critic_node
+=======
     combine_answer_v2
+>>>>>>> 758c4883a9e8ccdcaae2a183a71675a38affea1b
 )
 from .question_rewriter import rewrite_question, rewrite_with_hyde
 from .web_searcher import search_web

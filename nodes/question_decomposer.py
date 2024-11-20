@@ -109,6 +109,8 @@ def decompose_question_v2(state: state.OverallState):
 
     return {"decomposed_question_groups": decomposed_questions_groups}
 
+###CONTREGEN IMPLEMENTATION
+
 _decomposer_system_prompt_v3 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
 If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
 **Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
@@ -138,7 +140,8 @@ question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_
 
 
 
-
+# TODO - REMOVE THIS FUNCTION SOON
+'''
 def decompose_question_v3(state: state.QuestionDecomposer):
     """
     Decompose the user question into a tree based on Contregen paper
@@ -163,6 +166,331 @@ def decompose_question_v3(state: state.QuestionDecomposer):
     log_message(f"Parent question:{question}\n Decomposed questions: {decomposed_questions}")
 
     return {"subquestions": decomposed_questions,"decompose_further":decompose_further,"counter":counter,"collection":collection}
+'''
+
+### GENERATOR CRITIC SYSTEM
+
+'''
+
+
+
+I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.
+
+
+Aim for a clear flow in each group, allowing the solution to build progressively from start to finish.
+Don't create questions which are asking for definitions or meanings.
+
+It is not necessary to decompose a question if it is simple.
+Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
+Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
+
+'''
+
+
+_decomposer_system_prompt_v4 = """
+You are a highly skilled financial data expert and an advanced language model agent tasked with decomposing a complex financial question into subquestions. Your goal is to split the original question into **parallel subquestions**, and each parallel subquestion into **sequential subquestions**, to be used in a Retrieval-Augmented Generation (RAG) pipeline.
+
+### Context:
+1. The decomposition process works as follows:
+   - A **complex question** is split into groups of sequential subquestions, which are independent of each other.
+   - Each group should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question.
+   - Within each group, arrange the questions in a sequence such that each question logically depends on the answers from the previous questions.
+   - Each **parallel subquestion** is further broken down into **sequential subquestions** that need to be answered in order.
+2. The answers to the **sequential subquestions** for each parallel subquestion will be used along with the original question to get the final answer. **DO NOT create a new parallel subquestion to compare or summarize answers from other parallel subquestions.** Comparisons will be handled in a later stage.
+3. Finally, the answers to all **parallel subquestions** are used to answer the **original question**.
+
+### Task Instructions:
+1. Analyze the **original question** to understand its intent and scope.
+2. If **suggestions** are provided, incorporate them into the decomposition process.
+3. Generate the decomposition as a nested list:
+   - The outer list contains **parallel subquestions**.
+   - Each inner list contains the **sequential subquestions** for one parallel subquestion.
+4. If the question is too simple, don't split it.
+5. Avoid creating questions that ask for definitions or meanings.
+
+### Input:
+**Original Question:** {question}
+**Previous Subquestions:** {prev_subquestions}
+**Suggestions:** {suggestion}
+
+### Expected Output:
+Produce a nested list of subquestions. For example:
+- If no suggestions are provided, generate the decomposition based on your understanding of the question.
+- If suggestions are provided, incorporate them into the decomposition and mention the changes in your output.
+
+---
+
+### Examples:
+
+#### **Example 1:**
+**Original Question:**
+"In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?"
+
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
+""
+
+**Output:**
+[["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], 
+ ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]
+
+---
+
+#### **Example 2:**
+**Original Question:**
+"How have Tesla and Ford expanded their operations internationally in the last decade?"
+
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
+1. For Tesla:
+   - Replace "What are Tesla's international operations?" with "What specific strategies has Tesla used to expand internationally in the last decade?"
+2. For Ford:
+   - Add "What specific strategies has Ford used to expand internationally in the last decade?"
+
+**Output:**
+[["How has Tesla expanded internationally?", "What specific strategies has Tesla used to expand internationally in the last decade?"], 
+ ["How has Ford expanded internationally?", "What specific strategies has Ford used to expand internationally in the last decade?"]]
+
+---
+
+#### **Example 3:**
+**Original Question:**
+"What is Apple's current stock price?"
+
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
+""
+
+**Output:**
+["What is Apple's current stock price?"]
+
+---
+
+#### **Example 4:**
+**Original Question:**
+"What are the total research and development revenues in absolute values for Apple and Google for the years 2022 and 2023, including a comparison between the two companies for each year?"
+
+**Previous Subquestions:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
+
+**Suggestions:**
+""
+
+**Output:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
+
+"""
+
+
+question_decomposition_prompt_v4 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v4),
+        ("human", " Original Question: {question} \n Previous Subquestions: {prev_subquestions} Suggestion: {suggestion} \n Output: \n",),
+    ]
+)
+question_decomposer_v4 = question_decomposition_prompt_v4 | llm.with_structured_output(
+    DecomposedQuestionGroups
+)
+
+
+def decompose_question_v4(state: state.OverallState):
+    """
+    Decompose the user question into a series of subquestions to optimize document retrieval, but taking in suggestions from a critic
+    """
+    log_message("---DECOMPOSING QUESTION IN SERIES AND PARALLEL---")
+
+    question = state["question"]
+    suggestion=state.get('critic_suggestion','')
+    prev_subquestions=state.get('decomposed_question_groups',[[]])
+
+    decomposed_questions_groups = question_decomposer_v4.invoke({"question": question,"suggestion":suggestion,"prev_subquestions":prev_subquestions})
+    decomposed_questions_groups = decomposed_questions_groups.decomposed_question_groups
+
+    log_message(f"------Decomposed question groups: {decomposed_questions_groups}")
+
+    return {"decomposed_question_groups": decomposed_questions_groups}
+
+
+
+_generator_critic_system="""
+You are a highly skilled financial data expert and an advanced language model agent tasked with reviewing the decomposition of a complex financial question into subquestions. Your goal is to evaluate whether the provided subquestions effectively address the original question and provide actionable feedback if any changes are needed.
+
+### Context:
+1. The decomposition process works as follows:
+   - A **complex question** is split into **parallel subquestions**, which are independent of each other.
+   - Each **parallel subquestion** is further broken down into **sequential subquestions** that need to be answered in order.
+2. The answers to the **sequential subquestions** for each parallel subquestion will collectively provide the answer to the corresponding parallel subquestion.
+3. Finally, the answers to all **parallel subquestions** are used to answer the **original question**.
+4. The questions should be as simple and direct as possible so that more documents can be retreived during RAG retrieval
+
+### Task Instructions:
+1. Evaluate whether the provided **parallel subquestions** comprehensively address the original question.
+2. Assess whether the **sequential subquestions** under each parallel subquestion are well-structured, specific, and logically ordered to fully address their respective parallel subquestion.
+3. **DO NOT suggest comparisons or summarizations across parallel subquestions.** Comparisons or summaries will be handled separately after all subquestions are answered.
+4. If subquestions are simple but effective and follow a structured sequence, **DONT SUGGEST COMBINING THEM**
+5. If a single question deals with multiple years, suggest to split them into single years.
+6. Suggest improvements if necessary, or confirm the decomposition is effective by replying "No changes."
+
+### Input:
+**Original Question:** 
+**Proposed Subquestions:** 
+
+### Expected Output:
+Provide clear feedback on whether the subquestions should be changed. For example:
+- If no changes are needed:
+  "No changes."
+- If changes are needed:
+  - Specify which subquestions should be modified, added, or removed.
+  - Justify your suggestions with a brief explanation.
+
+---
+
+### Examples:
+
+#### **Example 1:**
+**Original Question:**
+"In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?"
+
+**Proposed Subquestions:**
+[["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], 
+ ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]
+
+**Output:**
+No changes.
+
+---
+
+#### **Example 2:**
+**Original Question:**
+"What are the total research and development revenues in absolute values for Apple and Google for the years 2022 and 2023, including a comparison between the two companies for each year?"
+
+**Proposed Subquestions:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
+
+**Output:**
+No changes.
+
+---
+
+#### **Example 3:**
+**Original Question:**
+"How do Tesla and Ford allocate their R&D budgets, and what impact does it have on their electric vehicle sales?"
+
+**Proposed Subquestions:**
+[["How does Tesla allocate its R&D budget?", "What is Tesla's impact on electric vehicle sales?"], 
+ ["How does Ford allocate its R&D budget?", "What is Ford's electric vehicle market share?"]]
+
+**Output:**
+Suggested Changes:
+1. For Tesla:
+   - Revise "What is Tesla's impact on electric vehicle sales?" to "How has Tesla's R&D budget impacted its electric vehicle sales?"
+2. For Ford:
+   - Revise "What is Ford's electric vehicle market share?" to "How has Ford's R&D budget impacted its electric vehicle sales?"
+
+---
+
+#### **Example 4:**
+**Original Question:**
+"What is Apple's current stock price?"
+
+**Proposed Subquestions:**
+["What is Apple's current stock price?"]
+
+**Output:**
+No changes.
+
+###Example 5:
+**Original Question:**
+"What are the total R&D revenues in absolute dollar amounts for Google and Apple for the years 2022 and 2023? Please provide the data without any additional context or factors influencing the revenues."
+
+**Proposed Subquestions:**
+"decomposed_question_groups": [
+    [
+      "What were Apple's total R&D revenues in absolute dollar amounts for the years 2022 and 2023?"
+    ],
+    [
+      "What were Google's total R&D revenues in absolute dollar amounts for the years 2022 and 2023?"
+    ]
+  ]
+
+
+**Output:**
+Suggested Changes:
+1. Split the questions in each parallel subquestion to make them year-wise for a sequential flow of answering:
+   - Revised Subquestions:
+     [
+       ["What were Apple's total R&D revenues in absolute dollar amounts for the year 2022?", 
+        "What were Apple's total R&D revenues in absolute dollar amounts for the year 2023?"],
+       ["What were Google's total R&D revenues in absolute dollar amounts for the year 2022?", 
+        "What were Google's total R&D revenues in absolute dollar amounts for the year 2023?"]
+     ]
+"""
+
+generator_critic_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", _generator_critic_system),
+        ("human", " Original Question: {question} , Proposed Subquestions: {question_groups}"),
+    ]
+)
+
+class Critic_Suggestion(BaseModel):
+    """The structure for suggestion given by the critic after seeing the questions split from the original query."""
+
+    critic_suggestion: str = Field(
+        description="The combined question generated from the given question and answer of the previous question."
+    )
+
+##Building this for the group of questions, so we need it for that output
+generator_critic = generator_critic_prompt | llm.with_structured_output(
+    Critic_Suggestion
+)
+
+def critic_node(state: state.OverallState):
+    """
+    Provides a suggestion from the critic based on the split of the 
+    """
+    log_message("---Generator Critic---")
+
+    question=state['question']
+    question_groups = state["decomposed_question_groups"]
+
+    state["critic_counter"] = state.get("critic_counter", 0)
+    state["critic_counter"] += 1
+    
+    
+    question_groups = "\n".join([str(sublist) for sublist in question_groups])
+
+    suggestion = generator_critic.invoke({"question":question,"question_groups": question_groups})
+    suggestion = suggestion.critic_suggestion
+
+    state['critic_suggestion']=suggestion
+
+
+    log_message(f"------Critic Suggestion: {suggestion}  \n Critic Count: {state['critic_counter']}")
+
+    return state
+
 
 
 
