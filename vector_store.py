@@ -17,7 +17,9 @@ from pathway.xpacks.llm.vector_store import VectorStoreServer
 import config
 from llm import llm
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata/"
+# os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata/"
+os.environ["TESSDATA_PREFIX"] = "/usr/share/tessdata/"
+
 
 
 class FinancialStatementSchema(BaseModel):
@@ -100,6 +102,7 @@ class CustomOpenParse(OpenParse):
                     "company_name": company_name,
                     "year": extracted_statement_schema.year.strip(),
                     "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
+                    "variant" : str(node.variant)
                 },
             )
             for node in nodes

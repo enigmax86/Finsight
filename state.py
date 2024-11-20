@@ -1,8 +1,30 @@
+from typing import List, TypedDict, Annotated , Dict
+from dataclasses import dataclass , field
+from pydantic import BaseModel, Field
+import operator
+from langgraph.graph import MessagesState
 from typing import List, TypedDict, Annotated, Dict, Optional
 from dataclasses import dataclass, field
 from pydantic import BaseModel
 import operator
 from langgraph.graph.message import add_messages
+
+class Analyst(BaseModel):
+    affiliation: str = Field(
+        description="Primary affiliation of the analyst.",
+    )
+    name: str = Field(
+        description="Name of the analyst."
+    )
+    role: str = Field(
+        description="Role of the analyst in the context of the question.",
+    )
+    description: str = Field(
+        description="Description of the analyst focus, concerns, and motives.",
+    )
+    @property
+    def persona(self) -> str:
+        return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
 class QuestionNode:
     def __init__(self, parent_question: Optional[str], question: str, layer: int):
         self.parent_question = parent_question  # The question that led to this one
@@ -62,6 +84,11 @@ class OverallState(TypedDict):
     decomposed_answers: Annotated[List[str], operator.add]
     final_answer: str
     clarifying_questions: List[str]
+    clarifications :List[str]
+    follow_up_questions : List[str]
+    max_analysts: int # Number of analysts
+    analysts: List[Analyst] # Analyst asking questions
+    messages: Annotated[List[str], operator.add]
     clarifications: List[str]
     follow_up_questions: List[str]
     question_tree:Annotated[Optional[QuestionNode], merge_question_nodes]
@@ -146,3 +173,9 @@ class VisualizerState(TypedDict):
     charts: list[Chart]
     final_chart_names: Annotated[list[FileName], operator.add]
     final_output: str
+
+class GenerateAnalystsState(TypedDict):
+    question: str # question asked
+    max_analysts: int # Number of analysts
+    human_analyst_feedback: str # Human feedback
+    analysts: List[Analyst] # Analyst asking questions
