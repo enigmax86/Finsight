@@ -1,4 +1,5 @@
 from langgraph.types import Send
+from langgraph.graph import END
 from utils import log_message
 
 import state,nodes
@@ -43,12 +44,12 @@ def critic_check(state: state.OverallState):
     log_message("---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---")
 
     critic_suggestions=state['critic_suggestion']
-    critic_count=state['critic_count']
+    critic_count=state['critic_counter']
     question_groups = state["decomposed_question_groups"]
 
     if(critic_suggestions.strip()=='No changes.' or critic_count==3):
-        return [Send("rag1", {"question_group": [group]}) for group in question_groups]
-    
+        #return [Send("rag1", {"question_group": [group]}) for group in question_groups]
+        return END
     else:
         return nodes.decompose_question_v4.__name__
 

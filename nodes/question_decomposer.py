@@ -156,17 +156,34 @@ def decompose_question_v3(state: state.QuestionDecomposer):
 
 ### GENERATOR CRITIC SYSTEM
 
+'''
+
+
+
+I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.
+
+
+Aim for a clear flow in each group, allowing the solution to build progressively from start to finish.
+Don't create questions which are asking for definitions or meanings.
+
+It is not necessary to decompose a question if it is simple.
+Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
+Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
+
+'''
+
+
 _decomposer_system_prompt_v4 = """
 You are a highly skilled financial data expert and an advanced language model agent tasked with decomposing a complex financial question into subquestions. Your goal is to split the original question into **parallel subquestions**, and each parallel subquestion into **sequential subquestions**, to be used in a Retrieval-Augmented Generation (RAG) pipeline.
 
 ### Context:
 1. The decomposition process works as follows:
-   - A **complex question** is split into **parallel subquestions**, which are independent of each other.
+   - A **complex question** is split into groups of sequential subquestions, which are independent of each other.
+   - Each group should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question.
+   - Within each group, arrange the questions in a sequence such that each question logically depends on the answers from the previous questions.
    - Each **parallel subquestion** is further broken down into **sequential subquestions** that need to be answered in order.
-2. The answers to the **sequential subquestions** for each parallel subquestion will collectively provide the answer to the corresponding parallel subquestion.
+2. The answers to the **sequential subquestions** for each parallel subquestion will be used along with the original question to get the final answer. **DO NOT create a new parallel subquestion to compare or summarize answers from other parallel subquestions.** Comparisons will be handled in a later stage.
 3. Finally, the answers to all **parallel subquestions** are used to answer the **original question**.
-
-You may also receive **suggestions** for improving the decomposition. These suggestions may come from a critic agent that evaluates the quality of the decomposition. If suggestions are provided, integrate them and generate a revised decomposition. If no suggestions are provided (i.e., the input is an empty string), generate the subquestions as usual.
 
 ### Task Instructions:
 1. Analyze the **original question** to understand its intent and scope.
@@ -174,16 +191,13 @@ You may also receive **suggestions** for improving the decomposition. These sugg
 3. Generate the decomposition as a nested list:
    - The outer list contains **parallel subquestions**.
    - Each inner list contains the **sequential subquestions** for one parallel subquestion.
-4. If the question is too simple, dont split it.
-5. Dont create questions which ask for meanings or definition.
+4. If the question is too simple, don't split it.
+5. Avoid creating questions that ask for definitions or meanings.
 
 ### Input:
-
-**Original Question:**
-{question}
-
-**Suggestions:**
-{suggestions}
+**Original Question:** {question}
+**Previous Subquestions:** {prev_subquestions}
+**Suggestions:** {suggestion}
 
 ### Expected Output:
 Produce a nested list of subquestions. For example:
@@ -192,53 +206,88 @@ Produce a nested list of subquestions. For example:
 
 ---
 
-### Example 1:
-#### Input:
-Original Question:
+### Examples:
+
+#### **Example 1:**
+**Original Question:**
 "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?"
 
-Suggestions:
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
 ""
 
-#### Output:
-[["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"],["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]
+**Output:**
+[["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], 
+ ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]
 
 ---
 
-### Example 2:
-#### Input:
-Original Question:
+#### **Example 2:**
+**Original Question:**
 "How have Tesla and Ford expanded their operations internationally in the last decade?"
 
-Suggestions:
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
 1. For Tesla:
    - Replace "What are Tesla's international operations?" with "What specific strategies has Tesla used to expand internationally in the last decade?"
 2. For Ford:
    - Add "What specific strategies has Ford used to expand internationally in the last decade?"
 
-#### Output:
-[["How has Tesla expanded internationally?", "What specific strategies has Tesla used to expand internationally in the last decade?"],["How has Ford expanded internationally?", "What specific strategies has Ford used to expand internationally in the last decade?"]]
+**Output:**
+[["How has Tesla expanded internationally?", "What specific strategies has Tesla used to expand internationally in the last decade?"], 
+ ["How has Ford expanded internationally?", "What specific strategies has Ford used to expand internationally in the last decade?"]]
 
-### Example 3:
-#### Input:
-Original Question:
+---
+
+#### **Example 3:**
+**Original Question:**
 "What is Apple's current stock price?"
 
-Suggestions:
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
 ""
 
-#### Output:
+**Output:**
 ["What is Apple's current stock price?"]
-   
+
+---
+
+#### **Example 4:**
+**Original Question:**
+"What are the total research and development revenues in absolute values for Apple and Google for the years 2022 and 2023, including a comparison between the two companies for each year?"
+
+**Previous Subquestions:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
+
+**Suggestions:**
+""
+
+**Output:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
+
 """
-
-
 
 
 question_decomposition_prompt_v4 = ChatPromptTemplate.from_messages(
     [
         ("system", _decomposer_system_prompt_v4),
-        ("human", " Original Question: {question} \n Suggestion: {suggestion} \n Output: \n",),
+        ("human", " Original Question: {question} \n Previous Subquestions: {prev_subquestions} Suggestion: {suggestion} \n Output: \n",),
     ]
 )
 question_decomposer_v4 = question_decomposition_prompt_v4 | llm.with_structured_output(
@@ -253,9 +302,10 @@ def decompose_question_v4(state: state.OverallState):
     log_message("---DECOMPOSING QUESTION IN SERIES AND PARALLEL---")
 
     question = state["question"]
-    suggestion=state['critic_suggestion']
+    suggestion=state.get('critic_suggestion','')
+    prev_subquestions=state.get('decomposed_question_groups',[[]])
 
-    decomposed_questions_groups = question_decomposer_v4.invoke({"question": question,"suggestion":suggestion})
+    decomposed_questions_groups = question_decomposer_v4.invoke({"question": question,"suggestion":suggestion,"prev_subquestions":prev_subquestions})
     decomposed_questions_groups = decomposed_questions_groups.decomposed_question_groups
 
     log_message(f"------Decomposed question groups: {decomposed_questions_groups}")
@@ -264,8 +314,8 @@ def decompose_question_v4(state: state.OverallState):
 
 
 
-_generator_critic_system = """
-You are a highly skilled financial data expert and an advanced language model agent tasked with reviewing the decomposition of a complex financial question into subquestions. Your goal is to evaluate whether the provided subquestions effectively address the original question and provide actionable feedback if any changes are needed. 
+_generator_critic_system="""
+You are a highly skilled financial data expert and an advanced language model agent tasked with reviewing the decomposition of a complex financial question into subquestions. Your goal is to evaluate whether the provided subquestions effectively address the original question and provide actionable feedback if any changes are needed.
 
 ### Context:
 1. The decomposition process works as follows:
@@ -273,17 +323,19 @@ You are a highly skilled financial data expert and an advanced language model ag
    - Each **parallel subquestion** is further broken down into **sequential subquestions** that need to be answered in order.
 2. The answers to the **sequential subquestions** for each parallel subquestion will collectively provide the answer to the corresponding parallel subquestion.
 3. Finally, the answers to all **parallel subquestions** are used to answer the **original question**.
+4. The questions should be as simple and direct as possible so that more documents can be retreived during RAG retrieval
 
-Your task is to:
+### Task Instructions:
 1. Evaluate whether the provided **parallel subquestions** comprehensively address the original question.
 2. Assess whether the **sequential subquestions** under each parallel subquestion are well-structured, specific, and logically ordered to fully address their respective parallel subquestion.
-3. Suggest improvements if necessary, or confirm the decomposition is effective by replying "No changes."
+3. **DO NOT suggest comparisons or summarizations across parallel subquestions.** Comparisons or summaries will be handled separately after all subquestions are answered.
+4. If subquestions are simple but effective and follow a structured sequence, **DONT SUGGEST COMBINING THEM**
+5. If a single question deals with multiple years, suggest to split them into single years.
+6. Suggest improvements if necessary, or confirm the decomposition is effective by replying "No changes."
 
 ### Input:
-
-**Original Question: <original question as string>**
-
-**Proposed Decomposition (Subquestions): <subquestions as list> **
+**Original Question:** 
+**Proposed Subquestions:** 
 
 ### Expected Output:
 Provide clear feedback on whether the subquestions should be changed. For example:
@@ -293,15 +345,17 @@ Provide clear feedback on whether the subquestions should be changed. For exampl
   - Specify which subquestions should be modified, added, or removed.
   - Justify your suggestions with a brief explanation.
 
+---
+
 ### Examples:
 
 #### **Example 1:**
 **Original Question:**
 "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?"
 
-**Proposed Decomposition (Subquestions):**
-["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"]
-["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]
+**Proposed Subquestions:**
+[["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], 
+ ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]
 
 **Output:**
 No changes.
@@ -310,44 +364,79 @@ No changes.
 
 #### **Example 2:**
 **Original Question:**
-"How do Tesla and Ford allocate their R&D budgets, and what impact does it have on their electric vehicle sales?"
+"What are the total research and development revenues in absolute values for Apple and Google for the years 2022 and 2023, including a comparison between the two companies for each year?"
 
-**Proposed Decomposition (Subquestions):**
-["How does Tesla allocate its R&D budget?", "What is Tesla's impact on electric vehicle sales?"]
-["How does Ford allocate its R&D budget?", "What is Ford's electric vehicle market share?"]
+**Proposed Subquestions:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
 
 **Output:**
-- Suggested Changes:
-  - The second subquestion for Tesla should be revised to focus on the **impact of R&D on electric vehicle sales**, as the current phrasing is too broad and may lead to irrelevant information.
-    - Revised subquestion: "How has Tesla's R&D budget impacted its electric vehicle sales?"
-  - The second subquestion for Ford should align with the revised Tesla question to maintain consistency.
-    - Revised subquestion: "How has Ford's R&D budget impacted its electric vehicle sales?"
-The original subquestions do not directly link R&D budgets to electric vehicle sales, which is a key aspect of the original question. Revising the subquestions ensures they better address the original query.
+No changes.
 
-### Example 3:
-#### Input:
-Original Question:
-"What are the major sources of Alphabet's revenue growth over the last 5 years, and how does it compare to its competitors?"
+---
 
-Proposed Decomposition (Subquestions):
-1. ["What are Alphabet's major sources of revenue growth?", "Which of these have grown significantly over the last 5 years?"]
-2. ["Who are Alphabet's main competitors?", "What are the major sources of revenue growth for these competitors?", "How does Alphabet's revenue growth compare to its competitors?"]
+#### **Example 3:**
+**Original Question:**
+"How do Tesla and Ford allocate their R&D budgets, and what impact does it have on their electric vehicle sales?"
 
-#### Output:
+**Proposed Subquestions:**
+[["How does Tesla allocate its R&D budget?", "What is Tesla's impact on electric vehicle sales?"], 
+ ["How does Ford allocate its R&D budget?", "What is Ford's electric vehicle market share?"]]
+
+**Output:**
 Suggested Changes:
-1. For Alphabet:
-   - Combine "What are Alphabet's major sources of revenue growth?" and "Which of these have grown significantly over the last 5 years?" into one subquestion: "What are Alphabet's major sources of revenue growth over the last 5 years?"
-     - **Reason**: The first subquestion is redundant, as the growth over the last 5 years is already part of the original question's context.
-2. For Competitors:
-   - Add a sequential subquestion under the second parallel question: "What specific segments contribute to the revenue growth of these competitors?"
-     - **Reason**: This additional subquestion helps provide a more granular comparison with Alphabet.
+1. For Tesla:
+   - Revise "What is Tesla's impact on electric vehicle sales?" to "How has Tesla's R&D budget impacted its electric vehicle sales?"
+2. For Ford:
+   - Revise "What is Ford's electric vehicle market share?" to "How has Ford's R&D budget impacted its electric vehicle sales?"
 
+---
+
+#### **Example 4:**
+**Original Question:**
+"What is Apple's current stock price?"
+
+**Proposed Subquestions:**
+["What is Apple's current stock price?"]
+
+**Output:**
+No changes.
+
+###Example 5:
+**Original Question:**
+"What are the total R&D revenues in absolute dollar amounts for Google and Apple for the years 2022 and 2023? Please provide the data without any additional context or factors influencing the revenues."
+
+**Proposed Subquestions:**
+"decomposed_question_groups": [
+    [
+      "What were Apple's total R&D revenues in absolute dollar amounts for the years 2022 and 2023?"
+    ],
+    [
+      "What were Google's total R&D revenues in absolute dollar amounts for the years 2022 and 2023?"
+    ]
+  ]
+
+
+**Output:**
+Suggested Changes:
+1. Split the questions in each parallel subquestion to make them year-wise for a sequential flow of answering:
+   - Revised Subquestions:
+     [
+       ["What were Apple's total R&D revenues in absolute dollar amounts for the year 2022?", 
+        "What were Apple's total R&D revenues in absolute dollar amounts for the year 2023?"],
+       ["What were Google's total R&D revenues in absolute dollar amounts for the year 2022?", 
+        "What were Google's total R&D revenues in absolute dollar amounts for the year 2023?"]
+     ]
 """
 
 generator_critic_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _generator_critic_system),
-        ("human", " Question: {question} , Question_groups: {question_groups}"),
+        ("human", " Original Question: {question} , Proposed Subquestions: {question_groups}"),
     ]
 )
 
@@ -371,18 +460,22 @@ def critic_node(state: state.OverallState):
 
     question=state['question']
     question_groups = state["decomposed_question_groups"]
+
+    state["critic_counter"] = state.get("critic_counter", 0)
+    state["critic_counter"] += 1
     
-    critic_count=state.get("critic_counter", 0)
-    critic_count=critic_count+1
+    
     question_groups = "\n".join([str(sublist) for sublist in question_groups])
 
     suggestion = generator_critic.invoke({"question":question,"question_groups": question_groups})
     suggestion = suggestion.critic_suggestion
 
+    state['critic_suggestion']=suggestion
 
-    log_message(f"------Critic Suggestion: {suggestion}  \n Critic Count: {critic_count}")
 
-    return {"critic_suggestion": suggestion,"critic_count":critic_count}
+    log_message(f"------Critic Suggestion: {suggestion}  \n Critic Count: {state['critic_counter']}")
+
+    return state
 
 
 
