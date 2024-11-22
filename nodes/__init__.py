@@ -8,6 +8,8 @@ from .question_decomposer import (
     decompose_question_v2,
     decompose_question_v4,
     question_decomposer_v3,
+    # answer_v3,
+    critic_node,
     combine_answers,
     combine_answer_v2
 )
