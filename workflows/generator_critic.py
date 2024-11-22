@@ -49,6 +49,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
 final_workflow = graph.compile(
-    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
+    checkpointer=memory, 
+    # interrupt_before=[nodes.refine_query.__name__]
 )
 

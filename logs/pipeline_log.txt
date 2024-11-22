@@ -28,3 +28,26 @@ Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
 ---ASKING USER FOR CLARIFICATIONS---
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : What were Apple's total profits in 2022?
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were Apple's total profits in 2022?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What was Apple's net profit in 2022 reported in Indian Rupees (INR)?
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [["What was Apple's net profit in 2022 reported in USD?", 'What was the exchange rate of USD to INR in 2022?', 'What is the net profit in INR by converting the USD amount using the exchange rate?']]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---COMBINING ALL THE DECOMPOSED ANSWERS---
+Combined answer: In 2022, Apple reported a net profit of approximately $99.8 billion USD. To convert this figure into Indian Rupees (INR), we can use the average exchange rate for that year, which was around 75.5 INR per USD. Therefore, Apple's net profit in Indian Rupees would be calculated as follows:
+
+99.8 billion USD * 75.5 INR/USD = approximately 7,530 billion INR, or 7.53 trillion INR.
+
+This conversion highlights the significant scale of Apple's profitability in the Indian currency.
