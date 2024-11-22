@@ -168,3 +168,4 @@ Cache*
 
 # custom application logs
 logs*/
+pipeline_log.txt
