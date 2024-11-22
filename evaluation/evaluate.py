@@ -5,7 +5,7 @@ from langsmith import Client
 from langsmith.evaluation import evaluate as langsmith_evaluate
 
 import config
-from evaluators.base import BaseEvaluator
+from .evaluators.base import BaseEvaluator
 
 
 def evaluate(

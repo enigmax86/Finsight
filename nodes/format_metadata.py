@@ -117,9 +117,9 @@ def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]]) -> str:
             value = value.lower()
             if key == "company_name":
                 if value.endswith("inc."):
-                    value = value[:-4]
+                    value = value[:-5]
                 elif value.endswith("inc"):
-                    value = value[:-3]
+                    value = value[:-4]
             jmespath_parts.append(f"{key} == `{value}`")
 
     return " && ".join(jmespath_parts)

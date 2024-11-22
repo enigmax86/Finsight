@@ -48,4 +48,4 @@ graph.add_conditional_edges(
 graph.add_edge(nodes.generate_answer.__name__ , nodes.grade_hallucinations.__name__)
 # fmt: on
 
-combined_v1 = graph.compile()
+with_combinedv1 = graph.compile()

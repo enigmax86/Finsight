@@ -1,9 +1,20 @@
 from langgraph.types import Send
+from langgraph.graph import END
 from utils import log_message
-
 import state,nodes
+from typing import List, Optional
 
+class QuestionNode:
+    def __init__(self, parent_question: Optional[str], question: str, layer: int):
+        self.parent_question = parent_question  # The question that led to this one
+        self.question = question  # The current question
+        self.layer = layer  # The depth of this question in the tree
+        self.answer = None  
+        self.child_answers = []  
+        self.children = []  
 
+    def add_child(self, child):
+        self.children.append(child)
 def send_decomposed_questions(state: state.OverallState):
     """
     Sends the decomposed questions to the next RAG graphs by fanning out the
@@ -36,6 +47,28 @@ def send_decomposed_question_groups_with_serial_hack(state: state.OverallState):
     question_groups = state["decomposed_question_groups"]
     return [Send("rag1", {"question_group": [group]}) for group in question_groups]
 
+def critic_check(state: state.OverallState):
+    """
+    After the decomposed check, 
+    """
+    log_message("---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---")
+
+    critic_suggestions=state['critic_suggestion']
+    critic_count=state['critic_counter']
+    question_groups = state["decomposed_question_groups"]
+
+    if(critic_suggestions.strip()=='No changes.' or critic_count==3):
+        #return [Send("rag1", {"question_group": [group]}) for group in question_groups]
+        return END
+    else:
+        return nodes.decompose_question_v4.__name__
+
+    
+    
+
+
+
+# TODO - Delete this function
 def send_further_decompose(state: state.QuestionDecomposer):
     """
     Sends the decomposition back into the decomposition
@@ -47,5 +80,47 @@ def send_further_decompose(state: state.QuestionDecomposer):
     else:
         return nodes.answer_v3.__name__
     
+def get_nodes_by_layer(root: QuestionNode, target_layer: int) -> List[QuestionNode]:
+    result = []
+
+    if root.layer == target_layer:
+        result.append(root)
     
+    for child in root.children:
+        result.extend(get_nodes_by_layer(child, target_layer))
+    
+    return result
+
+def get_max_depth(root: QuestionNode) -> int:
+    """
+    Calculates the maximum depth of a question tree.
+
+    :param root: The root node of the question tree.
+    :return: The maximum depth of the tree.
+    """
+    if not root.children:
+        return root.layer  # Leaf node: return its layer value
+    
+    # Recursively calculate the depth for all children and return the max
+    return max(get_max_depth(child) for child in root.children)
+
+def send_2_layer_decomposed_questions(state: state.InternalRAGState):
+    log_message(f"----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----")
+    question_tree=state["question_tree"]
+    x_layer_questions=get_nodes_by_layer(question_tree,2)
+    return [Send(f"rag_2_layer",{"question":question.question, "question_tree":question_tree}) for question in x_layer_questions]
+
+def send_1_layer_decomposed_questions(state: state.InternalRAGState):
+    log_message(f"----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----")
+    question_tree=state["question_tree"]
+    x_layer_questions=get_nodes_by_layer(question_tree,1)
+    return [Send(f"rag_1_layer",{"question":question.question, "question_tree":question_tree}) for question in x_layer_questions]
+
+def send_first_set_of_decomposed_questions(state:state.OverallState):
+    question_tree=state["question_tree"]
+    depth=get_max_depth(question_tree)
+    x_layer_questions=get_nodes_by_layer(question_tree,depth)
+    return [Send(f"rag_{depth}_layer",{"question":question.question, "question_tree":question_tree}) for question in x_layer_questions]
+
+
 

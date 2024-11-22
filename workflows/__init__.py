@@ -6,11 +6,12 @@ from ._4_with_reranking_and_metadata_extraction import (
 )
 from ._5_with_doc_relevance import with_doc_relevance as with_doc_relevance_only
 from ._6_with_hallucination_checker import with_hallucination_checker
-from ._8_combined_v1 import combined_v1
+from ._8_combined_v1 import with_combinedv1
 from ._9_with_answer_grader import with_answer_grader
 from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 from ._11_with_metadata_filtering import with_metadata_filtering
 from .post_processing import visual_workflow
 from .final_workflow import final_workflow
+from .contregen import final_workflow_with_contregen
 
 
