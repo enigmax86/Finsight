@@ -10,16 +10,16 @@ from pydantic import BaseModel, Field
 from langchain.prompts import ChatPromptTemplate
 import pathway as pw
 from pathway.udfs import DiskCache, ExponentialBackoffRetryStrategy
-from pathway.xpacks.llm import embedders, llms
+from pathway.xpacks.llm import embedders, splitters, llms, parsers 
 from pathway.xpacks.llm.parsers import OpenParse
-from pathway.xpacks.llm.vector_store import VectorStoreServer
-
+from pathway.stdlib.indexing import BruteForceKnnFactory,HybridIndexFactory,UsearchKnnFactory
+from pathway.stdlib.indexing.bm25 import TantivyBM25Factory
+from pathway.xpacks.llm.document_store import DocumentStore
+from pathway.xpacks.llm.servers import DocumentStoreServer
 import config
 from llm import llm
 
 os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata/"
-#os.environ["TESSDATA_PREFIX"] = "/usr/share/tessdata/"
-
 
 
 class FinancialStatementSchema(BaseModel):
@@ -152,16 +152,40 @@ if __name__ == "__main__":
         format="%(asctime)s %(name)s %(levelname)s %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
-
-    doc_store = VectorStoreServer(
-        *sources,
+    knn_index= BruteForceKnnFactory(
+        reserved_space= 1000,
+        embedder= embedder,
+        metric= pw.engine.BruteForceKnnMetricKind.COS,
+        dimensions= 1536
+    )
+    bm25_index= TantivyBM25Factory(
+        ram_budget=5000 * 1024 * 1024,
+        in_memory_index=False
+    )
+    usearch_knn_index=UsearchKnnFactory(
         embedder=embedder,
+    )
+
+    hybrid_index_factory= HybridIndexFactory(
+        retriever_factories=[bm25_index,knn_index],
+    )
+    
+    doc_store_st=DocumentStore(
+        *sources,
+        retriever_factory=hybrid_index_factory,
         splitter=None,  # OpenParse parser handles the chunking
         parser=parser,
     )
-    doc_store.run_server(
-        config.VECTOR_STORE_HOST,
-        config.VECTOR_STORE_PORT,
-        # threaded=True,
-        with_cache=True,
+    server=DocumentStoreServer(
+        host=config.VECTOR_STORE_HOST,
+        port=config.VECTOR_STORE_PORT,
+        document_store=doc_store_st
     )
+    chat = llms.OpenAIChat(  
+        model="gpt-4o-mini",
+        retry_strategy=ExponentialBackoffRetryStrategy(max_retries=6),
+        cache_strategy=DiskCache(),
+        temperature=0.05,
+    )
+    server.run()
+
