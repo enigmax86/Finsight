@@ -1,0 +1,30 @@
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : What was Apple's annual revenue?
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What was Apple's annual revenue for the most recent fiscal year?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What was Apple's total annual revenue for the most recent fiscal year, expressed in Indian Rupees (INR)?
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [["What was Apple's total annual revenue for the most recent fiscal year in USD?", 'What is the current exchange rate from USD to INR?', "What is Apple's total annual revenue for the most recent fiscal year expressed in INR?"]]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---COMBINING ALL THE DECOMPOSED ANSWERS---
+Combined answer: Apple's total annual revenue for the most recent fiscal year was approximately $394.3 billion. To express this figure in Indian Rupees (INR), we need to consider the current exchange rate. As of the latest data, the exchange rate is roughly 1 USD = 83 INR. Therefore, when we convert Apple's revenue into INR, it amounts to approximately 32.7 trillion INR (394.3 billion USD * 83 INR/USD). This conversion highlights the significant scale of Apple's financial performance in the global market.
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : What is the current financial status of Google?
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What is the current financial status of Google as of October 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
