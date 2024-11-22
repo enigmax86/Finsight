@@ -85,8 +85,7 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     loop_step = state.get("loop_step", 0)
     
     # Generate hypothetical document and re-write question based on it
-    hyde_better_question=hyde_rewriter.invoke({"question": question})
-    # hyde_better_question = Hyde.Hyde_ans.replace("\n", " ")
+    hyde_better_question=hyde_rewriter.invoke({"question": question}).Hyde_ans
     # cleaned_text = text.replace("\n", " ")
     rewriting_question = question_rewriter.invoke({"question": question})
 

@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 import operator
 from langgraph.graph import MessagesState
 from langgraph.graph.message import add_messages
+from typing import Optional
 
 class Analyst(BaseModel):
     affiliation: str = Field(

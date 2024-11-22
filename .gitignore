@@ -168,3 +168,5 @@ Cache*
 
 # custom application logs
 logs*/
+bm_25_my.py
+Chang_vec_store.py
