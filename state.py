@@ -1,23 +1,17 @@
-<<<<<<< HEAD
 from typing import List, TypedDict, Annotated , Dict
 from dataclasses import dataclass , field
 from pydantic import BaseModel, Field
 import operator
 from langgraph.graph import MessagesState
-=======
 from typing import List, TypedDict, Annotated, Dict
 from dataclasses import dataclass, field
 from pydantic import BaseModel
 import operator
 from langgraph.graph.message import add_messages
->>>>>>> 874aa0fb9c2e15520dd9d9391b1de4a0b78ecada
 
 class Analyst(BaseModel):
     affiliation: str = Field(
         description="Primary affiliation of the analyst.",
-    )
-    name: str = Field(
-        description="Name of the analyst."
     )
     role: str = Field(
         description="Role of the analyst in the context of the question.",
@@ -27,7 +21,7 @@ class Analyst(BaseModel):
     )
     @property
     def persona(self) -> str:
-        return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+        return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
 
 class OverallState(TypedDict):
     messages: Annotated[list, add_messages]
@@ -37,11 +31,15 @@ class OverallState(TypedDict):
     decomposed_answers: Annotated[List[str], operator.add]
     final_answer: str
     clarifying_questions: List[str]
+    analysis_question: str
+    user_response_for_analysis: str
     clarifications :List[str]
     follow_up_questions : List[str]
-    max_analysts: int # Number of analysts
-    analysts: List[Analyst] # Analyst asking questions
+    max_analysts: int           # Number of analysts
+    analysts: List[Analyst]     # TODO: maybe make a separate State class for analyst related stuff
+    analyst: Analyst            # TODO: Have to check type of this, somewhere it is being used as str
     messages: Annotated[List[str], operator.add]
+    num_discussion: int
     clarifications: List[str]
     follow_up_questions: List[str]
     question_tree:dict
