@@ -51,3 +51,65 @@ Combined answer: In 2022, Apple reported a net profit of approximately $99.8 bil
 99.8 billion USD * 75.5 INR/USD = approximately 7,530 billion INR, or 7.53 trillion INR.
 
 This conversion highlights the significant scale of Apple's profitability in the Indian currency.
+---CHECKING FOR HARMFUL CONTENT---
+---CHECKING FOR HARMFUL CONTENT---
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+---DECIDING THE PATH FOR THE QUERY---
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+---DECIDING THE PATH FOR THE QUERY---
+---SENDING QUERY TO COMPLETE RAG MODULE---ANALYSING FOR CLARIFICATION---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: How does Google manage foreign currency risks in its operations, and what strategies or tools are used to mitigate the impact of exchange rate fluctuations? Please provide a general overview of their approach without focusing on specific regions, currencies, or historical strategies.
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What are the general methods Google uses to manage foreign currency risks in its operations?', 'What strategies does Google implement to mitigate the impact of exchange rate fluctuations?', 'What tools does Google utilize for managing foreign currency risks?']]
+---SEND DECOMPOSED QUESTION GROUPS---
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+---DECIDING THE PATH FOR THE QUERY---
+---SENDING QUERY TO COMPLETE RAG MODULE---ANALYSING FOR CLARIFICATION---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: How does Google manage foreign currency risks in its global operations, specifically focusing on current practices and strategies used to mitigate the impact of exchange rate fluctuations? Additionally, what financial instruments are employed in their risk management practices?
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['How does Google manage foreign currency risks in its global operations in 2023?', 'What current practices does Google use to mitigate the impact of exchange rate fluctuations in 2023?', 'What strategies are employed by Google in 2023 to manage foreign currency risks?'], ['What financial instruments does Google employ in its risk management practices in 2023?']]
+---SEND DECOMPOSED QUESTION GROUPS---
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+No conversation history available.
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+---DECIDING THE PATH FOR THE QUERY---
+---SENDING QUERY TO COMPLETE RAG MODULE---ANALYSING FOR CLARIFICATION---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: How does Google manage foreign currency risks in its global operations, specifically focusing on current practices and strategies used to mitigate the impact of exchange rate fluctuations? Additionally, what financial instruments are employed in their risk management practices?
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['How does Google manage foreign currency risks in its global operations in 2023?', 'What current practices does Google use to mitigate the impact of exchange rate fluctuations in 2023?', 'What strategies does Google employ to manage foreign currency risks in 2023?'], ['What financial instruments does Google employ in its risk management practices in 2023?']]
+---SEND DECOMPOSED QUESTION GROUPS---

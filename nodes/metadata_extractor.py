@@ -53,12 +53,12 @@ def extract_metadata(state: state.InternalRAGState):
 
     # Unpack metadata for easy access
     company_name = extracted_metadata.company_name
-    filing_date_range = extracted_metadata.filing_date_range
+    filing_year = extracted_metadata.filing_year
     # topics = extracted_metadata.topics
 
     log_message(
         "------"
-        f"Extracted Metadata - company_name: {company_name}, year: {filing_date_range}",
+        f"Extracted Metadata - company_name: {company_name}, year: {filing_year}",
         f"question_group{question_group_id}",
     )
 
@@ -66,7 +66,7 @@ def extract_metadata(state: state.InternalRAGState):
         "question": query,
         "metadata": {
             "company_name": company_name,
-            "year": filing_date_range,
+            "year": filing_year,
             # "topics": topics,
         },
     }
