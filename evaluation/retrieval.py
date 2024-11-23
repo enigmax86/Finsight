@@ -76,6 +76,5 @@ if __name__ == "__main__":
                     "indexer": indexer,
                     "distance_metric": "LevenshteinStringDistance",
                 },
-                dataset_reps=1,
                 # max_concurrency=4,  # uncomment for latency experiment
             )
