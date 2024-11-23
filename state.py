@@ -1,4 +1,4 @@
-from typing import List, TypedDict, Annotated , Dict
+from typing import List, Tuple, TypedDict, Annotated , Dict
 from dataclasses import dataclass , field
 from pydantic import BaseModel, Field
 import operator
@@ -107,7 +107,7 @@ class OverallState(TypedDict):
     clarifications: List[str]
     follow_up_questions: List[str]
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-
+    analysis_retrieved_context: str
 
 class InternalRAGState(TypedDict):
     question: str
@@ -115,6 +115,7 @@ class InternalRAGState(TypedDict):
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    analysis_question_groups: List[str]
     answer: str
     documents: List[str]
     no_of_retrievals: int
@@ -124,6 +125,8 @@ class InternalRAGState(TypedDict):
     answer_contains_hallucinations: bool
     hallucinations_retries: int
     answer_generation_retries: int
+    analysis_subquestions:Annotated[List[str],operator.add]
+    analysis_subresponses:Annotated[List[str],operator.add] ## responses from prefetched retreiver responses
 
 
 class QuestionDecomposer(TypedDict):
