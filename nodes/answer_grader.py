@@ -45,24 +45,29 @@ def grade_answer(state: state.InternalRAGState):
         state (dict): Updates answer with a hallucination flag if query is unanswered
                       and includes the reason for insufficiency if applicable.
     """
-    # question_group_id = state["question_group_id"]
-    # log_message("------CHECKING IF ANSWER SATISFIES QUERY------", f"question_group{question_group_id}")
+    question_group_id = state["question_group_id"]
+    log_message(
+        "------CHECKING IF ANSWER SATISFIES QUERY------",
+        f"question_group{question_group_id}",
+    )
     question = state["question"]
     answer = state["answer"]
 
     # Score the answer
-    score = answer_grader.invoke(
-        {"question": question, "generation": answer}
-    )
+    score = answer_grader.invoke({"question": question, "generation": answer})
     answer_sufficiency_flag = score.binary_score  # type: ignore
     reason = score.reason if answer_sufficiency_flag == "no" else None
 
     if answer_sufficiency_flag == "no":
-        # log_message(f"------ANSWER IS INSUFFICIENT: {reason}------", f"question_group{question_group_id}")
+        log_message(
+            "------ANSWER IS INSUFFICIENT------", f"question_group{question_group_id}"
+        )
         state["is_answer_sufficient"] = False
         state["insufficiency_reason"] = reason
     else:
-        # log_message("------ANSWER IS SUFFICIENT------", f"question_group{question_group_id}")
+        log_message(
+            "------ANSWER IS SUFFICIENT------", f"question_group{question_group_id}"
+        )
         state["is_answer_sufficient"] = True
         state["insufficiency_reason"] = None
 

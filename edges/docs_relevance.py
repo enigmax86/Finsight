@@ -2,6 +2,7 @@ import state, nodes
 from config import DOCS_RELEVANCE_THRESHOLD
 from utils import log_message
 
+
 def assess_docs_relevance(state: state.InternalRAGState):
     """
     Determines whether to generate an answer, or re-generate a question.
@@ -27,9 +28,14 @@ def assess_docs_relevance(state: state.InternalRAGState):
             log_message("------TRANSFORMING QUERY USING REWRITE AND HYDE------",f"question_group{question_group_id}")
             return nodes.rewrite_with_hyde.__name__
         else:
-            log_message("------CALLING WEB SEARCH------",f"question_group{question_group_id}")
+            log_message(
+                "------CALLING WEB SEARCH------", f"question_group{question_group_id}"
+            )
             return nodes.search_web.__name__
     else:
         # We have relevant documents, so generate answer
-        log_message(f"------NO. OF RELEVANT DOCS = {len(filtered_documents)}, SO GENEARTING ANSWER------",f"question_group{question_group_id}")
+        log_message(
+            f"------NO. OF RELEVANT DOCS = {len(filtered_documents)}, SO GENEARTING ANSWER------",
+            f"question_group{question_group_id}",
+        )
         return nodes.generate_answer.__name__

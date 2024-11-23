@@ -10,7 +10,7 @@ from pathway.xpacks.llm.question_answering import BaseRAGQuestionAnswerer
 from pathway.xpacks.llm.vector_store import VectorStoreServer
 
 load_dotenv()
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tessdata/"
+os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/5/tessdata/"
 # os.environ['DISK_CACHE_PATH'] = './Cache'
 pw.set_license_key(os.getenv("pathway_key"))
 OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
@@ -95,7 +95,7 @@ class DocumentProcessor:
 
         # Call the OpenAI API to process the document text
         response = self.client.chat.completions.create(
-            model="gpt-4o",
+            model="gpt-4o-mini",
             messages=[{"role": "user", "content": prompt}],
             max_tokens=100,
             temperature=0
@@ -136,7 +136,7 @@ sources = [
     folder,
 ]  # define the inputs (local folders & files, google drive, sharepoint, ...)
 chat = llms.OpenAIChat(
-    model="gpt-4o",
+    model="gpt-4o-mini",
     retry_strategy=ExponentialBackoffRetryStrategy(max_retries=6),
     cache_strategy=DiskCache(),
     temperature=0.0,
@@ -155,7 +155,7 @@ image_args = {
 }
 
 
-parser = CustomOpenParse(table_args=table_args, image_args=image_args,parse_images=False)
+parser = CustomOpenParse(table_args=table_args, image_args=image_args,parse_images=False,cache_strategy=DiskCache())
 
 # from pathlib import Path
 # pdf_path = Path("./data/20230203_alphabet_10K.pdf")

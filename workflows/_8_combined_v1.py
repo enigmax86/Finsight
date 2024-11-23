@@ -1,11 +1,9 @@
 from langgraph.graph import END, StateGraph, START
 
-import state, nodes ,edges
+import state, nodes, edges
 
 
 # fmt: off
-
-
 graph = StateGraph(state.InternalRAGState)
 
 graph.add_node(nodes.retrieve_documents.__name__, nodes.retrieve_documents)
@@ -47,11 +45,7 @@ graph.add_conditional_edges(
         nodes.search_web.__name__: nodes.search_web.__name__,
     },
 ) 
-
-
-
 graph.add_edge(nodes.generate_answer.__name__ , nodes.grade_hallucinations.__name__)
-
 # fmt: on
 
 with_combinedv1 = graph.compile()

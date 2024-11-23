@@ -1,6 +1,5 @@
-from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-
+from utils import log_message
 import state, config
 from llm import llm
 from langchain_core.tools import tool
@@ -8,9 +7,15 @@ import numexpr
 import math
 import base64
 from e2b_code_interpreter import Sandbox
-import nodes
+from pydantic import BaseModel
+import os
 
-#----------------- prompts -----------------#
+
+class FileName(BaseModel):
+    pngfilename: str
+
+
+# ----------------- prompts -----------------#
 
 is_visualizable_prompt = """
 You are a visualization agent that analyzes the input financial text data and determines if insights and charts can be generated.
@@ -62,6 +67,7 @@ Guidelines:
 - You can use Python libraries like Matplotlib, Seaborn, or Plotly for chart creation
 - Do not print text or save anything in your code
 - the chart should be showed at last line of the code using imshow method only and no other method
+- ensure that the figure size is atleast (10, 6)
 - Return a dictionary with keys as pngfilename and code, where pngfilename is the filename of the chart and code is the code snippet.
 """
 
@@ -69,9 +75,11 @@ generate_final_text_chart_prompt = """
 You are given with the filenames of the charts are generated and saved.
 But if there is a error in generating the chart then the filename would be "error".
 You are required to give the final output as telling user that these all charts are generated and saved.
+If some filename is "error" then you should not tell anything about that chart.
 """
 
-#----------------- tool -----------------#
+# ----------------- tool -----------------#
+
 
 @tool
 def calculator(expression: str) -> float:
@@ -81,118 +89,168 @@ def calculator(expression: str) -> float:
     local_dict = {"pi": math.pi, "e": math.e}
     cleaned_expr = expression.strip()
     try:
-        result = float(numexpr.evaluate(
-            cleaned_expr,
-            global_dict={},
-            local_dict=local_dict
-        ))
+        result = float(
+            numexpr.evaluate(cleaned_expr, global_dict={}, local_dict=local_dict)
+        )
         return result
     except:
         return 0.0
-    
-#----------------- llm -----------------#
+
+
+# ----------------- llm -----------------#
 
 llm_bool = llm.with_structured_output(state.Visualizable)
 llm_metrics_structured = llm.with_structured_output(state.Metrics)
-llm_calculator_structured = llm.bind_tools([calculator]).with_structured_output(state.Value)
+llm_calculator_structured = llm.bind_tools([calculator]).with_structured_output(
+    state.Value
+)
 llm_insights_structured = llm.with_structured_output(state.Insights)
 llm_gen_charts_structured = llm.with_structured_output(state.GenCharts_instructions)
 llm_code_structured = llm.with_structured_output(state.CodeFormat)
 
-#----------------- nodes -----------------#
+# ----------------- nodes -----------------#
+
 
 def is_visualizable_route(state: state.VisualizerState):
 
-    print("--- IS VISUALIZABLE ROUTE ---")
+    log_message("--- IS VISUALIZABLE ROUTE ---")
 
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", is_visualizable_prompt),
-        ("user", "Here is the input data: {input}"),
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", is_visualizable_prompt),
+            ("user", "Here is the input data: {input}"),
+        ]
+    )
     is_visualizable_route = prompt | llm_bool
     response = is_visualizable_route.invoke({"input": state["input_data"]})
     return {"is_visualizable": response}
 
-def get_metrics(state: state.VisualizerState):    
 
-    print("--- GET METRICS ---")
+def get_metrics(state: state.VisualizerState):
 
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", get_metrics_prompt.format(num_metrics=config.NUM_METRICS)),
-        ("user", "Here is the input data: {input}"),
-    ])
+    log_message("--- GET METRICS ---")
+
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", get_metrics_prompt.format(num_metrics=config.NUM_METRICS)),
+            ("user", "Here is the input data: {input}"),
+        ]
+    )
     metrics_descriptor = prompt | llm_metrics_structured
     response = metrics_descriptor.invoke({"input": state["input_data"]})
     return {"metrics": response.metrics}
 
+
 def get_metric_value(state: state.Metric):
 
-    print("--- GET METRIC VALUE ---")
+    log_message("--- GET METRIC VALUE ---")
 
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", get_metrics_value_prompt),
-        ("user", "The metric name is {name} and the description is {description}. \n The data required to calculate the metric is {data}"),
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", get_metrics_value_prompt),
+            (
+                "user",
+                "The metric name is {name} and the description is {description}. \n The data required to calculate the metric is {data}",
+            ),
+        ]
+    )
     metric_value_calculator = prompt | llm_calculator_structured
-    response = metric_value_calculator.invoke({"name": state.name, "description": state.description, "data": state.data})
+    response = metric_value_calculator.invoke(
+        {"name": state.name, "description": state.description, "data": state.data}
+    )
     return {"values": [response]}
+
 
 def get_insights(state: state.VisualizerState):
 
-    print("--- GET INSIGHTS ---")
+    log_message("--- GET INSIGHTS ---")
 
-    unstructured_metrics_values = "\n\n".join(f"{v.name_of_the_metric}: {v.value}" for v in state["values"])
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", get_insights_prompt),
-        ("user", "Here is the input data: {input_data} \n\n The calculated values of the metrics and their names are: {unstructured_metrics_values}"),
-    ])
+    unstructured_metrics_values = "\n\n".join(
+        f"{v.name_of_the_metric}: {v.value}" for v in state["values"]
+    )
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", get_insights_prompt),
+            (
+                "user",
+                "Here is the input data: {input_data} \n\n The calculated values of the metrics and their names are: {unstructured_metrics_values}",
+            ),
+        ]
+    )
     insights_generator = prompt | llm_insights_structured
-    response = insights_generator.invoke({"input_data": state["input_data"], "unstructured_metrics_values": unstructured_metrics_values})
+    response = insights_generator.invoke(
+        {
+            "input_data": state["input_data"],
+            "unstructured_metrics_values": unstructured_metrics_values,
+        }
+    )
     return {"final_insights": response.insights}
+
 
 def get_charts_desc(state: state.VisualizerState):
 
-    print("--- GET CHARTS DESC ---")
+    log_message("--- GET CHARTS DESC ---")
 
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", get_charts_desc_prompt.format(num_charts=config.NUM_CHARTS)),
-        ("user", f"Here is the input data: {input_data}"),
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", get_charts_desc_prompt.format(num_charts=config.NUM_CHARTS)),
+            ("user", "Here is the input data: {input_data}"),
+        ]
+    )
     chart_desc_generator = prompt | llm_gen_charts_structured
     response = chart_desc_generator.invoke({"input_data": state["input_data"]})
     return {"charts": response.charts}
 
+
 def generate_chart_code_and_save(state: state.Chart):
 
-    print("--- GENERATE CHART CODE AND SAVE IT ---")
-    
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", generate_chart_code_prompt),
-        ("user", "The chart type is {type} and the data is {data} \n\n The instructions are as follows: \n {instructions}"),
-    ])
-    chart_code_generator = prompt | llm_code_structured
-    response = chart_code_generator.invoke({"type": state.type, "data": state.data, "instructions": state.instructions})
+    log_message("--- GENERATE CHART ---")
 
-    sbx = Sandbox() # By default the sandbox is alive for 5 minutes
-    execution = sbx.run_code(response.code) # Execute Python inside the sandbox
-    first_result = execution.results[0] # Get the first result
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", generate_chart_code_prompt),
+            (
+                "user",
+                "The chart type is {type} and the data is {data} \n\n The instructions are as follows: \n {instructions}",
+            ),
+        ]
+    )
+    chart_code_generator = prompt | llm_code_structured
+    response = chart_code_generator.invoke(
+        {"type": state.type, "data": state.data, "instructions": state.instructions}
+    )
+
+    sbx = Sandbox()  # By default the sandbox is alive for 5 minutes
+    execution = sbx.run_code(response.code)  # Execute Python inside the sandbox
+    first_result = execution.results[0]  # Get the first result
+
+    # Save the chart
+    if not os.path.exists("charts"):
+        os.makedirs("charts")
 
     if first_result.png:
-        with open(response.pngfilename, 'wb') as f:
+        with open(f"charts/{response.pngfilename}", "wb") as f:
             f.write(base64.b64decode(first_result.png))
-        return {"final_chart_names": [state.FileName(pngfilename=response.pngfilename)]}
+        return {"final_chart_names": [FileName(pngfilename=response.pngfilename)]}
     else:
-        return {"final_chart_names": [state.FileName(pngfilename="error")]}
-    
+        return {"final_chart_names": [FileName(pngfilename="error")]}
+
+
 def charts_final_output(state: state.VisualizerState):
 
-    print("--- FINAL OUTPUT OF CHARTS ---")
+    log_message("--- FINAL OUTPUT OF CHARTS ---")
 
-    unstructured_filenames = "\n".join(f"{f.pngfilename}" for f in state["final_chart_names"])
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", generate_final_text_chart_prompt),
-        ("user", "The filenames of the charts are: {unstructured_filenames}"), 
-    ])
+    unstructured_filenames = "\n".join(
+        f"{f.pngfilename}" for f in state["final_chart_names"]
+    )
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", generate_final_text_chart_prompt),
+            ("user", "The filenames of the charts are: {unstructured_filenames}"),
+        ]
+    )
     chart_finalOutput_writer = prompt | llm
-    response = chart_finalOutput_writer.invoke({"unstructured_filenames": unstructured_filenames})
+    response = chart_finalOutput_writer.invoke(
+        {"unstructured_filenames": unstructured_filenames}
+    )
     return {"final_output": response}

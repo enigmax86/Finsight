@@ -1,13 +1,14 @@
 from typing import List, Tuple
 from pydantic import BaseModel, Field
 import state
-import cohere 
+import cohere
 import os
 from utils import log_message
 
 from dotenv import load_dotenv
+
 load_dotenv()
-cohere_api_key=os.getenv("COHERE_API_KEY")
+cohere_api_key = os.getenv("COHERE_API_KEY")
 # Initialize Cohere client
 cohere_client = cohere.Client(cohere_api_key)
 
@@ -34,7 +35,7 @@ def rerank_documents(state: state.InternalRAGState):
         model="rerank-english-v2.0",  # Specify the model version
         query=query,
         documents=formatted_documents,
-        top_n=len(documents)  # Retrieve all documents in ranked order
+        top_n=len(documents),  # Retrieve all documents in ranked order
     )
 
     # Store reranked documents based on relevance score
@@ -43,4 +44,4 @@ def rerank_documents(state: state.InternalRAGState):
     # Sort documents by relevance score (highest first)
     reranked_docs = sorted(reranked_docs, key=lambda x: x[1], reverse=True)
     reranked = [doc for doc, score in reranked_docs]
-    return {"documents":reranked}
+    return {"documents": reranked}

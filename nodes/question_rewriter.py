@@ -1,9 +1,18 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from utils import log_message
+from pydantic import BaseModel, Field
 
 import state , nodes
 from llm import llm
+
+class Hyde_doc(BaseModel):
+    """Generate Hypothetical Answer to the query"""
+
+    Hyde_ans: str = Field(
+        description="Generate a Hypothetical answer."
+    )
+
 
 # System prompt for the question rewriter
 _system_prompt = """You are a question re-writer that converts an input question to a better version that is optimized for vectorstore retrieval. Look at the input and try to reason about the underlying semantic intent / meaning."""
@@ -57,9 +66,9 @@ def rewrite_question(state: state.InternalRAGState):
     Returns:
         state (dict): Updates question key with a re-phrased question
     """
-    question_group_id=state["question_group_id"]
+    question_group_id = state["question_group_id"]
 
-    log_message("---TRANSFORM QUERY---",f"question_group{question_group_id}")
+    log_message("---TRANSFORM QUERY---", f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]
     loop_step = state.get("loop_step", 0)
@@ -101,7 +110,7 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     """
     question_group_id=state.get("question_group_id",1)
 
-    log_message("------TRANSFORMING QUERY USING HyDE AND REWRITING------",f"question_group{question_group_id}")
+    log_message("------TRANSFORMING QUERY USING HyDE AND REWRITING------", f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]
     # loop_step = state.get("loop_step", 0)

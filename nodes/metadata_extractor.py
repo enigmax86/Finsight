@@ -12,10 +12,10 @@ class QueryMetadata(BaseModel):
     """Metadata structure for parsing relevant 10-K report details from user queries."""
 
     company_name: Optional[str] = Field(
-        description="Name of the company (if specified in the query)"
+        description="Name of the company (if specified in the query) , otherwise None"
     )
-    filing_date_range: Optional[str] = Field(
-        description="Time period or date range relevant to the filing (e.g., 2021-2023)"
+    filing_year: Optional[str] = Field(
+        description="Filling year for the document  (e.g. 2022) if specified in the query otherwise None"
     )
     # topics: List[str] = Field(
     #     default=[],
@@ -47,7 +47,6 @@ def extract_metadata(state: state.InternalRAGState):
     query = state["question"]
     log_message(f"---QUERY: {query}", f"question_group{question_group_id}")
     # log_message("---EXTRACT METADATA---",f"question_group{question_group_id}")
-    
 
     # Use the metadata extractor to extract relevant information from the query
     extracted_metadata = metadata_extractor.invoke({"query": query})
@@ -57,8 +56,10 @@ def extract_metadata(state: state.InternalRAGState):
     filing_date_range = extracted_metadata.filing_date_range
     # topics = extracted_metadata.topics
 
-    log_message("------"
-        f"Extracted Metadata - company_name: {company_name}, year: {filing_date_range}",f"question_group{question_group_id}"
+    log_message(
+        "------"
+        f"Extracted Metadata - company_name: {company_name}, year: {filing_date_range}",
+        f"question_group{question_group_id}",
     )
 
     return {

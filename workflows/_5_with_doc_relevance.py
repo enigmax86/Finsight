@@ -1,9 +1,10 @@
 from langgraph.graph import END, StateGraph, START
 
-import state, nodes ,edges
+import state, nodes, edges
 
 graph = StateGraph(state.InternalRAGState)
 
+# fmt: off
 graph.add_node(nodes.retrieve_documents.__name__, nodes.retrieve_documents)
 graph.add_node(nodes.extract_metadata.__name__, nodes.extract_metadata)
 graph.add_node(nodes.grade_documents.__name__,nodes.grade_documents)

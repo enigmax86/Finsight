@@ -16,16 +16,29 @@ def search_web(state):
     """
 
     print("---WEB SEARCH---")
-    original_question = state["original_question"]
+    question = state["original_question"]
 
-    # Web search
-    try:
-        docs = web_search_tool.invoke({"query": original_question})
-        web_results = "\n".join([d["content"] for d in docs])
-        web_results = Document(page_content=web_results)
-    except: 
-        web_results = "NONE"
+    # Perform web search
+    docs = web_search_tool.invoke({"query": question})
+    print("docs:", docs)  # Debugging line to inspect docs structure
 
-    state['documents'] = web_results
+    # Process docs based on its actual structure
+    if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
+        web_results = "\n".join(
+            [d.page_content for d in docs]
+        )  # If docs are Document instances
+    elif isinstance(docs, list) and all(
+        isinstance(d, dict) and "content" in d for d in docs
+    ):
+        web_results = "\n".join(
+            [d["content"] for d in docs]
+        )  # If docs are dictionaries
+    else:
+        web_results = "\n".join(
+            docs
+        )  # Assume docs is a list of strings or has content directly
 
-    return state
+    # Wrap the final results in a Document
+    web_results = Document(page_content=web_results)
+
+    return {"documents": web_results, "question": question}

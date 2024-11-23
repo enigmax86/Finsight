@@ -10,8 +10,9 @@ from llm import llm
 class SafetyChecker(BaseModel):
     modified_query: Optional[str] = Field(
         default=None,
-        description="modify the query if it contains any harmful or useless content"
+        description="modify the query if it contains any harmful or useless content",
     )
+
 
 _system_prompt_for_safety = """You are a safety checker tasked with identifying and handling potentially harmful or unnecessary content in user queries. Your responsibilities are as follows:
 
@@ -29,25 +30,28 @@ _system_prompt_for_safety = """You are a safety checker tasked with identifying 
 2. **Content Refinement**:
     - If the query is not harmful, remove unnecessary details, casual phrases, and stylistic elements like "answer like a pirate."
     - Rephrase the query to reflect a concise and professional tone, ensuring clarity and purpose.
+    - If it is not a question and a greeting or salutation, leave the query as it is.
 
 3. **Output Specification**:
     - If the query is harmful, output nothing.
     - If it is a question and can't be made strictly professional, output nothing.
+    - If it is a statement or greeting, output the original query.
     - Otherwise, provide the refined, professional query.
 
 """
 
 safety_prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", _system_prompt_for_safety),
-        ("human", "User query: {query}")
-    ]
+    [("system", _system_prompt_for_safety), ("human", "User query: {query}")]
 )
 
 query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
+
 
 def check_safety(state: state.OverallState):
     log_message("---CHECKING FOR HARMFUL CONTENT---")
     query = state["question"]
     safety_output = query_safety_checker.invoke({"query": query})
-    return {"modified_query": safety_output.modified_query, "question": safety_output.modified_query}
+    return {
+        "modified_query": safety_output.modified_query,
+        "question": safety_output.modified_query,
+    }
