@@ -27,7 +27,7 @@ _system_prompt = """You are a metadata extractor for financial queries focusing 
 Extract relevant metadata to make retrieval more accurate.
 Identify key information such as:
 1. Company name
-2. Filing date or date range ( Year )
+2. Filing Year of the document ( Make sure to output only 1 year and not a range )
 
 Respond with the metadata in a structured format.
 """
@@ -71,56 +71,56 @@ def extract_metadata(state: state.InternalRAGState):
     }
 
 
-class CompanyYearMetadata(BaseModel):
-    """Metadata structure for extracting company and year pairs from user queries."""
-    company_name: Optional[str] = Field(
-        description="Name of the company (if specified in the query)"
-    )
-    filing_date_range: Optional[str] = Field(
-        description="Time period or date range relevant to the filing (e.g., 2021-2023)"
-    )
+# class CompanyYearMetadata(BaseModel):
+#     """Metadata structure for extracting company and year pairs from user queries."""
+#     company_name: Optional[str] = Field(
+#         description="Name of the company (if specified in the query)"
+#     )
+#     filing_date_range: Optional[str] = Field(
+#         description="Time period or date range relevant to the filing (e.g., 2021-2023)"
+#     )
 
 
-_system_prompt_for_pairs = """You are a metadata extractor for financial queries focusing on 10-K reports. 
-Your task is to extract and return pairs of companies and their respective filing years or date ranges.
-For example:
-- Query: "Summarize Apple's revenue for 2022 and Microsoft's financials for 2021-2023"
-  Response: [{"company_name": "Apple", "filing_date_range": "2022"}, {"company_name": "Microsoft", "filing_date_range": "2021-2023"}]
+# _system_prompt_for_pairs = """You are a metadata extractor for financial queries focusing on 10-K reports. 
+# Your task is to extract and return pairs of companies and their respective filing years or date ranges.
+# For example:
+# - Query: "Summarize Apple's revenue for 2022 and Microsoft's financials for 2021-2023"
+#   Response: [{"company_name": "Apple", "filing_date_range": "2022"}, {"company_name": "Microsoft", "filing_date_range": "2021-2023"}]
 
-Return a structured JSON list of key-value pairs with the company name and year/date range.
-"""
+# Return a structured JSON list of key-value pairs with the company name and year/date range.
+# """
 
-metadata_extraction_prompt_for_pairs = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_pairs), ("human", "Query: {query}")]
-)
-metadata_extractor_for_pairs = metadata_extraction_prompt_for_pairs | llm.with_structured_output(
-    List[CompanyYearMetadata]
-)
+# metadata_extraction_prompt_for_pairs = ChatPromptTemplate.from_messages(
+#     [("system", _system_prompt_for_pairs), ("human", "Query: {query}")]
+# )
+# metadata_extractor_for_pairs = metadata_extraction_prompt_for_pairs | llm.with_structured_output(
+#     CompanyYearMetadata
+# )
 
 
-def extract_company_year_pairs(query: str) -> List[Dict[str, str]]:
-    """
-    Extracts a list of key-value pairs containing the company and filing year(s)
-    from the user query.
+# def extract_company_year_pairs(state: state.InternalRAGState):
+#     """
+#     Extracts a list of key-value pairs containing the company and filing year(s)
+#     from the user query.
 
-    Args:
-        query (str): The user query containing companies and years.
+#     Args:
+#         query (str): The user query containing companies and years.
     
-    Returns:
-        List[Dict[str, str]]: A list of dictionaries, each with 'company_name' and 'filing_date_range'.
-    """
-    # Use the metadata extractor to process the query
-    extracted_pairs = metadata_extractor_for_pairs.invoke({"query": query})
-    
-    # Convert to the desired list of dictionaries format
-    result = [
-        {"company_name": pair.company_name, "filing_date_range": pair.filing_date_range}
-        for pair in extracted_pairs
-    ]
-    
-    # Log the results (optional)
-    log_message(f"Extracted Company-Year Pairs: {result}")
+#     Returns:
+#         List[Dict[str, str]]: A list of dictionaries, each with 'company_name' and 'filing_date_range'.
+#     """
+#     query = state["question"]
 
-    state["extracted_company_year"] = result
-    return state
+#     extracted_pairs = metadata_extractor_for_pairs.invoke({"query": query})
+    
+
+#     result = [
+#         {"company_name": pair.company_name, "filing_date_range": pair.filing_date_range}
+#         for pair in extracted_pairs
+#     ]
+    
+#     log_message(f"Extracted Company-Year Pairs: {result}")
+
+#     state["extracted_company_year"] = result
+#     return state
 

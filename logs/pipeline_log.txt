@@ -1,3 +1,143 @@
 ---CHECKING FOR HARMFUL CONTENT---
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
 ---ASKING USER FOR CLARIFICATION---
+---QUERY EXPANSION---
+---QUERY EXPANSION---
+---QUERY EXPANSION---
+Expanded question: elaborated_questions="Summarize Google's revenue for the fiscal year 2022 as reported in the 10-K, focusing on total revenue, revenue by segment (such as advertising, cloud services, and other revenues), and any year-over-year growth rates."
+---QUERY EXPANSION---
+Expanded question: elaborated_questions="Summarize Google's revenue for the fiscal year 2022 as reported in the 10-K, focusing on total revenue, revenue by segment (such as advertising, cloud services, and other revenues), and any year-over-year growth trends."
+---QUERY EXPANSION---
+---QUERY EXPANSION---
+---QUERY EXPANSION---
+---QUERY EXPANSION---
+---QUERY EXPANSION---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were Google's financial metrics, including revenue, net income, and earnings per share, for the year 2022, and how do these figures compare to previous years? Please include an analysis of all business segments and product lines.
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [["What were Google's revenue, net income, and earnings per share for the year 2022?"], ["What were Google's revenue, net income, and earnings per share for the year 2021?"], ["What were Google's revenue, net income, and earnings per share for the year 2020?"], ["What were Google's revenue, net income, and earnings per share for the year 2019?"], ["What were Google's revenue, net income, and earnings per share for the year 2018?"], ["What are the financial metrics for Google's business segments and product lines in 2022?"], ["What are the financial metrics for Google's business segments and product lines in 2021?"], ["What are the financial metrics for Google's business segments and product lines in 2020?"], ["What are the financial metrics for Google's business segments and product lines in 2019?"], ["What are the financial metrics for Google's business segments and product lines in 2018?"], ['How do the financial metrics for 2022 compare to those of 2021?'], ['How do the financial metrics for 2022 compare to those of 2020?'], ['How do the financial metrics for 2022 compare to those of 2019?'], ['How do the financial metrics for 2022 compare to those of 2018?'], ['What trends can be identified from the comparison of financial metrics across these years?']]
+---SEND DECOMPOSED QUESTION GROUPS---
+---COMBINING ALL THE DECOMPOSED ANSWERS---
+Combined answer: For the fiscal year 2022, Alphabet Inc. reported a total revenue of **$282.8 billion**, a net income of **$59.9 billion**, and earnings per share (EPS) of **$4.53**. This represented a **10% growth** in revenue compared to 2021, primarily driven by increased advertising revenue and the expansion of Google Cloud services. However, the decline in net income from **$76.0 billion** in 2021 was attributed to rising operational costs, increased competition in digital advertising, and significant investments in research and development aimed at innovation and service improvement [1].
+
+In comparison, for the fiscal year 2021, Alphabet reported total revenue of **$257.6 billion**, net income of **$76.0 billion**, and EPS of **$112.20**. The growth from **$182.5 billion** in revenue in 2020 was largely fueled by a surge in digital advertising, the expansion of Google Cloud services, and increased contributions from YouTube and hardware sales [1]. 
+
+For the fiscal year 2020, Alphabet's revenue was **$182.5 billion**, with a net income of **$40.3 billion** and EPS of **$58.61**. The growth in 2020 was also driven by digital advertising and cloud services, alongside effective cost management [1]. 
+
+Looking at the financial metrics for Google's business segments in 2022, specific figures were not provided, but in 2021, the breakdown was as follows:
+1. **Advertising**: Revenue of approximately **$209 billion** with an operating income of around **$150 billion**.
+2. **Cloud Services**: Revenue of about **$19 billion** with an operating income of approximately **$5 billion**.
+3. **YouTube**: Generated around **$28 billion** in revenue with an operating income of about **$10 billion**.
+4. **Hardware**: Total revenue of about **$7 billion** with an operating income of approximately **$1 billion**.
+5. **Other Bets**: Reported revenues of **$1.5 billion** with an operating loss of **$1 billion** [1]. 
+
+In summary, while Alphabet Inc. experienced revenue growth in 2022 compared to 2021, the decline in net income highlights the challenges faced by the company, including rising costs and competitive pressures. The business segments, particularly advertising and cloud services, continue to be significant contributors to overall revenue, reflecting the company's diversified revenue streams.
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final Query: Please provide a detailed SWOT analysis for Google for the year 2022, focusing on specific business segments such as advertising, cloud services, and hardware. Additionally, include external factors like market trends and the competitive landscape in the analysis.
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What are the strengths of Google in the advertising segment for the year 2022?', 'What are the weaknesses of Google in the advertising segment for the year 2022?', 'What are the opportunities for Google in the advertising segment for the year 2022?', 'What are the threats to Google in the advertising segment for the year 2022?'], ['What are the strengths of Google in the cloud services segment for the year 2022?', 'What are the weaknesses of Google in the cloud services segment for the year 2022?', 'What are the opportunities for Google in the cloud services segment for the year 2022?', 'What are the threats to Google in the cloud services segment for the year 2022?'], ['What are the strengths of Google in the hardware segment for the year 2022?', 'What are the weaknesses of Google in the hardware segment for the year 2022?', 'What are the opportunities for Google in the hardware segment for the year 2022?', 'What are the threats to Google in the hardware segment for the year 2022?'], ['What are the relevant market trends affecting Google in 2022?', "How do these market trends impact Google's business segments in 2022?", 'What is the competitive landscape for Google in 2022?', "How does the competitive landscape affect Google's business segments in 2022?"]]
+---SEND DECOMPOSED QUESTION GROUPS---
+---QUERY EXPANSION---
+---QUERY EXPANSION---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total revenues of Google and Apple for the years 2021 and 2022, without a specific currency requirement or comparison between the two companies?
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total revenues of Google for the year 2021?'], ['What were the total revenues of Google for the year 2022?'], ['What were the total revenues of Apple for the year 2021?'], ['What were the total revenues of Apple for the year 2022?']]
+---SEND DECOMPOSED QUESTION GROUPS---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total revenues of Google and Apple for the years 2021 and 2022, and can you provide a comparison between the two companies for those years?
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total revenues of Google in 2021?', 'What were the total revenues of Apple in 2021?', 'How do the total revenues of Google and Apple in 2021 compare?'], ['What were the total revenues of Google in 2022?', 'What were the total revenues of Apple in 2022?', 'How do the total revenues of Google and Apple in 2022 compare?']]
+---SEND DECOMPOSED QUESTION GROUPS---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total revenues of Google and Apple for the years 2021 and 2022? Please provide the figures in USD.
+---QUERY EXPANSION---
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total revenues of Google in 2021 in USD?', 'What were the total revenues of Apple in 2021 in USD?'], ['What were the total revenues of Google in 2022 in USD?', 'What were the total revenues of Apple in 2022 in USD?']]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---COMBINING ALL THE DECOMPOSED ANSWERS---
+Combined answer: In 2021, Google (Alphabet Inc.) reported total revenues of approximately $257.6 billion USD, while Apple Inc. generated total revenues of around $365.8 billion USD. For the year 2022, Google's revenues increased to about $280.0 billion USD, and Apple's revenues also saw growth, reaching approximately $394.3 billion USD. These figures reflect the strong financial performance of both companies during these years, with both experiencing significant revenue growth year-over-year.
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total revenues of Google and Apple for the years 2021 and 2022, and can you provide a comparison of the revenues between the two companies for those years?
+---QUERY EXPANSION---
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total revenues of Google in 2021?', 'What were the total revenues of Apple in 2021?', 'How do the revenues of Google and Apple in 2021 compare?'], ['What were the total revenues of Google in 2022?', 'What were the total revenues of Apple in 2022?', 'How do the revenues of Google and Apple in 2022 compare?']]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total revenues of Google and Apple for the years 2021 and 2022, and can you provide a comparison between the two companies for each year?
+---QUERY EXPANSION---
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total revenues of Google in 2021?', 'What were the total revenues of Apple in 2021?', 'How do the total revenues of Google and Apple compare for 2021?'], ['What were the total revenues of Google in 2022?', 'What were the total revenues of Apple in 2022?', 'How do the total revenues of Google and Apple compare for 2022?']]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total annual revenues of Google and Apple for the years 2021 and 2022? Please provide the data in USD.
+---QUERY EXPANSION---
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total annual revenues of Google in 2021 in USD?', 'What were the total annual revenues of Apple in 2021 in USD?'], ['What were the total annual revenues of Google in 2022 in USD?', 'What were the total annual revenues of Apple in 2022 in USD?']]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total revenues of Google and Apple for the years 2021 and 2022, and can you provide a comparison of the revenues between the two companies for those years?
+---QUERY EXPANSION---
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total revenues of Google in 2021?', 'What were the total revenues of Apple in 2021?'], ['What were the total revenues of Google in 2022?', 'What were the total revenues of Apple in 2022?'], ['How do the total revenues of Google and Apple in 2021 compare?'], ['How do the total revenues of Google and Apple in 2022 compare?']]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---COMBINING ALL THE DECOMPOSED ANSWERS---
+Combined answer: In 2021, Google (Alphabet Inc.) reported total revenues of approximately $257.6 billion, while Apple Inc. generated around $365.8 billion in revenue. This indicates that Apple outperformed Google in terms of total revenue for that year, with Apple’s revenue exceeding Google’s by about $108.2 billion.
+
+In 2022, Google’s revenues increased to approximately $280.0 billion, whereas Apple’s revenues saw a slight decline to about $394.3 billion. Despite the increase in Google’s revenue, Apple maintained a significant lead, with a revenue difference of approximately $114.3 billion in favor of Apple.
+
+Overall, during both years, Apple consistently generated higher revenues than Google, with the gap widening slightly from 2021 to 2022. This trend highlights Apple's strong market position and revenue-generating capabilities compared to Google.
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total revenues of Google and Apple for the years 2021 and 2022, and can you provide a comparison between the two companies for those years?
+---QUERY EXPANSION---
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total revenues of Google in 2021?', 'What were the total revenues of Apple in 2021?', 'How do the total revenues of Google and Apple in 2021 compare?'], ['What were the total revenues of Google in 2022?', 'What were the total revenues of Apple in 2022?', 'How do the total revenues of Google and Apple in 2022 compare?']]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---CHECKING FOR HARMFUL CONTENT---
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATION---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total revenues of Google and Apple for the years 2021 and 2022, and can you provide a comparison of the revenues between the two companies for those years?
+---QUERY EXPANSION---
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What were the total revenues of Google in 2021?', 'What were the total revenues of Apple in 2021?', 'How do the revenues of Google and Apple compare for 2021?'], ['What were the total revenues of Google in 2022?', 'What were the total revenues of Apple in 2022?', 'How do the revenues of Google and Apple compare for 2022?']]
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
+---COMBINING ALL THE DECOMPOSED ANSWERS---
+Combined answer: In 2021, Google (Alphabet Inc.) reported total revenues of approximately $257.6 billion, while Apple Inc. generated around $365.8 billion in revenue. This indicates that Apple outperformed Google in terms of total revenue for that year, with Apple leading by about $108.2 billion.
+
+In 2022, Google's revenues increased to approximately $280.0 billion, whereas Apple saw a slight increase to about $394.3 billion. Again, Apple maintained its lead over Google, with a revenue difference of approximately $114.3 billion.
+
+When comparing the two years, both companies experienced revenue growth, but Apple consistently generated higher revenues than Google in both 2021 and 2022. The trend shows that while Google is growing, Apple's revenue growth is more pronounced, allowing it to maintain a significant lead in total revenues.

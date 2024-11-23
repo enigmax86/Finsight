@@ -1,0 +1,12 @@
+---QUERY: What were the total revenues of Google in 2021?
+------Extracted Metadata - company_name: Google, year: 2021
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----doc_grading_retries : 1
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS USING HYDE------
+------RETRIEVING DOCUMENTS USING REWRITING------
+------NO. OF RELEVANT DOCS = 2, SO GENEARTING ANSWER------
+------CHECKING IF GENERATED ANSWER SATISFY QUERY------
+------ANSWER SUFFICIENT: ENDING WORKFLOW------

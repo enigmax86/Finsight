@@ -17,9 +17,13 @@ def assess_docs_relevance(state: state.InternalRAGState):
         # We will re-generate a new query if we have not done so already (at least 3 times)
         # otherwise, we will call web search
         log_message(f"------NO. OF RELEVANT DOCS = {len(filtered_documents)}, SO MODIFYING QUERY------",f"question_group{question_group_id}" )
-        loop_step = state.get("loop_step" , 0)
-        log_message("-----loop_step : " + str(loop_step),f"question_group{question_group_id}")
-        if loop_step < 3:
+        doc_grading_retries = state.get("doc_grading_retries" , 0)
+        log_message("-----doc_grading_retries : " + str(doc_grading_retries),f"question_group{question_group_id}")
+        metadata_retries = state.get('metadata_retries',0)
+        if metadata_retries >=3 : 
+            log_message("------CALLING WEB SEARCH------",f"question_group{question_group_id}")
+            return nodes.search_web.__name__
+        elif doc_grading_retries < 3:
             log_message("------TRANSFORMING QUERY USING REWRITE AND HYDE------",f"question_group{question_group_id}")
             return nodes.rewrite_with_hyde.__name__
         else:

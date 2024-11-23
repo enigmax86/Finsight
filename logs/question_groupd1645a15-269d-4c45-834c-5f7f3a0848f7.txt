@@ -1,0 +1,21 @@
+---QUERY: How do the financial metrics for 2022 compare to those of 2020?
+------Extracted Metadata - company_name: None, year: 2020-2022
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 0
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 1
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 2
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 3
+------CALLING WEB SEARCH------

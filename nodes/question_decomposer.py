@@ -139,7 +139,7 @@ _answer_combiner_system_prompt =  """
 2.⁠ ⁠The goal is to combine these answers into a cohesive and comprehensive response that captures the full essence of the original question.
 3.⁠ ⁠This requires providing a synthesized response that integrates the collective information while maintaining clarity and coherence.
 4.⁠ ⁠Additionally, it is important to highlight any connections or overarching themes that emerge from the combined knowledge.
-5.⁠ ⁠Crucially, all relevant citations from the decomposed answers must be consolidated and included in the final combined response.
+5.⁠ ⁠Crucially, all relevant citations and sourced mentioned in the decomposed answers must be consolidated and included in the final combined response sequentially along with inline citations.
 6.⁠ ⁠The outcome should be a thorough, well-rounded answer that addresses the full scope of the original question, drawing insights from the collective knowledge provided in the decomposed responses.
 7.⁠ ⁠The final answer should be structured in a logical flow to provide a complete picture for the user.
 """

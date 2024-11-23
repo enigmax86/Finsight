@@ -1,0 +1,22 @@
+---QUERY: What are the strengths of Google in the advertising segment for the year 2022?
+------Extracted Metadata - company_name: Google, year: 2022
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 0
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 1
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 2
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----loop_step : 3
+------CALLING WEB SEARCH------
+Combined question:  What are the strengths and weaknesses of Google in the advertising segment for the year 2022, considering its leadership through advanced audience targeting techniques, integration with services like YouTube and Google Search, robust analytics tools, and strong brand trust?

@@ -13,18 +13,21 @@ class OverallState(TypedDict):
     clarifying_questions: List[str]
     clarifications :List[str]
     follow_up_questions : List[str]
+    combined_citations : Annotated[List[dict], operator.add]
 
 
 class InternalRAGState(TypedDict):
+    original_question : str
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str],operator.add]
     question_group_id:str
     answer: str
     documents: List[str]
+    documents_after_metadata_filter : List[str]
     no_of_retrievals: int
     metadata: dict
-    loop_step : int
+    doc_grading_retries : int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
     hallucinations_retries : int
@@ -32,7 +35,11 @@ class InternalRAGState(TypedDict):
     prev_node : str
     insufficiency_reason : str
     irrelevancy_reason : str
-    # number_of_question: Annotated[List[int], operator.add]
+    expanded_question : str
+    metadata_filters : List[str] #  [ company_name , year , intra_metadata ]
+    metadata_retries : int
+    citations : List[dict]
+    # number_of_questions: Annotated[List[int], operator.add]
     
 class Metric(BaseModel):
     name: str

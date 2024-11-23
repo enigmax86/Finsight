@@ -16,14 +16,16 @@ def search_web(state):
     """
 
     print("---WEB SEARCH---")
-    question = state["question"]
+    original_question = state["original_question"]
 
     # Web search
     try:
-        docs = web_search_tool.invoke({"query": question})
+        docs = web_search_tool.invoke({"query": original_question})
         web_results = "\n".join([d["content"] for d in docs])
         web_results = Document(page_content=web_results)
     except: 
         web_results = "NONE"
 
-    return {"documents": web_results, "question": question}
+    state['documents'] = web_results
+
+    return state

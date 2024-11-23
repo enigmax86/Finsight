@@ -94,11 +94,18 @@ def company_to_parent(metadata: dict) -> dict:
     return metadata
 
 
-def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]]) -> str:
+def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]], metadata_filters: list[str] = None) -> str:
     metadata = company_to_parent(metadata)
     jmespath_parts = []
 
+    # Default to all keys if no filters are provided
+    if metadata_filters is None:
+        metadata_filters = metadata.keys()
+
     for key, value in metadata.items():
+        if key not in metadata_filters:
+            continue  # Skip keys not in the metadata_filters list
+        
         if value is None:
             continue
         elif isinstance(value, list):
@@ -123,3 +130,4 @@ def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]]) -> str:
             jmespath_parts.append(f"{key} == `{value}`")
 
     return " && ".join(jmespath_parts)
+

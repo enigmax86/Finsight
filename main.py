@@ -4,23 +4,19 @@ import os
 load_dotenv()
 from utils import log_message
 import config
-# from workflows.final_workflow_without_hallucinator import final_workflow as app
+from workflows.final_workflow_without_hallucinator import final_workflow as app
 from workflows._9_with_answer_grader import with_answer_grader 
-from workflows.final_workflow import final_workflow as app
+# from workflows.final_workflow import final_workflow as app
 from workflows._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 from workflows._12_with_hhem_hallucination_checker import with_hhem_hallucination_checker
+from workflows._13_with_question_expansion import with_question_expansion
+from workflows._14_with_metadata_fallback import with_metadata_fallback
 
-# initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
+initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
 
-initial_input = {"question": "What was the revenue of google in 2022 ?"}
-
-
-
-
-# Thread
 thread = {"configurable": {"thread_id": "1"}}
 
-# Run the graph until the first interruption
+# # Run the graph until the first interruption
 for event in app.stream(initial_input, thread, stream_mode="values"):
     print(event)
 log_message("---ASKING USER FOR CLARIFICATION---")
@@ -38,6 +34,7 @@ app.update_state(
 )
 for event in app.stream(None, thread, stream_mode="values",subgraphs=True):
     print(event)
+    # print(event[1]['final_answer'])
 
 with open('pipeline_log.txt', 'w') as file:
     pass

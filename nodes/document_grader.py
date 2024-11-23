@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
 
-import state
+import state , nodes
 from llm import llm
 
 
@@ -60,6 +60,7 @@ def grade_documents(state: state.InternalRAGState):
     """
     question = state["question"]
     documents = state["documents"]
+    doc_grading_retries = state.get("doc_grading_retries" , 0)
 
     # Sending all chunks for relevance grading parallely to improve efficiency
     with ThreadPoolExecutor() as executor:
@@ -73,5 +74,6 @@ def grade_documents(state: state.InternalRAGState):
         "documents": filtered_docs,
         "question": question,
         "irrelevancy_reason": concatenated_reasons,
-        "prev_node": "grade_documents"
+        "prev_node": nodes.grade_documents.__name__, 
+        "doc_grading_retries" : doc_grading_retries + 1 ,
     }

@@ -1,0 +1,5 @@
+---QUERY: What were the total revenues of Google in 2022?
+------Extracted Metadata - company_name: Google, year: 2022
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 1, SO GENEARTING ANSWER------
+Combined question:  What were the total revenues of Google in 2022, which were $69,685 million, and what were the total revenues of Apple in 2022?

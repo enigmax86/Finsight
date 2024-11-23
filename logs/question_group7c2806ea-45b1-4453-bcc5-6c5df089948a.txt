@@ -1,0 +1,5 @@
+---QUERY: What were the total revenues of Google for the year 2021?
+------Extracted Metadata - company_name: Google, year: 2021
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----doc_grading_retries : 1

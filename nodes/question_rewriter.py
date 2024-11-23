@@ -2,7 +2,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from utils import log_message
 
-import state
+import state , nodes
 from llm import llm
 
 # System prompt for the question rewriter
@@ -104,11 +104,15 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     log_message("------TRANSFORMING QUERY USING HyDE AND REWRITING------",f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]
-    loop_step = state.get("loop_step", 0)
+    # loop_step = state.get("loop_step", 0)
     answer = state.get("answer","")
     insufficiency_reason = state.get("insufficiency_reason","")
     prev_node = state["prev_node"]
-    irrelevancy_reason = state["irrelevancy_reason"]
+    irrelevancy_reason = state.get("irrelevancy_reason" , "")
+
+    metadata_retries = state['metadata_retries']
+    if len(state['documents'])==0 and prev_node == nodes.retrieve_documents_with_metadata.__name__:
+        metadata_retries += 1
     
     
 
@@ -118,12 +122,15 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     # better_question = better_question + 'xxxxxxxxxx'
     
     # rewriting_question = question_rewriter.invoke({"question": question})
-    if prev_node == "grade_answer":
+    if prev_node == nodes.grade_answer.__name__:
         rewriting_question = question_rewriter2.invoke({"question": question , "answer": answer , "reason":insufficiency_reason})
         print(f"answer: {answer} \n reason: {insufficiency_reason} \n rewriting_question : {rewriting_question}")
     
-    elif prev_node == "grade_documents":
+    elif prev_node == nodes.grade_documents.__name__:
         rewriting_question = question_rewriter3.invoke({"question": question , "reason": irrelevancy_reason})
     
+    else : 
+        rewriting_question = question_rewriter.invoke({"question" : question})
+
     better_question = better_question+ 'xxxxxxxxxx' + rewriting_question
-    return {"documents": documents, "question": better_question, "loop_step": loop_step + 1}
+    return {"documents": documents, "question": better_question , "metadata_retries" : metadata_retries , "prev_node" : nodes.rewrite_with_hyde.__name__ }

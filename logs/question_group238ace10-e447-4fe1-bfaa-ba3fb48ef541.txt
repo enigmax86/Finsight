@@ -1,0 +1,12 @@
+---QUERY: What were the total annual revenues of Google in 2022 in USD?
+------Extracted Metadata - company_name: Google, year: 2022
+------RETRIEVING DOCUMENTS------
+------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
+-----doc_grading_retries : 1
+------TRANSFORMING QUERY USING REWRITE AND HYDE------
+------TRANSFORMING QUERY USING HyDE AND REWRITING------
+------RETRIEVING DOCUMENTS USING HYDE------
+------RETRIEVING DOCUMENTS USING REWRITING------
+------NO. OF RELEVANT DOCS = 7, SO GENEARTING ANSWER------
+------CHECKING IF GENERATED ANSWER SATISFY QUERY------
+------ANSWER SUFFICIENT: ENDING WORKFLOW------
