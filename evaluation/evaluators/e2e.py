@@ -2,7 +2,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from langchain import hub
-from langchain_core.prompts import ChatPromptTemplate
+from langchain.prompts import ChatPromptTemplate
 from langsmith.schemas import Example, Run
 from langsmith.evaluation import EvaluationResult
 from langsmith.evaluation.llm_evaluator import LLMEvaluator, ContinuousScoreConfig
@@ -62,33 +62,33 @@ class LLMCorrectnessBinary(LLMEvaluatorCustom):
         )
 
 
-class LLMCorrectness(LLMEvaluatorCustom):
-    """
-    Checks the correctness of the answer with respect to the reference answer
-    Does 0-3 scoring
-    """
+# class LLMCorrectness(LLMEvaluatorCustom):
+#     """
+#     Checks the correctness of the answer with respect to the reference answer
+#     Does 0-3 scoring
+#     """
 
-    def __init__(self, model_name="gpt-4o"):
-        prompt = hub.pull("answer-correctness-4scale")
+#     def __init__(self, model_name="gpt-4o"):
+#         prompt = hub.pull("answer-correctness-4scale")
 
-        map_variables = lambda run, example: {
-            "question": example.inputs["question"],
-            "correct_answer": example.outputs["answer"],
-            "student_answer": run.outputs["answer"],
-        }
+#         map_variables = lambda run, example: {
+#             "question": example.inputs["question"],
+#             "correct_answer": example.outputs["answer"],
+#             "student_answer": run.outputs["answer"],
+#         }
 
-        super().__init__(
-            prompt_template=prompt.messages,
-            score_config=ContinuousScoreConfig(
-                key=self.__class__.__name__,
-                min=0,
-                max=3,
-                description="Correctness of the answer with respect to the reference answer. Integer upto 3 if correct, 0 if incorrect.",
-                include_explanation=True,
-            ),
-            map_variables=map_variables,
-            model_name=model_name,
-        )
+#         super().__init__(
+#             prompt_template=prompt.messages,
+#             score_config=ContinuousScoreConfig(
+#                 key=self.__class__.__name__,
+#                 min=0,
+#                 max=3,
+#                 description="Correctness of the answer with respect to the reference answer. Integer upto 3 if correct, 0 if incorrect.",
+#                 include_explanation=True,
+#             ),
+#             map_variables=map_variables,
+#             model_name=model_name,
+#         )
 
 
 class LLMHelpfullness(LLMEvaluatorCustom):
@@ -228,7 +228,7 @@ class LLMFaithfulness(BaseEvaluator):
     def __init__(self):
         self.sentence_segmenter = Segmenter()
 
-    def _create_sentences(self, question: str, answer: str) -> list[str]:
+    def _decompose_into_sentences(self, question: str, answer: str) -> list[str]:
         sentences = self.sentence_segmenter.segment(answer)
         sentences_with_indices = {
             idx: statement
@@ -255,7 +255,7 @@ class LLMFaithfulness(BaseEvaluator):
         retrieved_contexts = run.outputs["documents"]  # type: ignore
         contexts_str = "\n".join([ctx.page_content for ctx in retrieved_contexts])
 
-        simplified_sentences = self._create_sentences(question, answer)
+        simplified_sentences = self._decompose_into_sentences(question, answer)
         if len(simplified_sentences) == 0 or all(s == "" for s in simplified_sentences):
             raise ValueError("No simplified sentences generated")
 
@@ -359,3 +359,55 @@ class LLMResponseRelevancy(BaseEvaluator):
         )
         score = similarities.mean()
         return EvaluationResult(key=self.__class__.__name__, score=score)
+
+
+class LLMCorrectness(BaseEvaluator):
+    """
+    Evaluates the correctness of the answer with respect to the reference answer.
+    It makes sure that all the facts present in the reference answer are also present in the generated answer.
+
+    Scores between 0 and 1
+    """
+
+    def __init__(self):
+        self.sentence_segmenter = Segmenter()
+
+    def _decompose_into_sentences(self, question: str, answer: str) -> list[str]:
+        sentences = self.sentence_segmenter.segment(answer)
+        sentences_with_indices = {
+            idx: statement for idx, statement in enumerate(sentences)
+        }
+
+        res: SimplifiedSentenceOutput = sentence_simplifier.invoke(
+            {
+                "question": question,
+                "answer": answer,
+                "sentences": sentences_with_indices,
+            }
+        )  # type: ignore
+
+        simplified_sentences = []
+        for sentence in res.simplified_sentences:
+            simplified_sentences.extend(sentence.simplified_sentences)
+        return simplified_sentences
+
+    def evaluate(self, run: Run, example: Example) -> EvaluationResult:
+        question = example.inputs["question"]
+        reference_answer = example.outputs["answer"]  # type: ignore
+        answer = run.outputs["answer"]  # type: ignore
+
+        simplified_sentences = self._decompose_into_sentences(
+            question, reference_answer
+        )
+
+        verdicts: FaithfulnessVerdictOutput = faithfulness_verdict.invoke(
+            {"context": answer, "statements": simplified_sentences}
+        )  # type: ignore
+        num_faithful = sum([verdict.verdict for verdict in verdicts.verdicts])
+        num_statements = len(simplified_sentences)
+
+        return EvaluationResult(
+            key=self.__class__.__name__,
+            score=num_faithful / num_statements,
+            comment=f"{num_faithful} out of {num_statements} statements are present in the answer",
+        )

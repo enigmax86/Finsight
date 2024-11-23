@@ -24,6 +24,7 @@ if __name__ == "__main__":
                 evaluators=[
                     e2e_evaluators.LLMFaithfulness(),
                     e2e_evaluators.LLMResponseRelevancy(),
+                    e2e_evaluators.LLMCorrectness(),
                 ],
                 metadata={"indexer": indexer},
                 # max_concurrency=4,  # uncomment for latency experiment
