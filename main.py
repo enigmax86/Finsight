@@ -5,7 +5,8 @@ load_dotenv()
 from utils import log_message
 import config
 # from workflows.generator_critic import final_workflow as app
-from workflows.final_workflow_without_hallucinator import final_workflow as app
+# from workflows.final_workflow_without_hallucinator import final_workflow as app
+from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
 # from workflows.final_workflow_with_contregen import final_workflow as app
 # from workflows.contregen import final_workflow_with_contregen as app
 
