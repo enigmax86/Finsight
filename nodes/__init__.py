@@ -20,7 +20,7 @@ from .query_refiner import refine_query
 from .format_metadata import convert_metadata_to_jmespath
 from .safety_checker import check_safety
 from .charts_and_insights_agent import get_metrics, get_metric_value, get_insights, get_charts_desc, generate_chart_code_and_save, is_visualizable_route, charts_final_output
-from .analysts import create_analysts, agent_node, combine_discussion
+from .analysts import create_analysts, agent_node_v1, combine_discussion, combine_analysis_questions, get_relevant_questions
 from .initial_assistant import process_query
 from .charts_and_insights_agent import (
     get_metrics,

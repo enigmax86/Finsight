@@ -14,7 +14,7 @@ from .hallucination_check import assess_hallucination
 from .answer_grader import assess_answer
 from .modify_query_for_safety import query_modified_or_not
 from .charts_and_insights_agent import YorN__parallel, get_metrics__parallel, get_charts__parallel
-from .persona import agent_discussion
+from .persona import agent_discussion, send_analysis_questions
 from .charts_and_insights_agent import (
     YorN__parallel,
     get_metrics__parallel,
