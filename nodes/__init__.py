@@ -21,8 +21,6 @@ from .HITL_query_clarifier import ask_clarifying_questions, ask_analysis_questio
 from .query_refiner import refine_query
 from .format_metadata import convert_metadata_to_jmespath
 from .safety_checker import check_safety
-
-# from .query_expansion import expand_question
 from .charts_and_insights_agent import (
     get_metrics,
     get_metric_value,
@@ -44,3 +42,5 @@ from .analysts import (
 from .initial_assistant import process_query
 from .path_decision import path_decider
 from .general_llm import general_llm
+from .query_expansion import expand_question
+from .follow_up_questions_suggestor import ask_followup_questions

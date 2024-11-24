@@ -37,11 +37,6 @@ class QuestionNode:
     def add_child(self, child):
         self.children.append(child)
 
-
-def merge_question_nodes(
-    existing_node: QuestionNode, new_node: QuestionNode
-) -> QuestionNode:
-
 #Custom Reducer function for question tree
 # TODO : Fix serialisation error after final answer is generated. 
 
