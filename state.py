@@ -109,6 +109,9 @@ class OverallState(TypedDict):
     follow_up_questions: List[str]
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_retrieved_context: str
+    tool_query:str
+    tool_response:str
+    path_decided: str
 
 class InternalRAGState(TypedDict):
     original_question : str

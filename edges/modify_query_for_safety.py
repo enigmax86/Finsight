@@ -9,4 +9,4 @@ def query_modified_or_not(state: state.OverallState):
         log_message("----FILTERING NOT POSSIBLE----ENDING WORKFLOW----")
         return END
     else :
-        return nodes.path_decider.__name__   # nodes.process_query.__name__ 
+        return  nodes.process_query.__name__ 
