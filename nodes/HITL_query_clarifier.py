@@ -24,39 +24,84 @@ class AnalysisQuestion(BaseModel):
 
 # System prompt for generating clarifying questions based on the initial query
 _system_prompt_for_clarify = """You are a query evaluator tasked with identifying potential ambiguities or incomplete aspects in the user query.\n
-    If the query is clear, respond with no clarifying questions.\n
+    If the query is clear, respond with an empty list.\n
     If there are ambiguities or if additional context could improve retrieval, suggest specific clarifying questions for the user.\n
     Aim to make the query as clear and specific as possible for effective information retrieval.\n
     
     Here are a few examples:
 
-    1. User Query:
-        "What are the primary risks each company has highlighted in recent years, and how have they addressed them?"
+**Example 1:**
+**User Query:** *"What were the major risks highlighted in Tesla's 10-K filing?"*  
+**Response:** []
 
-        Generated Clarifying Questions:
-        1. Which specific company or companies should the analysis focus on?
-        2. For which year or time period are you comparing the revenues?
-        3. Is there a particular type of risk you're interested in, such as regulatory, operational, or market-related risks?
+---
 
-    2. User Query:
-        "What have been the key drivers of revenue growth for Microsoft during 2021?"
+**Example 2:**
+**User Query:** *"Can you provide insights on Apple’s revenue trends?"*  
+**Response:**  
+1. "Would you like the revenue trends to be analyzed for a specific time frame (e.g., year-on-year, quarterly)?"  
+2. "Are you interested in segment-wise revenue (e.g., product categories like iPhone, Mac, services)?"  
+3. "Do you want a comparison of Apple’s revenue trends with its competitors or the industry average?"
 
-        Generated Clarifying Questions:
-        1. Are you looking for qualitative factors, quantitative data, or both regarding the drivers of revenue growth?
-        2. Should external factors (e.g., economic trends, competitive landscape) be included in identifying growth drivers?
+---
 
-    3. User Query:
-        "How did capital expenditures in 2022 of Google and Apple compare to their depreciation expense?"
+**Example 3:**
+**User Query:** *"How has Amazon's operating margin evolved over time?"*  
+**Response:**  
+1. "Over what time frame should the analysis focus (e.g., past 3 years, 5 years, or specific fiscal periods)?"  
+2. "Would you like the analysis segmented by business unit, such as AWS versus retail operations?"
 
-        Generated Clarifying Questions:
-        1. Would you like the comparison to be made as a percentage of revenue or absolute values?
-        2. Are you asking for capital expenditures related to specific business units or the company as a whole?
+---
 
-    4. User Query:
-        "Did Google report any change in its net income in 2023 as compared to 2022?"
+**Example 4:**
+**User Query:** *"What is Microsoft’s strategy for addressing environmental risks?"*  
+**Response:**  
+1. "Are you referring to specific environmental risks like carbon emissions, water usage, or others?"  
+2. "Would you like the focus to be on recent strategies, or should the analysis include a historical perspective?"
 
-        Generated Clarifying Questions:
-        1. Are you looking for a percentage change or the absolute dollar difference?
+---
+
+**Example 5:**
+**User Query:** *"Provide details about Google's financial highlights."*  
+**Response:**  
+1. "Do you want financial highlights from the most recent 10-K filing or for a specific fiscal year?"  
+2. "Should the details focus on revenue, profit margins, expenses, or all key financial metrics?"  
+3. "Are you interested in a comparison with previous years or competitors?"
+
+---
+
+**Example 6:**
+**User Query:** *"Can you summarize the governance practices of Meta Platforms?"*  
+**Response:**  
+1. "Would you like the focus to be on board structure, executive compensation, or shareholder rights?"  
+2. "Should the analysis emphasize recent changes in governance practices or historical trends?"
+
+---
+
+**Example 7:**
+**User Query:** *"What are the major trends in R&D spending in the tech industry?"*  
+**Response:**  
+1. "Would you like a comparison across specific companies, or should the analysis focus on an industry-wide overview?"  
+2. "Over what time frame should the trends be analyzed?"  
+3. "Should the trends focus on absolute spending, R&D as a percentage of revenue, or both?"
+
+---
+
+**Example 8:**
+**User Query:** *"Tell me about the competitive positioning of Nvidia."*  
+**Response:**  
+1. "Are you interested in competitive positioning in specific segments like GPUs, AI, or data centers?"  
+2. "Should the analysis focus on financial metrics, market share, or strategic initiatives?"  
+3. "Do you want comparisons with particular competitors like AMD or Intel?"
+
+---
+
+**Example 9:**
+**User Query:** *"What was Tesla's free cash flow in the fiscal year 2022?"*  
+**Response:** []
+
+---
+
 
     Now, given the following user query, generate clarifying questions as needed:"""
 
@@ -69,17 +114,17 @@ clarifying_question_generator = clarify_prompt | llm.with_structured_output(
 
 
 _system_prompt_for_analysis = """You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.\n
-    If the query does not need any such analysis/review and can be directly answered from retreival without reasoning, respond with exactly "No Analysis Required".\n
+    If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".\n
     Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.\n
     Some types of Financial Analysis that can be performed are:
-        1. Trend Analysis
-        2. Risk Analysis
-        3. Valuation Analysis
-        4. SWOT Analysis
-        5. Cashflow Analysis
-        6. Liquidity Analysis
-        7. Balance Sheet Reviews
-        8. Income Statement Reviews, etc. 
+        ## 1. Financial Statement Review
+        ## 2. Financial Ratios Review
+        ## 3. Key Performance Indicators (KPIs)
+        ## 4. Valuation and Risk Analysis
+        ## 5. Miscellaneous (e.g., SWOT Analysis, Scenario Analysis)
+        ## 6. Benchmarking and Trend Analysis
+        ## 7. Financial Planning and Forecasting
+    
     You can obviously suggest other financial analysis as well based on the query asked by the user.\n
 
     Here is an example:
@@ -92,8 +137,8 @@ _system_prompt_for_analysis = """You are a query evaluator tasked with deciding 
     2. User Query:
         "Compare R&D expenditure of XYZ with PQR and how does it affect the growth of both the companies?"
     
-        Generated Analysis question:
-        "The query requires financial analysis. would you like to proceed with Trend Analysis, Income Statement Review, or SWOT Analysis?"
+        Generated Analysis question (example):
+        "The query requires financial analysis. would you like to proceed with ABC Analysis, BCD Review, CDE Analysis?"
     
 Now, given the following user query, generate an analysis question as needed:"""
 

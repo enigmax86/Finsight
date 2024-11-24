@@ -1,7 +1,7 @@
-import edges.path_decider
 from langgraph.graph import END, StateGraph, START
 import uuid
 
+import nodes.path_decision
 import state, nodes, edges
 from utils import log_message
 from nodes.question_decomposer import question_combiner
@@ -69,6 +69,7 @@ graph.add_conditional_edges(
     nodes.check_safety.__name__,
     edges.query_modified_or_not,
     {
+        nodes.process_query.__name__:nodes.path_decider.__name__,
         nodes.path_decider.__name__:nodes.path_decider.__name__,
         END:END
     }

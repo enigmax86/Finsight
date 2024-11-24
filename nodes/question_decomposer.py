@@ -6,18 +6,8 @@ from langchain_core.messages import AIMessage, RemoveMessage
 from utils import log_message
 from config import NUM_PREV_MESSAGES
 import state
+from state import QuestionNode
 from llm import llm
-class QuestionNode:
-    def __init__(self, parent_question: Optional[str], question: str, layer: int):
-        self.parent_question = parent_question  # The question that led to this one
-        self.question = question  # The current question
-        self.layer = layer  # The depth of this question in the tree
-        self.answer = None  
-        self.child_answers = []  
-        self.children = []  
-
-    def add_child(self, child):
-        self.children.append(child)
     
 def get_questions_and_answers_by_layer(root: QuestionNode, target_layer: int) -> List[QuestionNode]:
     result = {}

@@ -23,6 +23,8 @@ class Analyst(BaseModel):
         return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
 
 
+        return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+    
 class QuestionNode:
     def __init__(self, parent_question: Optional[str], question: str, layer: int):
         self.parent_question = parent_question  # The question that led to this one
@@ -35,10 +37,11 @@ class QuestionNode:
     def add_child(self, child):
         self.children.append(child)
 
+#Custom Reducer function for question tree
+# TODO : Fix serialisation error after final answer is generated. 
+    pass
 
-def merge_question_nodes(
-    existing_node: QuestionNode, new_node: QuestionNode
-) -> QuestionNode:
+def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) -> QuestionNode:
     """
     Merges two QuestionNode trees by combining their children.
 
@@ -109,7 +112,9 @@ class OverallState(TypedDict):
     follow_up_questions: List[str]
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_retrieved_context: str
-    path_decided : str
+    tool_query:str
+    tool_response:str
+    path_decided: str
     db_state = List[dict]
 
 class InternalRAGState(TypedDict):

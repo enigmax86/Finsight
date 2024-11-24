@@ -1,97 +1,77 @@
 Initializing Chatbot...
 ---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
 No conversation history available.
-User : What was Apple's annual revenue?
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : What are the differences between Apple and Google in terms of their products and services?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What was Apple's annual revenue for the most recent fiscal year?
+Refined Question: What are the differences between Apple and Google regarding their products and services?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
 ---ASKING USER FOR CLARIFICATIONS---
 ---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What was Apple's total annual revenue for the most recent fiscal year, expressed in Indian Rupees (INR)?
+----Final query: What are the general differences between Apple and Google regarding their products and services, without focusing on specific categories, recent developments, or particular comparison metrics?
 ---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
-------Decomposed question groups: [["What was Apple's total annual revenue for the most recent fiscal year in USD?", 'What is the current exchange rate from USD to INR?', "What is Apple's total annual revenue for the most recent fiscal year expressed in INR?"]]
+------Decomposed question groups: [['What are the main product lines offered by Apple?', 'What are the main product lines offered by Google?'], ['What types of services does Apple provide?', 'What types of services does Google provide?'], ['How does Apple approach product design and user experience?', 'How does Google approach product design and user experience?'], ['What are the key differences in the ecosystems created by Apple and Google?']]
+---Generator Critic---
+------Critic Suggestion: Suggested Changes:
+1. The first two parallel subquestions should be revised to focus on the general differences rather than just listing product lines:
+   - Revise to: 
+     - "What are the general differences in the product offerings of Apple and Google?"
+     - "What are the general differences in the types of services provided by Apple and Google?"
+2. The last parallel subquestion should be split into two separate questions to ensure clarity and focus:
+   - Revise to: 
+     - "What are the key differences in the ecosystem created by Apple?"
+     - "What are the key differences in the ecosystem created by Google?"  
+ Critic Count: 1
 ---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
----COMBINING ALL THE DECOMPOSED ANSWERS---
-Combined answer: Apple's total annual revenue for the most recent fiscal year was approximately $394.3 billion. To express this figure in Indian Rupees (INR), we need to consider the current exchange rate. As of the latest data, the exchange rate is roughly 1 USD = 83 INR. Therefore, when we convert Apple's revenue into INR, it amounts to approximately 32.7 trillion INR (394.3 billion USD * 83 INR/USD). This conversion highlights the significant scale of Apple's financial performance in the global market.
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : What is the current financial status of Google?
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What is the current financial status of Google as of October 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : What were Apple's total profits in 2022?
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were Apple's total profits in 2022?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What was Apple's net profit in 2022 reported in Indian Rupees (INR)?
 ---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
-------Decomposed question groups: [["What was Apple's net profit in 2022 reported in USD?", 'What was the exchange rate of USD to INR in 2022?', 'What is the net profit in INR by converting the USD amount using the exchange rate?']]
+------Decomposed question groups: [['What are the general differences in the product offerings of Apple and Google?'], ['What are the general differences in the types of services provided by Apple and Google?'], ['How does Apple approach product design and user experience?', 'How does Google approach product design and user experience?'], ['What are the key differences in the ecosystem created by Apple?', 'What are the key differences in the ecosystem created by Google?']]
+---Generator Critic---
+------Critic Suggestion: Suggested Changes:
+1. The first two subquestions should be combined into a single parallel subquestion that addresses both products and services together, as they are closely related. 
+   - Revised Subquestion: "What are the general differences in the product and service offerings of Apple and Google?"
+
+2. The third and fourth subquestions are well-structured but could be more directly related to the original question by removing the specific focus on design and ecosystem. Instead, they should be framed to align with the general differences theme. 
+   - Revised Subquestions:
+     - "What are the general differences in Apple's approach to product design and user experience?"
+     - "What are the general differences in Google's approach to product design and user experience?"
+     - "What are the general differences in the ecosystems created by Apple and Google?"
+
+This way, the subquestions will more effectively address the original question without focusing on specific categories or metrics.  
+ Critic Count: 2
 ---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
----COMBINING ALL THE DECOMPOSED ANSWERS---
-Combined answer: In 2022, Apple reported a net profit of approximately $99.8 billion USD. To convert this figure into Indian Rupees (INR), we can use the average exchange rate for that year, which was around 75.5 INR per USD. Therefore, Apple's net profit in Indian Rupees would be calculated as follows:
-
-99.8 billion USD * 75.5 INR/USD = approximately 7,530 billion INR, or 7.53 trillion INR.
-
-This conversion highlights the significant scale of Apple's profitability in the Indian currency.
----CHECKING FOR HARMFUL CONTENT---
----CHECKING FOR HARMFUL CONTENT---
-Initializing Chatbot...
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What are the general differences in the product and service offerings of Apple and Google?'], ["What are the general differences in Apple's approach to product design and user experience?"], ["What are the general differences in Google's approach to product design and user experience?"], ['What are the general differences in the ecosystems created by Apple and Google?']]
+---Generator Critic---
+------Critic Suggestion: Suggested Changes:
+1. The first proposed subquestion is too broad and overlaps with the other subquestions. It should be removed to avoid redundancy.
+2. The subquestions regarding product design and user experience for both Apple and Google should be combined into a single parallel subquestion to streamline the focus on their approaches. 
+   - Revised Subquestions:
+     [
+       ["What are the general differences in Apple's approach to product design and user experience?"],
+       ["What are the general differences in Google's approach to product design and user experience?"],
+       ["What are the general differences in the ecosystems created by Apple and Google?"]
+     ]
+3. Ensure that the subquestions remain focused on general differences without delving into specific categories or metrics.  
+ Critic Count: 3
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
 ---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
-----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
----DECIDING THE PATH FOR THE QUERY---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
----DECIDING THE PATH FOR THE QUERY---
----SENDING QUERY TO COMPLETE RAG MODULE---ANALYSING FOR CLARIFICATION---
+Using the last 5 messages for context.
+User : Please provide more details about the revenue.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: Can you provide more details about the revenue of Apple and Google, particularly in relation to their products and services?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
 ---ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: How does Google manage foreign currency risks in its operations, and what strategies or tools are used to mitigate the impact of exchange rate fluctuations? Please provide a general overview of their approach without focusing on specific regions, currencies, or historical strategies.
----DECOMPOSING QUESTION IN SERIES AND PARALLEL---
-------Decomposed question groups: [['What are the general methods Google uses to manage foreign currency risks in its operations?', 'What strategies does Google implement to mitigate the impact of exchange rate fluctuations?', 'What tools does Google utilize for managing foreign currency risks?']]
----SEND DECOMPOSED QUESTION GROUPS---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
----DECIDING THE PATH FOR THE QUERY---
----SENDING QUERY TO COMPLETE RAG MODULE---ANALYSING FOR CLARIFICATION---
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: How does Google manage foreign currency risks in its global operations, specifically focusing on current practices and strategies used to mitigate the impact of exchange rate fluctuations? Additionally, what financial instruments are employed in their risk management practices?
----DECOMPOSING QUESTION IN SERIES AND PARALLEL---
-------Decomposed question groups: [['How does Google manage foreign currency risks in its global operations in 2023?', 'What current practices does Google use to mitigate the impact of exchange rate fluctuations in 2023?', 'What strategies are employed by Google in 2023 to manage foreign currency risks?'], ['What financial instruments does Google employ in its risk management practices in 2023?']]
----SEND DECOMPOSED QUESTION GROUPS---
 Initializing Chatbot...
 ---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
@@ -100,16 +80,10 @@ No conversation history available.
 Initializing Chatbot...
 ---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
-----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
----DECIDING THE PATH FOR THE QUERY---
----SENDING QUERY TO COMPLETE RAG MODULE---ANALYSING FOR CLARIFICATION---
+No conversation history available.
+User : Compare the revenue of Apple and Google.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What is the revenue comparison between Apple and Google for the most recent fiscal year?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: How does Google manage foreign currency risks in its global operations, specifically focusing on current practices and strategies used to mitigate the impact of exchange rate fluctuations? Additionally, what financial instruments are employed in their risk management practices?
----DECOMPOSING QUESTION IN SERIES AND PARALLEL---
-------Decomposed question groups: [['How does Google manage foreign currency risks in its global operations in 2023?', 'What current practices does Google use to mitigate the impact of exchange rate fluctuations in 2023?', 'What strategies does Google employ to manage foreign currency risks in 2023?'], ['What financial instruments does Google employ in its risk management practices in 2023?']]
----SEND DECOMPOSED QUESTION GROUPS---

@@ -1,5 +1,0 @@
----QUERY: What were the total revenues of Apple for the year 2022?
-------Extracted Metadata - company_name: Apple, year: 2022
-------RETRIEVING DOCUMENTS------
-------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
------doc_grading_retries : 1

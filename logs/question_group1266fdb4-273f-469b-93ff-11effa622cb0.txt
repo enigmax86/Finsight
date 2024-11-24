@@ -1,7 +1,0 @@
----QUERY: What are the recent strategies Google has employed to manage foreign currency risks in its international operations for the year 2023?
-------Extracted Metadata - company_name: Google, year: 2023
-------RETRIEVING DOCUMENTS------
-------NO. OF RELEVANT DOCS = 0, SO MODIFYING QUERY------
------loop_step : 0
-------TRANSFORMING QUERY USING REWRITE AND HYDE------
-------TRANSFORMING QUERY USING HyDE AND REWRITING------
