@@ -148,6 +148,73 @@ question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_
     DecomposedQuestions
 )
 
+## PROMPT FOR THE REPEATER WORFLOW
+
+_decomposer_system_prompt_v4 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
+If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
+**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
+Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.
+Don't create questions which are asking for definitions or meanings.
+
+If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording**
+Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
+Here are some examples:
+1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?","Which segments does Apple generate significant revenue in, other than hardware sales?"]
+3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"] 
+4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022',"What is Microsoft's growth in revenue over 2019,2020,2021 and 2022"]
+5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Microsoft's revenue in 2019","What is Microsoft's revenue in 2020","What is Microsoft's revenue in 2021","What is Microsoft's revenue in 2022"]
+6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]
+"""
+
+question_decomposition_prompt_v4 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v4),
+        ("human", "Question: {question}"),
+    ]
+)
+question_decomposer_v4 = question_decomposition_prompt_v4 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
+class SufficientAnswer(BaseModel):
+    """This either holds "Sufficient Answer if the answer is good, or holds the Comments on which part of the question is still unanswered"""
+
+    sufficient_answer: str = Field(
+        description="The combined question generated from the given question and answer of the previous question."
+    )
+
+sufficient_answer_prompt_system = """
+I will be giving you a question and an answer. Check if the question is being completely answered by the given answer. 
+If the answer is sufficient, reply back with 'Sufficient', else give a comment on which part of the question is not answered yet.
+"""
+
+sufficient_answer_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", sufficient_answer_prompt_system),
+        ("human", "Question: {question} \nAnswer: {answer}"),
+    ]
+)
+check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
+    SufficientAnswer
+)
+
+_decomposer_system_prompt_v5 = """
+I will give you a question, and a string of partial answers to the question.
+I will also be giving you a suggestion on how the answers dont completely answer the original question.
+Now frame a set of subquestions which would be required to answer, in order to completely answer the original question.
+"""
+
+question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v5),
+        ("human", "Question: {question}\nAnswers: {answers}\nSuggestion: {suggestion} "),
+    ]
+)
+question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
 
 
 # TODO - REMOVE THIS FUNCTION SOON
@@ -688,6 +755,32 @@ Here is the original question: {original_question}""",
 answers_combiner = answers_combination_prompt | llm.with_structured_output(
     CombinedAnswer
 )
+
+## MAKING ANSWER COMBNINER FOR THE REPEATER WORKFLOW
+
+_answer_combiner_system_prompt2 = """
+
+I would be sending a question and a series of answers which answer the question partially
+You have to generate one final answer using these partial answers, to answer the original question to your best capability
+"""
+
+answers_combination_prompt2 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _answer_combiner_system_prompt2),
+        (
+            "human",
+            """Here is the original question {question}
+
+Here are the answers: \n{answer}""",
+        ),
+    ]
+)
+answers_combiner2 = answers_combination_prompt2 | llm.with_structured_output(
+    CombinedAnswer
+)
+
+
+
 from state import OverallState
 def reset_state_except_final_and_messages(state: OverallState):
     """
@@ -754,6 +847,35 @@ def combine_answer_v2(state:state.OverallState):
         {
             "original_question": original_question,
             "decomposed_qa_pairs": decomposed_qa_pairs,
+        }
+    )
+    combined_answer = combined_answer.combined_answer
+
+    log_message(f"Combined answer: {combined_answer}")
+    delete_messages(state)
+    reset_state_except_final_and_messages(state)
+    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+            ,"clarifying_questions":[]}
+
+def combine_answer_v3(state:state.OverallState):
+    log_message("---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---")
+
+    '''
+    if(state['final_answer']):
+        log_message(f"Combined answer: {state['final_answer']}")
+        delete_messages(state)
+        reset_state_except_final_and_messages(state)
+        return {"final_answer": state['final_answer'], "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+                ,"clarifying_questions":[]}
+    '''
+                
+    original_question = state["question"]
+    answers='\n'.join(state['sufficient_answers'])
+    
+    combined_answer = answers_combiner2.invoke(
+        {
+            "original_question": original_question,
+            "decomposed_qa_pairs": answers,
         }
     )
     combined_answer = combined_answer.combined_answer

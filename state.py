@@ -108,6 +108,8 @@ class OverallState(TypedDict):
     follow_up_questions: List[str]
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_retrieved_context: str
+    sufficient:str
+    sufficient_answers=Annotated[List[str], operator.add]
 
 class InternalRAGState(TypedDict):
     question: str
