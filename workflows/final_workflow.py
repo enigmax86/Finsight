@@ -50,6 +50,7 @@ graph.add_conditional_edges(
     nodes.check_safety.__name__,
     edges.query_modified_or_not,
     {
+        nodes.process_query.__name__:nodes.ask_clarifying_questions.__name__,
         nodes.ask_clarifying_questions.__name__:nodes.ask_clarifying_questions.__name__,
         END:END
     }

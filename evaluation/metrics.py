@@ -1,4 +1,5 @@
 from typing import Dict
+from rapidfuzz.distance import Levenshtein
 
 
 class BaseMetric:
@@ -18,3 +19,10 @@ class ContainsString(BaseMetric):
 
     def score(self, response: str, reference: str) -> float:
         return float(response in reference)
+
+
+class LevenshteinStringDistance(BaseMetric):
+    """A metric that scores based on whether the reference contains the reponse string."""
+
+    def score(self, response: str, reference: str) -> float:
+        return 1 - Levenshtein.normalized_distance(reference, response)

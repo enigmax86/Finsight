@@ -5,7 +5,7 @@ from utils import log_message
 import state, nodes, edges
 from nodes.question_decomposer import question_combiner
 import uuid
-from .retriever_without_hallucination import with_doc_relevance
+from .retriever_without_hallucination import retriever_without_hallucination
 from ._1_naive_rag import naive_rag
 
 
@@ -22,6 +22,20 @@ def rag2_to_rag3(state: state.InternalRAGState):
         return nodes.combine_answers.__name__
     else:
         return rag3.__name__
+    
+def agent_rag1_to_agent_rag2(state: state.InternalRAGState):
+    #print("State here is ------------------------------------", state)
+    if len(state["question_group"][-1]) == 1:
+        return nodes.combine_analysis_questions.__name__
+    else :
+        return agent_rag2.__name__
+    
+def agent_rag2_to_agent_rag3(state: state.InternalRAGState):
+    #print("State here is ------------------------------------", state)
+    if len(state["question_group"][-1]) == 2:
+        return nodes.combine_analysis_questions.__name__
+    else:
+        return agent_rag3.__name__
 
 # def _rag_subgraph(state: state.InternalRAGState):
 #     prev_question = None
@@ -40,7 +54,7 @@ def rag2_to_rag3(state: state.InternalRAGState):
 #             log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
 
 #         prev_question = question
-#         prev_answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+#         prev_answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
 
 #     return {
 #         "decomposed_questions": [prev_question],
@@ -64,7 +78,7 @@ def rag1(state: state.InternalRAGState):
         #     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
 
     # prev_question = question
-    answer1 = with_doc_relevance.invoke({"question": state["question_group"][-1][0],"question_group_id":question_group_id})["answer"]
+    answer1 = retriever_without_hallucination.invoke({"question": state["question_group"][-1][0],"question_group_id":question_group_id})["answer"]
 
     return {
         # "decomposed_questions": [prev_question],
@@ -88,7 +102,7 @@ def rag2(state: state.InternalRAGState):
         }
     ).combined_question
     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-    answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+    answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
     
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
@@ -114,7 +128,7 @@ def rag3(state: state.InternalRAGState):
         }
     ).combined_question
     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-    answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+    answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
     
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
@@ -125,6 +139,47 @@ def rag3(state: state.InternalRAGState):
         "question_group" : [state["question_group"]]
     }
 
+def agent_rag(state: state.InternalRAGState):
+    question_group_id=str(uuid.uuid4())
+    answer1 = retriever_without_hallucination.invoke({"question": state["question_group"][-1][0],"question_group_id":question_group_id})["answer"]
+    return {
+        "analysis_subresponses": [answer1],
+        "question_group" : [state["question_group"]]
+    }
+
+def agent_rag2(state: state.InternalRAGState):
+    question_group_id=str(uuid.uuid4())
+    prev_question = state["question_group"][-1][0]
+    question = question_combiner.invoke(
+        {
+            "next_question": state["question_group"][-1][1],
+            "prev_question": state["question_group"][-1][0],
+            "prev_answer": state["analysis_subresponses"][0],
+        }
+    ).combined_question
+    answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+    return {
+        "analysis_subquestions": [prev_question],
+        "analysis_subresponses": [answer],
+        "question_group" : [state["question_group"]]
+    }
+
+def agent_rag3(state: state.InternalRAGState):
+    question_group_id=str(uuid.uuid4())
+    prev_question = state["question_group"][-1][1]
+    question = question_combiner.invoke(
+        {
+            "next_question": state["question_group"][-1][2],
+            "prev_question": state["question_group"][-1][1],
+            "prev_answer": state["analysis_subresponses"][1],
+        }
+    ).combined_question
+    answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+    return {
+        "analysis_subquestions": [prev_question],
+        "analysis_subresponses": [answer],
+        "question_group" : [state["question_group"]]
+    }
 
 # fmt: off
 graph = StateGraph(state.OverallState)
@@ -136,16 +191,17 @@ graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
 graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
+graph.add_node("agent_rag", agent_rag)
+graph.add_node(agent_rag2.__name__, agent_rag2)
+graph.add_node(agent_rag3.__name__, agent_rag3)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
-graph.add_node(nodes.agent_node.__name__, nodes.agent_node)
+graph.add_node(nodes.agent_node_v1.__name__, nodes.agent_node_v1)
+graph.add_node(nodes.combine_discussion.__name__, nodes.combine_discussion)
+graph.add_node(nodes.ask_analysis_question.__name__, nodes.ask_analysis_question)
+graph.add_node(nodes.get_relevant_questions.__name__, nodes.get_relevant_questions)
+graph.add_node(nodes.combine_analysis_questions.__name__, nodes.combine_analysis_questions)
 
-graph.add_edge(START, nodes.create_analysts.__name__)
-graph.add_conditional_edges(
-    nodes.create_analysts.__name__,
-    edges.agent_discussion,
-    [nodes.agent_node.__name__]
-)
-graph.add_edge(nodes.agent_node.__name__, nodes.check_safety.__name__)
+graph.add_edge(START, nodes.check_safety.__name__)
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
     edges.query_modified_or_not,
@@ -158,11 +214,44 @@ graph.add_conditional_edges(
         nodes.ask_clarifying_questions.__name__,
         edges.refine_query_or_not,
         {
-            nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
+            nodes.ask_analysis_question.__name__:nodes.ask_analysis_question.__name__,
             nodes.refine_query.__name__:nodes.refine_query.__name__
         }
 )
-graph.add_edge(nodes.refine_query.__name__,nodes.decompose_question_v2.__name__)
+graph.add_edge(nodes.refine_query.__name__,nodes.ask_analysis_question.__name__)
+graph.add_conditional_edges(
+        nodes.ask_analysis_question.__name__,
+        edges.check_query_type,
+        {
+            nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
+            nodes.create_analysts.__name__:nodes.create_analysts.__name__
+        }
+)
+graph.add_edge(nodes.create_analysts.__name__, nodes.get_relevant_questions.__name__)
+graph.add_conditional_edges(nodes.get_relevant_questions.__name__, edges.send_analysis_questions, ["agent_rag"])
+graph.add_conditional_edges("agent_rag", agent_rag1_to_agent_rag2,
+                                {
+                                nodes.combine_analysis_questions.__name__,
+                                agent_rag2.__name__
+                                })
+graph.add_conditional_edges(agent_rag2.__name__, agent_rag2_to_agent_rag3,
+                                {
+                                nodes.combine_analysis_questions.__name__,
+                               agent_rag3.__name__
+                                })
+graph.add_edge(agent_rag3.__name__, nodes.combine_analysis_questions.__name__)
+
+graph.add_edge(nodes.combine_analysis_questions.__name__, nodes.agent_node_v1.__name__)
+graph.add_conditional_edges(
+    nodes.agent_node_v1.__name__,
+    edges.agent_discussion,
+    {
+        nodes.agent_node_v1.__name__:nodes.agent_node_v1.__name__,
+        nodes.combine_discussion.__name__:nodes.combine_discussion.__name__
+    }
+)
+graph.add_edge(nodes.combine_discussion.__name__, END)
+
 graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__]) # type: ignore
 
 
@@ -183,7 +272,7 @@ graph.add_edge(nodes.combine_answers.__name__, END)
 from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
-final_workflow= graph.compile(checkpointer=memory,interrupt_before=[nodes.refine_query.__name__])
+final_workflow = graph.compile(checkpointer=memory,interrupt_before=[nodes.refine_query.__name__, nodes.create_analysts.__name__])
 
 # # Set up visualization workflow
 # visualization_agent = StateGraph(state.VisualizerState)

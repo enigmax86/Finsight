@@ -1,16 +1,15 @@
-from typing import List, TypedDict, Annotated , Dict, Optional
+from typing import List, Tuple, TypedDict, Annotated , Dict
 from dataclasses import dataclass , field
 from pydantic import BaseModel, Field
 import operator
 from langgraph.graph import MessagesState
 from langgraph.graph.message import add_messages
+from typing import List, TypedDict, Annotated, Optional
+
 
 class Analyst(BaseModel):
     affiliation: str = Field(
         description="Primary affiliation of the analyst.",
-    )
-    name: str = Field(
-        description="Name of the analyst."
     )
     role: str = Field(
         description="Role of the analyst in the context of the question.",
@@ -18,8 +17,12 @@ class Analyst(BaseModel):
     description: str = Field(
         description="Description of the analyst focus, concerns, and motives.",
     )
+
     @property
     def persona(self) -> str:
+        return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+
+
         return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
     
 class QuestionNode:
@@ -27,19 +30,25 @@ class QuestionNode:
         self.parent_question = parent_question  # The question that led to this one
         self.question = question  # The current question
         self.layer = layer  # The depth of this question in the tree
-        self.answer = None  
-        self.child_answers = []  
-        self.children = []  
+        self.answer = None
+        self.child_answers = []
+        self.children = []
 
     def add_child(self, child):
         self.children.append(child)
 
+
+def merge_question_nodes(
+    existing_node: QuestionNode, new_node: QuestionNode
+) -> QuestionNode:
+
 #Custom Reducer function for question tree
 # TODO : Fix serialisation error after final answer is generated. 
+
 def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) -> QuestionNode:
     """
     Merges two QuestionNode trees by combining their children.
-    
+
     :param existing_node: The current QuestionNode in the state.
     :param new_node: The new QuestionNode to merge.
     :return: A merged QuestionNode tree.
@@ -58,14 +67,20 @@ def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) ->
     existing_node.answer = new_node.answer or existing_node.answer
 
     # Merge child answers
-    existing_node.child_answers = list(set(existing_node.child_answers + new_node.child_answers))
+    existing_node.child_answers = list(
+        set(existing_node.child_answers + new_node.child_answers)
+    )
 
     # Merge children nodes by question
-    existing_children_by_question = {child.question: child for child in existing_node.children}
+    existing_children_by_question = {
+        child.question: child for child in existing_node.children
+    }
     for new_child in new_node.children:
         if new_child.question in existing_children_by_question:
             # Recursively merge matching child nodes
-            merged_child = merge_question_nodes(existing_children_by_question[new_child.question], new_child)
+            merged_child = merge_question_nodes(
+                existing_children_by_question[new_child.question], new_child
+            )
             existing_children_by_question[new_child.question] = merged_child
         else:
             # Add new child node
@@ -76,50 +91,73 @@ def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) ->
 
     return existing_node
 
+
 class OverallState(TypedDict):
     messages: Annotated[list, add_messages]
     question: str
     decomposed_questions: Annotated[List[str], operator.add]
     decomposed_question_groups: List[str]
-    critic_suggestion:str
-    critic_counter:int
+    critic_suggestion: str
+    critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
     final_answer: str
     clarifying_questions: List[str]
+    analysis_question: str
+    user_response_for_analysis: str
     clarifications :List[str]
     follow_up_questions : List[str]
-    max_analysts: int # Number of analysts
-    analysts: List[Analyst] # Analyst asking questions
+    combined_citations : Annotated[List[dict], operator.add]
+    max_analysts: int           
+    analysts: List[Analyst]     # TODO: maybe make a separate State class for analyst related stuff
+    analyst: Analyst            # TODO: Have to check type of this, somewhere it is being used as str
     messages: Annotated[List[str], operator.add]
+    num_discussion: int
     clarifications: List[str]
     follow_up_questions: List[str]
-    question_tree:Annotated[Optional[QuestionNode], merge_question_nodes]
-
+    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    analysis_retrieved_context: str
+    tool_query:str
+    tool_response:str
+    path_decided: str
 
 class InternalRAGState(TypedDict):
+    original_question : str
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
-    question_tree:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    analysis_question_groups: List[str]
     answer: str
     documents: List[str]
+    documents_after_metadata_filter : List[str]
     no_of_retrievals: int
     metadata: dict
-    loop_step: int
+    doc_grading_retries : int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
     hallucinations_retries : int
     answer_generation_retries : int
+    prev_node : str
+    insufficiency_reason : str
+    irrelevancy_reason : str
+    expanded_question : str
+    metadata_filters : List[str] #  [ company_name , year , intra_metadata ]
+    metadata_retries : int
+    citations : List[dict]
+    analysis_subquestions:Annotated[List[str],operator.add]
+    analysis_subresponses:Annotated[List[str],operator.add] ## responses from prefetched retreiver responses
+
 
 class QuestionDecomposer(TypedDict):
-    subquestions:Annotated[List[str], operator.add]
-    collection:Annotated[List[str],operator.add]
-    question:str
-    counter:int
-    previous_question:str
-    decompose_further:bool
+    subquestions: Annotated[List[str], operator.add]
+    collection: Annotated[List[str], operator.add]
+    question: str
+    counter: int
+    previous_question: str
+    decompose_further: bool
 
+    
 class Metric(BaseModel):
     name: str
     description: str
@@ -176,8 +214,9 @@ class VisualizerState(TypedDict):
     final_chart_names: Annotated[list[FileName], operator.add]
     final_output: str
 
+
 class GenerateAnalystsState(TypedDict):
-    question: str # question asked
-    max_analysts: int # Number of analysts
-    human_analyst_feedback: str # Human feedback
-    analysts: List[Analyst] # Analyst asking questions
+    question: str  # question asked
+    max_analysts: int  # Number of analysts
+    human_analyst_feedback: str  # Human feedback
+    analysts: List[Analyst]  # Analyst asking questions
