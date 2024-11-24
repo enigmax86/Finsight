@@ -1,4 +1,0 @@
----QUERY: What trends can be identified from the comparison of financial metrics across these years?
-------Extracted Metadata - company_name: None, year: None
-------RETRIEVING DOCUMENTS------
-------NO. OF RELEVANT DOCS = 4, SO GENEARTING ANSWER------

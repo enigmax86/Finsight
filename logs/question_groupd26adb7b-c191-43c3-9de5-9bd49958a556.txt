@@ -1,4 +1,0 @@
----QUERY: How do the financial metrics for 2022 compare to those of 2021?
-------Extracted Metadata - company_name: None, year: 2021-2022
-------RETRIEVING DOCUMENTS------
-------NO. OF RELEVANT DOCS = 2, SO GENEARTING ANSWER------
