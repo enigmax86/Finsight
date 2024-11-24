@@ -39,17 +39,14 @@ def rag1(state: state.InternalRAGState):
     #     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
 
     # prev_question = question
-    answer1 = with_doc_relevance.invoke(
-        {
-            "question": state["question_group"][-1][0],
-            "question_group_id": question_group_id,
-        }
-    )["answer"]
-
+    res1 = with_doc_relevance.invoke({"question": state["question_group"][-1][0],"question_group_id":question_group_id})
+    answer1 = res1["answer"]
+    citations = res1["citations"]
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer1],
-        "question_group": [state["question_group"]],
+        "combined_citations": [citations],
+        "question_group" : [state["question_group"]]
         # "number_of_question" : [len(state["question_group"])]
     }
 
@@ -68,17 +65,18 @@ def rag2(state: state.InternalRAGState):
             "prev_answer": state["decomposed_answers"][0],
         }
     ).combined_question
-    log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
-    answer = with_doc_relevance.invoke(
-        {"question": question, "question_group_id": question_group_id}
-    )["answer"]
-
+    log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
+    res = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})
+    answer = res['answer']
+    citations = res['citations']
+    
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "question_group": [state["question_group"]],
+        "combined_citations": [citations],
+        "question_group" : [state["question_group"]]
         # "number_of_question" : [len(state["question_group"])]
     }
 
@@ -97,16 +95,17 @@ def rag3(state: state.InternalRAGState):
             "prev_answer": state["decomposed_answers"][1],
         }
     ).combined_question
-    log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
-    answer = with_doc_relevance.invoke(
-        {"question": question, "question_group_id": question_group_id}
-    )["answer"]
-
+    log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
+    res = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})
+    answer = res["answer"]
+    citations = res["citations"]
+    
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_citations" : [citations],
         # "number_of_question" : [len(state["question_group"])]
         "question_group": [state["question_group"]],
     }
@@ -119,6 +118,7 @@ graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
+graph.add_node(nodes.expand_question.__name__ , nodes.expand_question)
 graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
@@ -149,7 +149,8 @@ graph.add_conditional_edges(
             nodes.refine_query.__name__:nodes.refine_query.__name__
         }
 )
-graph.add_edge(nodes.refine_query.__name__,nodes.decompose_question_v2.__name__)
+graph.add_edge(nodes.refine_query.__name__,nodes.expand_question.__name__ )
+graph.add_edge(nodes.expand_question.__name__ , nodes.decompose_question_v2.__name__)
 graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__]) # type: ignore
 
 

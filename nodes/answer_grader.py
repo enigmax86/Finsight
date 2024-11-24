@@ -7,15 +7,23 @@ from llm import llm
 
 
 class AnswerGrader(BaseModel):
-    """Binary score to assess answer addresses question."""
+    """Grader assesses whether an answer addresses a question with a binary score and reasoning."""
 
     binary_score: str = Field(
         description="Answer addresses the question, 'yes' or 'no'"
     )
+    reason: str = Field(
+        description="Reason why the answer does not address the question (only applicable if binary_score is 'no')"
+    )
 
 
-_system_prompt = """You are a grader assessing whether an answer addresses / resolves a question \n 
-     Give a binary score 'yes' or 'no'. Yes' means that the answer resolves the question."""
+_system_prompt = """You are a grader assessing whether an answer addresses/resolves a question. 
+For each question-answer pair:
+1. Give a binary score: 'yes' or 'no'. 
+   - 'yes' means the answer resolves the question.
+   - 'no' means the answer does not resolve the question.
+2. If the binary score is 'no', explain the reason in brief try to infer what parts of the question were not resolved by the generated answer."""
+
 answer_grader_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt),
@@ -28,13 +36,14 @@ answer_grader = answer_grader_prompt | llm.with_structured_output(AnswerGrader)
 
 def grade_answer(state: state.InternalRAGState):
     """
-    Determines whether the generated answer satisfy the query or not.
+    Determines whether the generated answer satisfies the query or not.
 
     Args:
         state (dict): The current graph state
 
     Returns:
         state (dict): Updates answer with a hallucination flag if query is unanswered
+                      and includes the reason for insufficiency if applicable.
     """
     question_group_id = state["question_group_id"]
     log_message(
@@ -43,25 +52,27 @@ def grade_answer(state: state.InternalRAGState):
     )
     question = state["question"]
     answer = state["answer"]
-    # question = " ".join([doc.page_content for doc in state["documents"]])
 
     # Score the answer
     score = answer_grader.invoke({"question": question, "generation": answer})
     answer_sufficiency_flag = score.binary_score  # type: ignore
+    reason = score.reason if answer_sufficiency_flag == "no" else None
 
     if answer_sufficiency_flag == "no":
         log_message(
             "------ANSWER IS INSUFFICIENT------", f"question_group{question_group_id}"
         )
         state["is_answer_sufficient"] = False
+        state["insufficiency_reason"] = reason
     else:
         log_message(
             "------ANSWER IS SUFFICIENT------", f"question_group{question_group_id}"
         )
         state["is_answer_sufficient"] = True
+        state["insufficiency_reason"] = None
 
     state["answer_generation_retries"] = state.get("answer_generation_retries", 0)
-    # log_message("hallucination_retries1",state.get("hallucinations_retries"))
     state["answer_generation_retries"] += 1
+    state["prev_node"] = "grade_answer"
 
     return state

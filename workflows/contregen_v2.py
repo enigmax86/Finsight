@@ -8,19 +8,7 @@ from utils import log_message
 from nodes.question_decomposer import question_decomposer_v3, question_combiner, combine_questions, combine_answers_v3
 from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 from nodes.question_decomposer import question_combiner_v2
-
-# Define the QuestionNode class
-class QuestionNode:
-    def __init__(self, parent_question: Optional[str], question: str, layer: int):
-        self.parent_question = parent_question  # The question that led to this one
-        self.question = question  # The current question
-        self.layer = layer  # The depth of this question in the tree
-        self.answer = None  
-        self.child_answers = []  
-        self.children = []  
-
-    def add_child(self, child):
-        self.children.append(child)
+from state import QuestionNode
 
 # Function to build the question tree
 def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
@@ -46,13 +34,6 @@ def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
     return current_node
 
 def search_question_in_tree(root: QuestionNode, target_question: str) -> Optional[QuestionNode]:
-    """
-    Searches for a specific question in the question tree.
-
-    :param root: The root of the question tree.
-    :param target_question: The question to search for.
-    :return: The QuestionNode corresponding to the target question, or None if not found.
-    """
     # Check if the current node matches the target question
     if root.question == target_question:
         return root
@@ -64,6 +45,7 @@ def search_question_in_tree(root: QuestionNode, target_question: str) -> Optiona
             return result
     
     return None  # If the question is not found in this subtree
+
 def aggregate_child_answers(root: QuestionNode):
     # If the node has no children, there's nothing to aggregate
     if not root.children:
@@ -193,7 +175,7 @@ graph.add_edge(nodes.combine_answer_v2.__name__, END)
 from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
-final_workflow_with_contregen = graph.compile(
+final_workflow_with_contregen_v2 = graph.compile(
     checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
 )
 

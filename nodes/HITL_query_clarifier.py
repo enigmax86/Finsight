@@ -15,6 +15,12 @@ class ClarifyingQuestion(BaseModel):
         description="Suggest specific clarifying questions to ask the user to refine the query before retrieval.",
     )
 
+class AnalysisQuestion(BaseModel):
+    analysis_question: Optional[str] = Field(
+        default=None,
+        description="Suggest specific analysis to be done for answering the query and ask/confirm with the user",
+    )
+
 
 # System prompt for generating clarifying questions based on the initial query
 _system_prompt_for_clarify = """You are a query evaluator tasked with identifying potential ambiguities or incomplete aspects in the user query.\n
@@ -62,6 +68,43 @@ clarifying_question_generator = clarify_prompt | llm.with_structured_output(
 )
 
 
+_system_prompt_for_analysis = """You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.\n
+    If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".\n
+    Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.\n
+    Some types of Financial Analysis that can be performed are:
+        ## 1. Financial Statement Review
+        ## 2. Financial Ratios Review
+        ## 3. Key Performance Indicators (KPIs)
+        ## 4. Valuation and Risk Analysis
+        ## 5. Miscellaneous (e.g., SWOT Analysis, Scenario Analysis)
+        ## 6. Benchmarking and Trend Analysis
+        ## 7. Financial Planning and Forecasting
+    
+    You can obviously suggest other financial analysis as well based on the query asked by the user.\n
+
+    Here is an example:
+    1. User Query:
+        "What was the R&D expenditure of XYZ as compared to PQR in 2021?"
+
+        Generated Analysis question:
+        "No Analysis Required"
+
+    2. User Query:
+        "Compare R&D expenditure of XYZ with PQR and how does it affect the growth of both the companies?"
+    
+        Generated Analysis question (example):
+        "The query requires financial analysis. would you like to proceed with ABC Analysis, BCD Review, CDE Analysis?"
+    
+Now, given the following user query, generate an analysis question as needed:"""
+
+analysis_prompt = ChatPromptTemplate.from_messages(
+    [("system", _system_prompt_for_analysis), ("human", "User query: {query}")]
+)
+analysis_question_generator = analysis_prompt | llm.with_structured_output(
+    AnalysisQuestion
+)
+
+
 def ask_clarifying_questions(state: state.OverallState):
     """
     A Human-in-the-Loop function that:
@@ -73,3 +116,12 @@ def ask_clarifying_questions(state: state.OverallState):
     query = state["question"]
     clarifying_output = clarifying_question_generator.invoke({"query": query})
     return {"clarifying_questions": clarifying_output.clarifying_questions}
+
+def ask_analysis_question(state: state.OverallState):
+    log_message("---GENERATING ANALYSIS QUESTION FOR THE USER QUERY---")
+    query = state["question"]
+    analysis_output = analysis_question_generator.invoke({"query": query})
+    return {"analysis_question": analysis_output.analysis_question}
+
+
+

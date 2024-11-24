@@ -167,10 +167,14 @@ cython_debug/
 Cache*
 
 # custom application logs
+logs/
 logs*/
+pipeline_log.txt
 bm_25_my.py
 Chang_vec_store.py
+data/*
 data_33/*
 Dataset/*
 data_int/*
 Dataset-20241107T174220Z-001.zip
+experiments/indexing/*

@@ -1,16 +1,16 @@
-from typing import List, TypedDict, Annotated, Optional
+from typing import List, Tuple, TypedDict, Annotated , Dict
+from dataclasses import dataclass , field
 from pydantic import BaseModel, Field
 import operator
 from langgraph.graph import MessagesState
 from langgraph.graph.message import add_messages
-from typing import Optional
+from typing import List, TypedDict, Annotated, Optional
 
 
 class Analyst(BaseModel):
     affiliation: str = Field(
         description="Primary affiliation of the analyst.",
     )
-    name: str = Field(description="Name of the analyst.")
     role: str = Field(
         description="Role of the analyst in the context of the question.",
     )
@@ -20,9 +20,11 @@ class Analyst(BaseModel):
 
     @property
     def persona(self) -> str:
+        return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+
+
         return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
-
-
+    
 class QuestionNode:
     def __init__(self, parent_question: Optional[str], question: str, layer: int):
         self.parent_question = parent_question  # The question that led to this one
@@ -39,6 +41,12 @@ class QuestionNode:
 def merge_question_nodes(
     existing_node: QuestionNode, new_node: QuestionNode
 ) -> QuestionNode:
+
+#Custom Reducer function for question tree
+# TODO : Fix serialisation error after final answer is generated. 
+    pass
+
+def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) -> QuestionNode:
     """
     Merges two QuestionNode trees by combining their children.
 
@@ -95,31 +103,51 @@ class OverallState(TypedDict):
     decomposed_answers: Annotated[List[str], operator.add]
     final_answer: str
     clarifying_questions: List[str]
-    clarifications: List[str]
-    follow_up_questions: List[str]
-    max_analysts: int  # Number of analysts
-    analysts: List[Analyst]  # Analyst asking questions
+    analysis_question: str
+    user_response_for_analysis: str
+    clarifications :List[str]
+    follow_up_questions : List[str]
+    combined_citations : Annotated[List[dict], operator.add]
+    max_analysts: int           
+    analysts: List[Analyst]     # TODO: maybe make a separate State class for analyst related stuff
+    analyst: Analyst            # TODO: Have to check type of this, somewhere it is being used as str
     messages: Annotated[List[str], operator.add]
+    num_discussion: int
     clarifications: List[str]
     follow_up_questions: List[str]
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-
+    analysis_retrieved_context: str
+    tool_query:str
+    tool_response:str
+    path_decided: str
 
 class InternalRAGState(TypedDict):
+    original_question : str
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    analysis_question_groups: List[str]
     answer: str
     documents: List[str]
+    documents_after_metadata_filter : List[str]
     no_of_retrievals: int
     metadata: dict
-    loop_step: int
+    doc_grading_retries : int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
-    hallucinations_retries: int
-    answer_generation_retries: int
+    hallucinations_retries : int
+    answer_generation_retries : int
+    prev_node : str
+    insufficiency_reason : str
+    irrelevancy_reason : str
+    expanded_question : str
+    metadata_filters : List[str] #  [ company_name , year , intra_metadata ]
+    metadata_retries : int
+    citations : List[dict]
+    analysis_subquestions:Annotated[List[str],operator.add]
+    analysis_subresponses:Annotated[List[str],operator.add] ## responses from prefetched retreiver responses
 
 
 class QuestionDecomposer(TypedDict):
@@ -130,7 +158,7 @@ class QuestionDecomposer(TypedDict):
     previous_question: str
     decompose_further: bool
 
-
+    
 class Metric(BaseModel):
     name: str
     description: str

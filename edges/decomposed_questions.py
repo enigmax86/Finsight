@@ -2,19 +2,8 @@ from langgraph.types import Send
 from langgraph.graph import END
 from utils import log_message
 import state,nodes
-from typing import List, Optional
-
-class QuestionNode:
-    def __init__(self, parent_question: Optional[str], question: str, layer: int):
-        self.parent_question = parent_question  # The question that led to this one
-        self.question = question  # The current question
-        self.layer = layer  # The depth of this question in the tree
-        self.answer = None  
-        self.child_answers = []  
-        self.children = []  
-
-    def add_child(self, child):
-        self.children.append(child)
+from typing import List
+from state import QuestionNode
 def send_decomposed_questions(state: state.OverallState):
     """
     Sends the decomposed questions to the next RAG graphs by fanning out the
