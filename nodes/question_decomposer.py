@@ -654,7 +654,11 @@ question_combiner_v2 = question_combination_prompt_v2 | llm.with_structured_outp
 
 
 _answer_combiner_system_prompt = """
+You are provided with:
 
+- The original query.
+- A set of decomposed subquestions and their respective answers.
+You need to perform the following tasks : 
 1.⁠ ⁠The key task here is to summarize information from multiple answers that each address a specific aspect of the original question.
 2.⁠ ⁠The goal is to combine these answers into a cohesive and comprehensive response that captures the full essence of the original question.
 3.⁠ ⁠This requires providing a synthesized response that integrates the collective information while maintaining clarity and coherence.

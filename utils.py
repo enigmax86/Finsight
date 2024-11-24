@@ -29,7 +29,7 @@ def log_message(message, file_name="pipeline_log"):
                 async with session.post("http://localhost:8000/log", json=log_data) as response:
                     return await response.json()
             except Exception as e:
-                print(f"Failed to send log: {str(e)}")
+                # print(f"Failed to send log: {str(e)}")
                 # Fallback to file logging if server is not available
                 with open(f"logs/{file_name}.txt", "a") as log_file:
                     log_file.write(message + "\n")
