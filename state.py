@@ -1,4 +1,4 @@
-from typing import List, TypedDict, Annotated , Dict
+from typing import List, TypedDict, Annotated , Dict, Optional
 from dataclasses import dataclass , field
 from pydantic import BaseModel, Field
 import operator
