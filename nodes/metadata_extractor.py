@@ -3,6 +3,7 @@ from typing import List, Optional, Dict
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
+from database import FinancialDatabase
 
 import state
 from llm import llm
@@ -48,6 +49,10 @@ def extract_metadata(state: state.InternalRAGState):
     log_message(f"---QUERY: {query}", f"question_group{question_group_id}")
     # log_message("---EXTRACT METADATA---",f"question_group{question_group_id}")
 
+    ## Extracting this for db state
+    db = FinancialDatabase()
+    
+
     # Use the metadata extractor to extract relevant information from the query
     extracted_metadata = metadata_extractor.invoke({"query": query})
 
@@ -70,6 +75,7 @@ def extract_metadata(state: state.InternalRAGState):
             # "topics": topics,
         },
     }
+
 
 
 # class CompanyYearMetadata(BaseModel):

@@ -110,6 +110,7 @@ class OverallState(TypedDict):
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_retrieved_context: str
     path_decided : str
+    db_state = List[dict]
 
 class InternalRAGState(TypedDict):
     original_question : str
