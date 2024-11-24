@@ -8,19 +8,8 @@ from utils import log_message
 from nodes.question_decomposer import question_decomposer_v3, question_combiner, combine_questions
 from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 from nodes.question_decomposer import question_combiner_v2
-
-# Define the QuestionNode class
-class QuestionNode:
-    def __init__(self, parent_question: Optional[str], question: str, layer: int):
-        self.parent_question = parent_question  # The question that led to this one
-        self.question = question  # The current question
-        self.layer = layer  # The depth of this question in the tree
-        self.answer = None  
-        self.child_answers = []  
-        self.children = []  
-
-    def add_child(self, child):
-        self.children.append(child)
+from state import QuestionNode
+from langgraph.checkpoint.memory import MemorySaver
 
 # Function to build the question tree
 def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
@@ -46,13 +35,6 @@ def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
     return current_node
 
 def search_question_in_tree(root: QuestionNode, target_question: str) -> Optional[QuestionNode]:
-    """
-    Searches for a specific question in the question tree.
-
-    :param root: The root of the question tree.
-    :param target_question: The question to search for.
-    :return: The QuestionNode corresponding to the target question, or None if not found.
-    """
     # Check if the current node matches the target question
     if root.question == target_question:
         return root
@@ -64,6 +46,7 @@ def search_question_in_tree(root: QuestionNode, target_question: str) -> Optiona
             return result
     
     return None  # If the question is not found in this subtree
+
 def aggregate_child_answers(root: QuestionNode):
     # If the node has no children, there's nothing to aggregate
     if not root.children:
@@ -95,10 +78,7 @@ def rag_3_layer(state: state.InternalRAGState):
     question_node=search_question_in_tree(question_tree,question)
     question_node.answer=answer
     return {
-        # "decomposed_questions": [prev_question],
         "question_tree":question_tree
-        # "question_group": [state["question_group"]],
-        # "number_of_question" : [len(state["question_group"])]
     }
 
 def rag_2_layer(state: state.InternalRAGState):
@@ -186,9 +166,6 @@ graph.add_conditional_edges(rag_2_layer.__name__,
                             edges.send_1_layer_decomposed_questions)
 graph.add_edge(rag_1_layer.__name__, nodes.combine_answer_v2.__name__)
 graph.add_edge(nodes.combine_answer_v2.__name__, END)
-# fmt: on
-# Set up memory
-from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
 final_workflow_with_contregen = graph.compile(

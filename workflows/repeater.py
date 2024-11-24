@@ -5,7 +5,7 @@ from langgraph.types import Send
 
 import state, nodes, edges
 from utils import log_message
-from nodes.question_decomposer import question_decomposer_v4, question_decomposer_v5 ,question_combiner, combine_questions
+from nodes.question_decomposer import question_decomposer_v4, question_decomposer_v5,question_decomposer_v6,question_combiner, combine_questions
 from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 from nodes.question_decomposer import question_combiner_v2
 
@@ -35,9 +35,9 @@ def build_question_tree(question, depth=0, max_depth=1, parent_question=None,suf
 
     # Decompose the question to find subquestions
     if(sufficient):
-        subquestions = question_decomposer_v5.invoke({"question": question,"answers":sufficient_ans,"suggestion":suggestion}).decomposed_questions
+        subquestions = question_decomposer_v6.invoke({"question": question,"answers":sufficient_ans,"suggestion":suggestion}).decomposed_questions
     else:
-        subquestions = question_decomposer_v4.invoke({"question": question}).decomposed_questions
+        subquestions = question_decomposer_v5.invoke({"question": question}).decomposed_questions
 
     # If no subquestions or if the decomposition fails to produce new questions
     if not subquestions or subquestions[0] == question:

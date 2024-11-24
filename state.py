@@ -23,6 +23,8 @@ class Analyst(BaseModel):
         return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
 
 
+        return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+    
 class QuestionNode:
     def __init__(self, parent_question: Optional[str], question: str, layer: int):
         self.parent_question = parent_question  # The question that led to this one
@@ -36,9 +38,11 @@ class QuestionNode:
         self.children.append(child)
 
 
-def merge_question_nodes(
-    existing_node: QuestionNode, new_node: QuestionNode
-) -> QuestionNode:
+
+#Custom Reducer function for question tree
+# TODO : Fix serialisation error after final answer is generated. 
+
+def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) -> QuestionNode:
     """
     Merges two QuestionNode trees by combining their children.
 
@@ -99,6 +103,7 @@ class OverallState(TypedDict):
     user_response_for_analysis: str
     clarifications :List[str]
     follow_up_questions : List[str]
+    combined_citations : Annotated[List[dict], operator.add]
     max_analysts: int           
     analysts: List[Analyst]     # TODO: maybe make a separate State class for analyst related stuff
     analyst: Analyst            # TODO: Have to check type of this, somewhere it is being used as str
@@ -110,8 +115,12 @@ class OverallState(TypedDict):
     analysis_retrieved_context: str
     sufficient:str
     sufficient_answers=Annotated[List[str], operator.add]
+    tool_query:str
+    tool_response:str
+    path_decided: str
 
 class InternalRAGState(TypedDict):
+    original_question : str
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
@@ -120,13 +129,21 @@ class InternalRAGState(TypedDict):
     analysis_question_groups: List[str]
     answer: str
     documents: List[str]
+    documents_after_metadata_filter : List[str]
     no_of_retrievals: int
     metadata: dict
-    loop_step: int
+    doc_grading_retries : int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
-    hallucinations_retries: int
-    answer_generation_retries: int
+    hallucinations_retries : int
+    answer_generation_retries : int
+    prev_node : str
+    insufficiency_reason : str
+    irrelevancy_reason : str
+    expanded_question : str
+    metadata_filters : List[str] #  [ company_name , year , intra_metadata ]
+    metadata_retries : int
+    citations : List[dict]
     analysis_subquestions:Annotated[List[str],operator.add]
     analysis_subresponses:Annotated[List[str],operator.add] ## responses from prefetched retreiver responses
 
@@ -139,7 +156,7 @@ class QuestionDecomposer(TypedDict):
     previous_question: str
     decompose_further: bool
 
-
+    
 class Metric(BaseModel):
     name: str
     description: str

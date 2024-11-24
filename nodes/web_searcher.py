@@ -15,9 +15,8 @@ def search_web(state):
         state (dict): Updates documents key with appended web results
     """
 
-    # question_group_id = state["question_group_id"]
-    # log_message("---WEB SEARCH---", f"question_group{question_group_id}")
-    question = state["question"]
+    print("---WEB SEARCH---")
+    question = state["original_question"]
 
     # Perform web search
     docs = web_search_tool.invoke({"query": question})

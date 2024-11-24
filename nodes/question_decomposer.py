@@ -6,18 +6,8 @@ from langchain_core.messages import AIMessage, RemoveMessage
 from utils import log_message
 from config import NUM_PREV_MESSAGES
 import state
+from state import QuestionNode
 from llm import llm
-class QuestionNode:
-    def __init__(self, parent_question: Optional[str], question: str, layer: int):
-        self.parent_question = parent_question  # The question that led to this one
-        self.question = question  # The current question
-        self.layer = layer  # The depth of this question in the tree
-        self.answer = None  
-        self.child_answers = []  
-        self.children = []  
-
-    def add_child(self, child):
-        self.children.append(child)
     
 def get_questions_and_answers_by_layer(root: QuestionNode, target_layer: int) -> List[QuestionNode]:
     result = {}
@@ -150,7 +140,7 @@ question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_
 
 ## PROMPT FOR THE REPEATER WORFLOW
 
-_decomposer_system_prompt_v4 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
+_decomposer_system_prompt_v5 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
 If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
 **Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
 Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.
@@ -167,13 +157,13 @@ Here are some examples:
 6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]
 """
 
-question_decomposition_prompt_v4 = ChatPromptTemplate.from_messages(
+question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
     [
-        ("system", _decomposer_system_prompt_v4),
+        ("system", _decomposer_system_prompt_v5),
         ("human", "Question: {question}"),
     ]
 )
-question_decomposer_v4 = question_decomposition_prompt_v4 | llm.with_structured_output(
+question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_output(
     DecomposedQuestions
 )
 
@@ -199,19 +189,19 @@ check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
     SufficientAnswer
 )
 
-_decomposer_system_prompt_v5 = """
+_decomposer_system_prompt_v6 = """
 I will give you a question, and a string of partial answers to the question.
 I will also be giving you a suggestion on how the answers dont completely answer the original question.
 Now frame a set of subquestions which would be required to answer, in order to completely answer the original question.
 """
 
-question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
+question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
     [
-        ("system", _decomposer_system_prompt_v5),
+        ("system", _decomposer_system_prompt_v6),
         ("human", "Question: {question}\nAnswers: {answers}\nSuggestion: {suggestion} "),
     ]
 )
-question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_output(
+question_decomposer_v6 = question_decomposition_prompt_v6 | llm.with_structured_output(
     DecomposedQuestions
 )
 
@@ -736,7 +726,7 @@ _answer_combiner_system_prompt = """
 2.⁠ ⁠The goal is to combine these answers into a cohesive and comprehensive response that captures the full essence of the original question.
 3.⁠ ⁠This requires providing a synthesized response that integrates the collective information while maintaining clarity and coherence.
 4.⁠ ⁠Additionally, it is important to highlight any connections or overarching themes that emerge from the combined knowledge.
-5.⁠ ⁠Crucially, all relevant citations from the decomposed answers must be consolidated and included in the final combined response.
+5.⁠ ⁠Crucially, all relevant citations and sourced mentioned in the decomposed answers must be consolidated and included in the final combined response sequentially along with inline citations.
 6.⁠ ⁠The outcome should be a thorough, well-rounded answer that addresses the full scope of the original question, drawing insights from the collective knowledge provided in the decomposed responses.
 7.⁠ ⁠The final answer should be structured in a logical flow to provide a complete picture for the user.
 """
