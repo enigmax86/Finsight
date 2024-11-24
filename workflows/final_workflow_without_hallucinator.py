@@ -123,6 +123,7 @@ graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
+graph.add_node(nodes.ask_followup_questions.__name__,nodes.ask_followup_questions)
 graph.add_edge(START, nodes.check_safety.__name__)
 graph.add_edge(nodes.check_safety.__name__,nodes.process_query.__name__)
 graph.add_conditional_edges(
@@ -165,7 +166,8 @@ graph.add_conditional_edges(rag2.__name__, rag2_to_rag3,
                                rag3.__name__
                                 ])
 graph.add_edge(rag3.__name__, nodes.combine_answers.__name__)
-graph.add_edge(nodes.combine_answers.__name__, END)
+graph.add_edge(nodes.combine_answers.__name__,nodes.ask_followup_questions.__name__)
+graph.add_edge(nodes.ask_followup_questions.__name__,END)
 # fmt: on
 # Set up memory
 from langgraph.checkpoint.memory import MemorySaver

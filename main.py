@@ -11,6 +11,7 @@ import config
 # from workflows._12_with_hhem_hallucination_checker import with_hhem_hallucination_checker
 # from workflows._13_with_question_expansion import with_question_expansion
 # from workflows._14_with_metadata_fallback import with_metadata_fallback
+from workflows.contregen import final_workflow_with_contregen as app
 
 initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
 
@@ -39,7 +40,7 @@ initial_input = {"question": "How does google utilize financial instruments to m
 
 #########  ------------- Conversation Chatbot 
 
-from workflows.generator_critic import final_workflow as app
+# from workflows.generator_critic import final_workflow as app
 # from workflows.final_workflow_without_hallucinator import final_workflow as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
 # from workflows.final_workflow_with_contregen import final_workflow as app
