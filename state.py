@@ -107,7 +107,20 @@ class OverallState(TypedDict):
     )
     num_discussion: int
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    #question_tree_single:QuestionNode
+    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
+    qa_pairs:Annotated[List[str],operator.add]
+    
     analysis_retrieved_context: str
+    question_store: Annotated[List[str],operator.add]
+    #MIGHT REMOVE SOON
+    question_tree_store:Annotated[List[QuestionNode],operator.add]
+    tool_query:str
+    tool_response:str
+    path_decided: str
+    db_state : List[dict]
     tool_query: str
     tool_response: str
     path_decided: str
@@ -121,6 +134,9 @@ class InternalRAGState(TypedDict):
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     answer: str
     documents: List[str]

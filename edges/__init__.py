@@ -7,6 +7,11 @@ from .decomposed_questions import (
     send_first_set_of_decomposed_questions,
     send_2_layer_decomposed_questions,
     send_1_layer_decomposed_questions,
+    repeat_1,
+    repeat_2,
+    repeat_3,
+    check_answer_fit_1,
+    check_answer_fit_2
 )
 from .docs_relevance import assess_graded_documents
 from .decomposed_questions import send_decomposed_questions, critic_check

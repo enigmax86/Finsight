@@ -12,6 +12,8 @@ from .question_decomposer import (
     critic_node,
     combine_answers,
     combine_answer_v2,
+    combine_answer_v3,
+    check_sufficient,
     critic_node,
 )
 from .question_rewriter import rewrite_question, rewrite_with_hyde

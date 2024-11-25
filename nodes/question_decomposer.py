@@ -49,6 +49,8 @@ question_decomposer = question_decomposition_prompt | llm.with_structured_output
 )
 
 
+
+
 def decompose_question(state: state.OverallState):
     """
     Decompose the user question into a series of subquestions to optimize document retrieval.
@@ -139,6 +141,133 @@ question_decomposition_prompt_v3 = ChatPromptTemplate.from_messages(
     ]
 )
 question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
+## PROMPT FOR THE REPEATER WORFLOW
+
+_decomposer_system_prompt_v5 = """
+You are a question decomposition agent. Your task is to take a complex financial question and break it into a list of simpler questions that can be quickly answered. These simpler questions should focus on gathering the preliminary information required to address the original question or establish the foundational steps for solving it.
+
+Guidelines:
+
+1. Break the original question into manageable parts that are easy to answer. Focus on extracting straightforward facts or basic data.
+2. The list of simpler questions does not need to fully address the original question. That can be handled in subsequent steps.
+3. If the original question is inherently simple and can be solved in one iteration, break it into the necessary questions to directly answer it.
+4. If the original question is complex, focus only on gathering the necessary foundational data or initial components.
+5. Ensure the simpler questions align with financial concepts, such as comparing company metrics, calculating parameters, or retrieving data.
+6. Dont ask for definitions or meanings
+
+Here are some examples
+
+EXAMPLE 1
+
+##INPUT: Question: How has the market share of Amazon and Walmart evolved in the US retail sector over the last five years, and what key factors contributed to these changes?
+##OUTPUT: ["What was Amazon’s market share in the US retail sector for each of the last five years?","What was Walmart’s market share in the US retail sector for each of the last five years?","What were Amazon’s annual revenues from retail in the US for the last five years?","What were Walmart’s annual revenues from retail in the US for the last five years?"]
+
+EXAMPLE 2
+
+##INPUT: Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
+##OUTPUT: ["What were Apple’s annual revenues for the last three years?","What were Microsoft’s annual revenues for the last three years?","What were Apple’s net profits for the last three years?","What were Microsoft’s net profits for the last three years?"]
+
+EXAMPLE 3
+
+##INPUT: How do Alibaba and Amazon compare in terms of revenue growth in their primary markets (China and the US) and emerging markets over the last three years?
+##OUTPUT: ["What were Alibaba’s revenues from China for the last three years?","What were Amazon’s revenues from the US for the last three years?","What were Alibaba’s revenues from emerging markets for the last three years?","What were Amazon’s revenues from emerging markets for the last three years?"]
+
+Now do it for this input
+"""
+
+question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v5),
+        ("human", "##INPUT: {question}\n##OUTPUT:"),
+    ]
+)
+question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
+class SufficientAnswer(BaseModel):
+    """Yes or No if the original question based on qa pairs"""
+
+    sufficient_answer: str = Field(
+        description="Yes or No if the original question based on qa pairs"
+    )
+
+sufficient_answer_prompt_system = """
+You are an answer auditing agent. Your task is to assess whether the subquestions and their answers fully answer the original question
+
+If the answers fully addresses every part of the question, your output should only be the single word: 'Yes'. Do not explain or add any additional commentary.
+
+If the answer does not fully address the question, your output should only be the single word: 'No'.
+
+Your output must strictly follow this format:
+
+If sufficient: Yes
+If not sufficient: No
+
+Example 1: Fully Answered
+
+##INPUT
+Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
+What were Apple’s annual revenues for the last three years?: Apple’s annual revenues were $365 billion in 2021, $394 billion in 2022, and $412 billion in 2023.
+What were Microsoft’s annual revenues for the last three years?: Microsoft’s annual revenues were $168 billion in 2021, $198 billion in 2022, and $211 billion in 2023.
+What were Apple’s net profits for the last three years?: Apple’s net profits were $95 billion in 2021, $98 billion in 2022, and $101 billion in 2023.
+What were Microsoft’s net profits for the last three years?: Microsoft’s net profits were $61 billion in 2021, $72 billion in 2022, and $75 billion in 2023.   
+##Output: Yes
+
+Example 2: Partially Answered
+
+##INPUT
+Question: How do the revenue growth rates of Amazon and Microsoft compare over the last five years?
+What were Amazon’s revenues for the last five years?: Amazon’s revenues were $469 billion in 2022, $469 billion in 2021, and $386 billion in 2020.
+What were Microsoft’s revenues for the last five years?: Microsoft’s revenues were $168 billion in 2022, $168 billion in 2021, and $143 billion in 2020.
+##Output: No
+
+Example 3: Fully Answered
+
+##INPUT
+Question: How do the market capitalizations of Meta and Netflix compare as of 2023?
+What is Meta’s market capitalization as of 2023?: Meta’s market capitalization is $850 billion in 2023.
+What is Netflix’s market capitalization as of 2023?: Netflix’s market capitalization is $220 billion in 2023.
+##Output: Yes
+
+Example 4: Partially Answered
+
+##INPUT
+Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
+What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
+What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.
+##OUTPUT: No
+
+You will be getting the Question and Answer now
+
+"""
+
+sufficient_answer_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", sufficient_answer_prompt_system),
+        ("human", "##Input:\nQuestion: {question}\n {qa_pairs}\n##Output: "),
+    ]
+)
+check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
+    SufficientAnswer
+)
+
+_decomposer_system_prompt_v6 = """
+I will give you a question, and a string of partial answers to the question.
+I will also be giving you a suggestion on how the answers dont completely answer the original question.
+Now frame a set of subquestions which would be required to answer, in order to completely answer the original question.
+"""
+
+question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v6),
+        ("human", "Question: {question}\nAnswers: {answers}\nSuggestion: {suggestion} "),
+    ]
+)
+question_decomposer_v6 = question_decomposition_prompt_v6 | llm.with_structured_output(
     DecomposedQuestions
 )
 
@@ -511,6 +640,8 @@ def critic_node(state: state.OverallState):
     return state
 
 
+## QUESTION COMBINED V1
+
 class CombinedQuestion(BaseModel):
     """The structure for combined question generated by the combining the question and answer of the previous question."""
 
@@ -712,6 +843,191 @@ Here is the original question: {original_question}""",
 answers_combiner = answers_combination_prompt | llm.with_structured_output(
     CombinedAnswer
 )
+
+### REPEATER WORKFLOW
+
+##QUESTION COMBINER FOR REPEATER WORKFLOW (V2)
+'''
+class CombinedQuestion2(BaseModel):
+    """The structure for combined question generated by the combining the question and answer of the previous question."""
+
+    combined_question: str = Field(
+        description="The combined question generated from the given question and answer of the previous question."
+    )
+    sufficient: str =Field(
+        description="Yes or No based on if the question is sufficiently answered"
+    )
+'''
+
+#TODO - Put in good few shot examples to diregard questions of that sort
+# System prompt for combining questions
+_question_combiner_system_prompt_v3 = """
+You are tasked with generating an improved follow-up question that consolidates the provided follow-up question with the answers to its associated child questions. Follow these rules:
+1. Combine the follow-up question with the provided answers from the child questions into a single, concise question that incorporates all necessary details.
+2. If any child answer contains phrases like "I don’t know," "unsure," or similar indications of uncertainty, exclude the related part of the question from the final improved question.
+3. Do not include any context, commentary, or explanation in the response. Return only the improved or revised follow-up question.
+4. Ensure the resulting question is clear, complete, and sufficiently detailed to elicit an effective and comprehensive answer.
+
+
+Example 1
+
+##INPUT:
+Here are the child questions and their respective answers:
+1. What is the average efficiency rate of solar panels?: The average efficiency of solar panels is 15–20%.
+2. What is the efficiency rate of wind turbines?: The efficiency of wind turbines typically ranges from 35–45%.
+3. How do environmental factors influence their efficiency?: Solar panels are heavily influenced by sunlight availability, while wind turbines depend on consistent wind speeds.
+
+Here is the next question to address:
+What are the key differences in energy efficiency between solar panels and wind turbines?
+
+##OUTPUT:
+What are the key differences in energy efficiency between solar panels (15–20%) and wind turbines (35–45%), and how do environmental factors like sunlight availability and wind speed affect their performance?
+
+Example 2 (Uncertainty)
+
+##INPUT:
+Here are the child questions and their respective answers:
+1. What is the primary impact of urban development on local wildlife habitats?: Urban development leads to significant habitat loss.
+2. How does it affect migration patterns?: I don’t know.
+3. Are there specific species that are most affected?:Birds and small mammals are among the most affected.
+
+Here is the next question to address:
+How does urban development affect local wildlife populations, specifically in terms of habitat loss and migration patterns?
+
+##OUTPUT:
+How does urban development affect local wildlife populations, specifically in terms of habitat loss and its impact on species like birds and small mammals?
+
+
+Now do it for this input
+"""
+
+# Modified human prompt to include child questions and answers
+question_combination_prompt_v3 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _question_combiner_system_prompt_v3),
+        (
+            "human",
+            """##INPUT
+            Here are the child questions and their respective answers:
+{child_questions_and_answers}
+
+Here is the next question to address:
+{next_question}
+
+##OUTPUT:
+""",
+        ),
+    ]
+)
+
+def combine_questions_v3(child_questions, child_answers, next_question):
+    """
+    Combines child questions, answers, and a follow-up question into a new concise question.
+    
+    :param child_questions: List of child questions.
+    :param child_answers: List of answers corresponding to the child questions.
+    :param next_question: The follow-up question for the next step.
+    :return: The combined question.
+    """
+    # Format child questions and answers
+    child_qa_formatted = format_child_questions_and_answers(child_questions, child_answers)
+    
+    # Generate the new question
+    combined_question_input = {
+        "child_questions_and_answers": child_qa_formatted,
+        "next_question": next_question,
+    }
+    combined_question = question_combination_prompt_v3 | llm.with_structured_output(
+        CombinedQuestion
+    )
+    return combined_question.invoke(combined_question_input).combined_question
+
+
+## MAKING ANSWER COMBNINER FOR THE REPEATER WORKFLOW
+
+_answer_combiner_system_prompt2 = """
+
+You are an answering agent tasked with synthesizing a comprehensive and coherent answer to an original question. You will be provided with the original question and a list of subquestions along with their corresponding answers. Your task is to:
+1.Use the answers to the subquestions to construct a single, complete, and well-structured answer to the original question.
+2.Ensure the final answer is clear, concise, and incorporates all relevant details from the subquestions.
+3.If any subquestion's answer is uncertain or incomplete (e.g., "I don’t know"), exclude those parts from the final answer while maintaining coherence.
+4.Return only the final synthesized answer to the original question.
+
+Here are some examples
+
+Example 1
+##INPUT:
+Original Question:  What were the R&D expenditures for Google and Amazon in 2021 and 2022, and how do they compare in terms of percentage growth?
+
+Question Answer Pairs
+
+What were Google’s R&D expenditures in 2021 and 2022?: Google spent $31 billion in 2021 and $35 billion in 2022.
+What were Amazon’s R&D expenditures in 2021 and 2022?: Amazon spent $56 billion in 2021 and $64 billion in 2022.
+How do their percentage growth rates compare?:Google’s R&D expenditures grew by 12.9%, while Amazon’s grew by 14.3%.
+
+##OUTPUT: In 2021 and 2022, Google’s R&D expenditures grew from $31 billion to $35 billion, representing a 12.9% growth rate. Amazon’s R&D expenditures grew from $56 billion to $64 billion, a 14.3% growth rate. Amazon consistently spent more on R&D than Google during this period.
+
+Example 2 
+##INPUT:
+Original Question: What are the main contributors to urban air pollution, and how do they vary between developed and developing countries?
+
+Question Answer Pairs
+
+What are the primary sources of air pollution in urban areas?: The primary sources are vehicle emissions, industrial activities, and construction dust.
+Do these sources differ between developed and developing countries?: Yes, industrial activities are more prominent in developing countries, while vehicle emissions dominate in developed countries.
+What measures are being taken to reduce air pollution globally?: I don’t know.
+
+##OUTPUT: The main contributors to urban air pollution include vehicle emissions, industrial activities, and construction dust. In developing countries, industrial activities are a more prominent source of pollution, while vehicle emissions dominate in developed countries.
+
+Example 3 
+##INPUT:
+Original Question: How does the debt-to-equity ratio of IBM compare to Oracle over the last five years?
+
+Question Answer Pairs
+
+What is IBM’s debt-to-equity ratio over the last five years?: IBM’s debt-to-equity ratio averaged 3.1 over the last five years.
+What is Oracle’s debt-to-equity ratio over the last five years?: Oracle’s debt-to-equity ratio averaged 5.4 over the last five years.
+Have their trends been stable or fluctuating?: IBM’s ratio has been stable, while Oracle’s ratio has fluctuated significantly, peaking at 6.2 in 2022.
+
+##OUTPUT: Over the last five years, IBM’s debt-to-equity ratio averaged 3.1 and remained stable, while Oracle’s averaged 5.4 but fluctuated significantly, peaking at 6.2 in 2022.
+
+Example 4 
+##INPUT:
+Original Question: How do the operating expenses and profitability of Netflix and Disney compare in 2022?
+
+Question Answer Pairs
+
+What were Netflix’s operating expenses in 2022?: Netflix reported operating expenses of $25 billion in 2022.
+What were Disney’s operating expenses in 2022?: I don’t know.
+How do Netflix and Disney compare in terms of profitability in 2022?: Netflix had a net profit margin of 16%, while Disney had a net profit margin of 12%.
+
+##OUTPUT: In 2022, Netflix reported operating expenses of $25 billion. In terms of profitability, Netflix had a net profit margin of 16%, compared to Disney’s 12%. No data was available for Disney’s operating expenses.
+
+
+Do it for this input now
+
+
+"""
+
+answers_combination_prompt2 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _answer_combiner_system_prompt2),
+        (
+            "human",
+            """##INPUT:\nOriginal Question: {original_question}
+
+Question Answer Pairs:\n{decomposed_qa_pairs}
+
+##OUTPUT: """,
+        ),
+    ]
+)
+answers_combiner2 = answers_combination_prompt2 | llm.with_structured_output(
+    CombinedAnswer
+)
+
+
+
 from state import OverallState
 
 
@@ -790,8 +1106,40 @@ def combine_answer_v2(state: state.OverallState):
     log_message(f"Combined answer: {combined_answer}")
     delete_messages(state)
     reset_state_except_final_and_messages(state)
-    return {
-        "final_answer": combined_answer,
-        "messages": [AIMessage(role="Chatbot", content=combined_answer)],
-        "clarifying_questions": [],
-    }
+    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+            ,"clarifying_questions":[]}
+
+def combine_answer_v3(state:state.OverallState):
+    log_message("---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---")
+
+    '''
+    if(state['final_answer']):
+        log_message(f"Combined answer: {state['final_answer']}")
+        delete_messages(state)
+        reset_state_except_final_and_messages(state)
+        return {"final_answer": state['final_answer'], "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+                ,"clarifying_questions":[]}
+    '''
+
+    #question_trees=state['question_tree_store']
+    qa_pairs='\n'.join(state['qa_pairs'])
+    
+                
+    original_question = state["question"]
+    
+    combined_answer = answers_combiner2.invoke(
+        {
+            "original_question": original_question,
+            "decomposed_qa_pairs": qa_pairs,
+        }
+    )
+    combined_answer = combined_answer.combined_answer
+
+    log_message(f"Combined answer: {combined_answer}")
+    delete_messages(state)
+    reset_state_except_final_and_messages(state)
+    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+            ,"clarifying_questions":[]}
+
+
+

@@ -130,7 +130,6 @@ def send_1_layer_decomposed_questions(state: state.InternalRAGState):
         for question in x_layer_questions
     ]
 
-
 def send_first_set_of_decomposed_questions(state: state.OverallState):
     question_tree = state["question_tree"]
     depth = get_max_depth(question_tree)
@@ -142,3 +141,58 @@ def send_first_set_of_decomposed_questions(state: state.OverallState):
         )
         for question in x_layer_questions
     ]
+
+
+## REPEATER WORKFLOW
+
+def aggregate_child_answers(root):
+    # If the node has no children, there's nothing to aggregate
+    if not root.children:
+        return
+    
+    # Recursively aggregate answers for all children
+    for child in root.children:
+        aggregate_child_answers(child)
+        # Append the child's answer to the parent's child_answers list
+        if child.answer:  # Ensure there's an answer to add
+            root.child_answers.append(child.answer)
+
+def repeat_1(state:state.OverallState):
+    question_tree=state["question_tree_1"]
+    x_layer_questions=get_nodes_by_layer(question_tree,1)
+    return [Send(f"rag_1_time",{"question":question.question, "question_tree_1":question_tree}) for question in x_layer_questions]
+
+def repeat_2(state:state.OverallState):
+    question_tree=state["question_tree_2"]
+    x_layer_questions=get_nodes_by_layer(question_tree,1)
+    return [Send(f"rag_2_time",{"question":question.question, "question_tree_2":question_tree}) for question in x_layer_questions]
+
+def repeat_3(state:state.OverallState):
+    question_tree=state["question_tree_3"]
+    x_layer_questions=get_nodes_by_layer(question_tree,1)
+    return [Send(f"rag_3_time",{"question":question.question, "question_tree_3":question_tree}) for question in x_layer_questions]
+
+
+def check_answer_fit_1(state: state.OverallState):
+    log_message(f"----CHECKING REPEATER ONCE----")
+    
+
+    answered=state['sufficient']
+
+    if(answered=='Yes'):
+        #return "combine_answer_v3"
+        return "combine_answer_v3"
+    else:
+        return "decomposer_node_2"
+    
+def check_answer_fit_2(state: state.OverallState):
+    log_message(f"----CHECKING REPEATER ONCE----")
+    
+    answered=state['sufficient']
+
+    if(answered=='Fully Answered'):
+        #return "combine_answer_v3"
+        return "combine_answer_v3"
+    else:
+        return "decomposer_node_3"
+
