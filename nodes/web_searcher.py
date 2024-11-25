@@ -1,6 +1,8 @@
 from langchain.schema import Document
 from langchain_community.tools.tavily_search import TavilySearchResults
 
+from utils import log_message
+
 web_search_tool = TavilySearchResults(max_results=3)
 
 
@@ -15,7 +17,7 @@ def search_web(state):
         state (dict): Updates documents key with appended web results
     """
 
-    print("---WEB SEARCH---")
+    log_message("---WEB SEARCH---")
     question = state["original_question"]
 
     # Perform web search

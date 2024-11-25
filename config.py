@@ -18,6 +18,8 @@ DOCS_RELEVANCE_THRESHOLD = 1
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
+MAX_DOC_GRADING_RETRIES = 3
+MAX_METADATA_FILTERING_RETRIES = 3
 MAX_HALLUCINATION_RETRIES = 3
 MAX_ANSWER_GENERATION_RETRIES = 1
 
@@ -29,3 +31,16 @@ EVAL_QUERY_BATCH_SIZE = 10
 
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "stdout"
+
+WORKFLOW_SETTINGS = {
+    "query_expansion": True,
+    "metadata_filtering": False,
+    "assess_metadata_filters": False,
+    "reranking": False,
+    "grade_documents": True,
+    "assess_graded_documents": True,
+    "rewrite_with_hyde": True,
+    "check_hallucination": True,
+    "hallucination_checker": "llm",  # "hhem"
+    "grade_answer": True,
+}

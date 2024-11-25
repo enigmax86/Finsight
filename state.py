@@ -133,6 +133,22 @@ class OverallState(TypedDict):
     subtasks: Dict[str,str]
 
     
+    num_discussion: int
+    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    #question_tree_single:QuestionNode
+    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
+    qa_pairs:Annotated[List[str],operator.add]
+    
+
+    question_store: Annotated[List[str],operator.add]
+    #MIGHT REMOVE SOON
+    question_tree_store:Annotated[List[QuestionNode],operator.add]  
+    path_decided: str
+    db_state : List[dict]
+
+    final_answer_with_citations : str
 
 
 class InternalRAGState(TypedDict):
@@ -142,6 +158,9 @@ class InternalRAGState(TypedDict):
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     answer: str
     documents: List[str]

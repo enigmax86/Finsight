@@ -5,7 +5,7 @@ from utils import log_message
 import config
 
 
-def grade_hallucinations_hhem(state: state.InternalRAGState):
+def check_hallucination_hhem(state: state.InternalRAGState):
     """
     Determines whether the generated answer contains hallucinations based on supporting documents
     using HHEM model.

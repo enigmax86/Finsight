@@ -46,7 +46,7 @@ def log_message(message, component="main"):
         finally:
             loop.close()
     else:
-        with open(f"logs/{config.LOG_FILE_NAME}.txt", "a") as log_file:
+        with open(f"logs/{config.LOG_FILE_NAME}", "a") as log_file:
             log_file.write(message + "\n")
 
 from functools import lru_cache
