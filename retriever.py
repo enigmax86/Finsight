@@ -1,7 +1,7 @@
 from langchain_community.vectorstores import PathwayVectorClient
 from typing import Optional
 
-## in order to allow timoouts, we use a temporary fix
+# in order to allow timoouts, we use a temporary fix
 from pathway.xpacks.llm.vector_store import VectorStoreClient
 
 import config
@@ -13,12 +13,12 @@ class PathwayVectorStoreClient(PathwayVectorClient):
         host: Optional[str] = None,
         port: Optional[int] = None,
         url: Optional[str] = None,
-        timeout: int = config.PATHWAY_TIMEOUT,
+        timeout: int = config.VECTOR_STORE_TIMEOUT,
     ):
         super().__init__(host, port, url)
         self.client = VectorStoreClient(host, port, url, timeout)
 
 
 retriever = PathwayVectorStoreClient(
-    url=f"http://{config.VECTOR_STORE_HOST}:{config.VECTOR_STORE_PORT}"
+    url=f"http://{config.VECTOR_STORE_HOST}:{config.VECTOR_STORE_PORT}",
 )

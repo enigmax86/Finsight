@@ -94,7 +94,9 @@ def expand_question(state: state.InternalRAGState):
 
     question = state["question"]
 
-    expanded_questions = question_expander.invoke({"structure" : _10k_structure , "question": question})
+    expanded_questions = question_expander.invoke(
+        {"structure": _10k_structure, "question": question}
+    )
     # expanded_questions = decomposed_questions.decomposed_questions
 
     print(f"Expanded question: {expanded_questions}")

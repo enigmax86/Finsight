@@ -44,14 +44,13 @@ def extract_metadata(state: state.InternalRAGState):
     """
     Extract metadata from the user query to optimize document retrieval.
     """
-    question_group_id=state.get("question_group_id",1)
+    question_group_id = state.get("question_group_id", 1)
     query = state["question"]
     log_message(f"---QUERY: {query}", f"question_group{question_group_id}")
     # log_message("---EXTRACT METADATA---",f"question_group{question_group_id}")
 
     ## Extracting this for db state
-    db = FinancialDatabase()
-    
+    # db = FinancialDatabase()
 
     # Use the metadata extractor to extract relevant information from the query
     extracted_metadata = metadata_extractor.invoke({"query": query})
@@ -69,13 +68,13 @@ def extract_metadata(state: state.InternalRAGState):
 
     return {
         "question": query,
+        "original_question": query,
         "metadata": {
             "company_name": company_name,
             "year": filing_year,
             # "topics": topics,
         },
     }
-
 
 
 # class CompanyYearMetadata(BaseModel):
@@ -88,7 +87,7 @@ def extract_metadata(state: state.InternalRAGState):
 #     )
 
 
-# _system_prompt_for_pairs = """You are a metadata extractor for financial queries focusing on 10-K reports. 
+# _system_prompt_for_pairs = """You are a metadata extractor for financial queries focusing on 10-K reports.
 # Your task is to extract and return pairs of companies and their respective filing years or date ranges.
 # For example:
 # - Query: "Summarize Apple's revenue for 2022 and Microsoft's financials for 2021-2023"
@@ -112,22 +111,21 @@ def extract_metadata(state: state.InternalRAGState):
 
 #     Args:
 #         query (str): The user query containing companies and years.
-    
+
 #     Returns:
 #         List[Dict[str, str]]: A list of dictionaries, each with 'company_name' and 'filing_date_range'.
 #     """
 #     query = state["question"]
 
 #     extracted_pairs = metadata_extractor_for_pairs.invoke({"query": query})
-    
+
 
 #     result = [
 #         {"company_name": pair.company_name, "filing_date_range": pair.filing_date_range}
 #         for pair in extracted_pairs
 #     ]
-    
+
 #     log_message(f"Extracted Company-Year Pairs: {result}")
 
 #     state["extracted_company_year"] = result
 #     return state
-

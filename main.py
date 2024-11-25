@@ -2,10 +2,11 @@ from dotenv import load_dotenv
 import os
 
 load_dotenv()
+
 from utils import log_message
-import config
+
 # from workflows.final_workflow_without_hallucinator import final_workflow as app
-# from workflows._9_with_answer_grader import with_answer_grader 
+# from workflows._9_with_answer_grader import with_answer_grader
 # # from workflows.final_workflow import final_workflow as app
 # from workflows._10_with_doc_relevance_and_answer_grader import with_doc_relevance
 # from workflows._12_with_hhem_hallucination_checker import with_hhem_hallucination_checker
@@ -13,7 +14,9 @@ import config
 # from workflows._14_with_metadata_fallback import with_metadata_fallback
 from workflows.contregen import final_workflow_with_contregen as app
 
-initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
+initial_input = {
+    "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
+}
 
 # thread = {"configurable": {"thread_id": "1"}}
 
@@ -38,21 +41,18 @@ initial_input = {"question": "How does google utilize financial instruments to m
 #     # print(event[1]['final_answer'])
 
 
-#########  ------------- Conversation Chatbot 
+#########  ------------- Conversation Chatbot
 
-# from workflows.generator_critic import final_workflow as app
-# from workflows.final_workflow_without_hallucinator import final_workflow as app
-# from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
-# from workflows.final_workflow_with_contregen import final_workflow as app
-# from workflows.contregen import final_workflow_with_contregen as app
 
 # Initialize the chatbot
 def chatbot():
     log_message("Initializing Chatbot...")
-    
+    with open("pipeline_log.txt", "w") as file:
+        pass
+
     # Thread for maintaining state
     thread = {"configurable": {"thread_id": "1"}}
-    
+
     # Conversation loop
     while True:
         # Get user input
@@ -87,15 +87,9 @@ def chatbot():
             log_message("---RESUMING WITH CLARIFICATIONS---")
             for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 print(f"Chatbot: {event}")
-    # print(event[1]['final_answer'])
 
     log_message("Chatbot session ended.")
-
-    # Clear pipeline logs after session
-    with open('pipeline_log.txt', 'w') as file:
-        pass
 
 
 if __name__ == "__main__":
     chatbot()
-    

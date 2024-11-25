@@ -15,13 +15,18 @@ Qualitative: <description of the qualitative part>
 
 """
 
+
 class QuantQuanSchema(BaseModel):
     """
     The schema for decomposing financial questions into quantitative and qualitative parts.
     """
 
-    quantitative_part: str = Field(description="The quantitative aspect of the question, which can be searched in tables or numerical data.")
-    qualitative_part: str = Field(description="The qualitative aspect of the question, which requires textual context or interpretation.")
+    quantitative_part: str = Field(
+        description="The quantitative aspect of the question, which can be searched in tables or numerical data."
+    )
+    qualitative_part: str = Field(
+        description="The qualitative aspect of the question, which requires textual context or interpretation."
+    )
 
 
 # Define the prompt template for processing metadata to JMESPath expressions
@@ -30,7 +35,7 @@ qq_prompt_template = ChatPromptTemplate.from_messages(
         ("system", _system_prompt),
         (
             "human",
-            "Decompose the following financial question quantitative: \n {question} "
+            "Decompose the following financial question quantitative: \n {question} ",
         ),
     ]
 )

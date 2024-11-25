@@ -10,9 +10,13 @@ from pydantic import BaseModel, Field
 from langchain.prompts import ChatPromptTemplate
 import pathway as pw
 from pathway.udfs import DiskCache, ExponentialBackoffRetryStrategy
-from pathway.xpacks.llm import embedders, splitters, llms, parsers 
+from pathway.xpacks.llm import embedders, llms
 from pathway.xpacks.llm.parsers import OpenParse
-from pathway.stdlib.indexing import BruteForceKnnFactory,HybridIndexFactory,UsearchKnnFactory
+from pathway.stdlib.indexing import (
+    BruteForceKnnFactory,
+    HybridIndexFactory,
+    UsearchKnnFactory,
+)
 from pathway.stdlib.indexing.bm25 import TantivyBM25Factory
 from pathway.xpacks.llm.document_store import DocumentStore
 from pathway.xpacks.llm.servers import DocumentStoreServer
@@ -102,7 +106,7 @@ class CustomOpenParse(OpenParse):
                     "company_name": company_name,
                     "year": extracted_statement_schema.year.strip(),
                     "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
-                    "variant" : str(node.variant)
+                    "variant": str(node.variant),
                 },
             )
             for node in nodes
@@ -116,11 +120,8 @@ folder = pw.io.fs.read(
     format="binary",
     with_metadata=True,
 )
-
-# define the inputs (local folders & files, google drive, sharepoint, ...)
 sources = [folder]
 
-# TODO: Change the parser to a custom one according to our needs
 vision_llm = llms.OpenAIChat(
     model="gpt-4o-mini",
     cache_strategy=DiskCache(),
@@ -152,40 +153,31 @@ if __name__ == "__main__":
         format="%(asctime)s %(name)s %(levelname)s %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
-    knn_index= BruteForceKnnFactory(
-        reserved_space= 1000,
-        embedder= embedder,
-        metric= pw.engine.BruteForceKnnMetricKind.COS,
-        dimensions= 1536
-    )
-    bm25_index= TantivyBM25Factory(
-        ram_budget=5000 * 1024 * 1024,
-        in_memory_index=False
-    )
-    usearch_knn_index=UsearchKnnFactory(
+
+    knn_index = BruteForceKnnFactory(
+        reserved_space=1000,
         embedder=embedder,
+        metric=pw.engine.BruteForceKnnMetricKind.COS,
+        dimensions=1536,
+    )
+    bm25_index = TantivyBM25Factory(
+        ram_budget=5000 * 1024 * 1024, in_memory_index=False
+    )
+    # usearch_knn_index = UsearchKnnFactory(embedder=embedder)
+
+    hybrid_index_factory = HybridIndexFactory(
+        retriever_factories=[bm25_index, knn_index],
     )
 
-    hybrid_index_factory= HybridIndexFactory(
-        retriever_factories=[bm25_index,knn_index],
-    )
-    
-    doc_store_st=DocumentStore(
+    doc_store = DocumentStore(
         *sources,
         retriever_factory=knn_index, 
         splitter=None,  # OpenParse parser handles the chunking
         parser=parser,
     )
-    server=DocumentStoreServer(
+    server = DocumentStoreServer(
         host=config.VECTOR_STORE_HOST,
         port=config.VECTOR_STORE_PORT,
-        document_store=doc_store_st
-    )
-    chat = llms.OpenAIChat(  
-        model="gpt-4o-mini",
-        retry_strategy=ExponentialBackoffRetryStrategy(max_retries=6),
-        cache_strategy=DiskCache(),
-        temperature=0.05,
+        document_store=doc_store,
     )
     server.run()
-

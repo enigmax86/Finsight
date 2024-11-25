@@ -1,14 +1,14 @@
 from concurrent.futures import ThreadPoolExecutor
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
 
-import state , nodes
+import state, nodes
 from llm import llm
 
 
 class DocumentGrade(BaseModel):
     """Binary score and reason for relevance check on retrieved documents."""
+
     binary_score: str = Field(
         description="Documents are relevant to the question, 'yes' or 'no'."
     )
@@ -33,19 +33,17 @@ grade_prompt = ChatPromptTemplate.from_messages(
         ("human", "Retrieved document: \n\n {document} \n\n User question: {question}"),
     ]
 )
-retrieval_grader = grade_prompt | llm.with_structured_output(DocumentGrade)
+document_grader = grade_prompt | llm.with_structured_output(DocumentGrade)
 
 
 def grade_document(question, document):
     """
     Helper function to grade a single document.
     """
-    score = retrieval_grader.invoke({"question": question, "document": document.page_content})
-    return {
-        "grade": score.binary_score,
-        "reason": score.reason,
-        "document": document
-    }
+    score = document_grader.invoke(
+        {"question": question, "document": document.page_content}
+    )
+    return {"grade": score.binary_score, "reason": score.reason, "document": document}
 
 
 def grade_documents(state: state.InternalRAGState):
@@ -60,11 +58,13 @@ def grade_documents(state: state.InternalRAGState):
     """
     question = state["question"]
     documents = state["documents"]
-    doc_grading_retries = state.get("doc_grading_retries" , 0)
+    doc_grading_retries = state.get("doc_grading_retries", 0)
 
     # Sending all chunks for relevance grading parallely to improve efficiency
     with ThreadPoolExecutor() as executor:
-        results = list(executor.map(lambda doc: grade_document(question, doc), documents))
+        results = list(
+            executor.map(lambda doc: grade_document(question, doc), documents)
+        )
 
     filtered_docs = [res["document"] for res in results if res["grade"] == "yes"]
     reasons = [res["reason"] for res in results if res["grade"] == "no"]
@@ -74,6 +74,6 @@ def grade_documents(state: state.InternalRAGState):
         "documents": filtered_docs,
         "question": question,
         "irrelevancy_reason": concatenated_reasons,
-        "prev_node": nodes.grade_documents.__name__, 
-        "doc_grading_retries" : doc_grading_retries + 1 ,
+        "prev_node": nodes.grade_documents.__name__,
+        "doc_grading_retries": doc_grading_retries + 1,
     }
