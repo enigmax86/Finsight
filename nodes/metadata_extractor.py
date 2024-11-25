@@ -50,8 +50,7 @@ def extract_metadata(state: state.InternalRAGState):
     # log_message("---EXTRACT METADATA---",f"question_group{question_group_id}")
 
     ## Extracting this for db state
-    db = FinancialDatabase()
-    
+    # db = FinancialDatabase()
 
     # Use the metadata extractor to extract relevant information from the query
     extracted_metadata = metadata_extractor.invoke({"query": query})
@@ -75,7 +74,6 @@ def extract_metadata(state: state.InternalRAGState):
             # "topics": topics,
         },
     }
-
 
 
 # class CompanyYearMetadata(BaseModel):
