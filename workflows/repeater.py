@@ -286,7 +286,7 @@ graph.add_conditional_edges(decomposer_node_1.__name__,
                             edges.repeat_1,
                             [rag_1_time.__name__]
                              )
-graph.add_conditional_edges(rag_1_time.__name__,aggregate1.__name__)
+graph.add_edge(rag_1_time.__name__,aggregate1.__name__)
 graph.add_conditional_edges(aggregate1.__name__, 
                             edges.check_answer_fit_1,
                             {

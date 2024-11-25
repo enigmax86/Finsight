@@ -144,16 +144,20 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     # better_question = better_question + 'xxxxxxxxxx'
 
     # rewriting_question = question_rewriter.invoke({"question": question})
+
     if prev_node == nodes.grade_answer.__name__:
-        rewriting_question = question_rewriter2.invoke(
-            {"question": question, "answer": answer, "reason": insufficiency_reason}
-        )
-        print(
-            f"answer: {answer} \n reason: {insufficiency_reason} \n rewriting_question : {rewriting_question}"
-        )
+        rewriting_question = question_rewriter2.invoke({"question": question , "answer": answer , "reason":insufficiency_reason})
+        # print(f"answer: {answer} \n reason: {insufficiency_reason} \n rewriting_question : {rewriting_question}")
+    
+    elif prev_node == nodes.grade_documents.__name__:
+        rewriting_question = question_rewriter3.invoke({"question": question , "reason": irrelevancy_reason})
+    
+    else : 
+        rewriting_question = question_rewriter.invoke({"question" : question})
 
     better_question = hyde_better_question + "xxxxxxxxxx" + rewriting_question
 
+    ## Escaping special character from hyde to avoid syntax error with bm25 retrieval 
     not_list = [
         "*",
         "+",

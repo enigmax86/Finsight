@@ -87,311 +87,329 @@ Refined Question: What is the revenue comparison between Apple and Google for th
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+No conversation history available.
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+No conversation history available.
+Initializing Chatbot...
+---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
+User : How does Google manage foreign currency risks in its operations, and what strategies or tools are used to mitigate the impact of exchange rate fluctuations?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
+Refined Question: How does Google manage foreign currency risks in its operations, and what strategies or tools are used to mitigate the impact of exchange rate fluctuations?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the total R&D expenditures of Apple and Google for the years 2022 and 2023, and what is the combined total for both companies in each of those years? Please do not include specific segments of R&D such as product development or software innovation.
-----CHECKING REPEATER ONCE----
+----Final query: How does Google manage foreign currency risks in its operations, and what recent strategies or tools, including specific financial instruments or hedging strategies, are used to mitigate the impact of exchange rate fluctuations? Additionally, is there a focus on specific regions or currencies that Google operates in, or should the analysis remain general?
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+Initializing Chatbot...
+---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
+User : How does Google manage foreign currency risks in its operations, and what strategies or tools are used to mitigate the impact of exchange rate fluctuations?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the R&D revenues of Apple and Google for the years 2022 and 2023?
+Refined Question: How does Google manage foreign currency risks in its operations, and what strategies or tools are used to mitigate the impact of exchange rate fluctuations?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: Please provide a comparison of the total R&D revenues for Apple and Google for the years 2022 and 2023, without a specific format requirement.
-----CHECKING REPEATER ONCE----
+----Final query: How does Google manage foreign currency risks in its operations, including specific strategies and tools used to mitigate the impact of exchange rate fluctuations? Please provide a general analysis that encompasses both recent strategies and historical practices, as well as information on specific financial instruments used for hedging and a broader overview of risk management practices.
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+Initializing Chatbot...
+---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
+User : How does Google manage foreign currency risks in its operations, and what strategies or tools are used to mitigate the impact of exchange rate fluctuations?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
+Refined Question: How does Google manage foreign currency risks in its operations, and what strategies or tools are used to mitigate the impact of exchange rate fluctuations?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the total R&D expenditures of Apple and Google for the years 2022 and 2023, and how do these figures compare between the two companies? Please provide a comparison without focusing on specific segments of R&D.
+----Final query: How does Google manage foreign currency risks in its operations, specifically focusing on recent strategies and tools used to mitigate the impact of exchange rate fluctuations? Additionally, please include information on specific financial instruments or hedging strategies employed by Google.
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON FIRST LAYER SUBQUERIES----
+Initializing Chatbot...
+---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
+User : What was Google's revenue in 2022?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
+Refined Question: What was Google's revenue in 2022?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the total R&D expenditures of Apple and Google for the years 2022 and 2023, and how do these figures compare between the two companies? Please provide overall figures without segmenting specific areas of R&D.
+----Final query: What was Google's total revenue for the entire year of 2022, including revenue from all segments such as advertising, cloud services, and other business units?
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+No conversation history available.
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
+No conversation history available.
+Initializing Chatbot...
+---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
+User : What was Google's revenue in 2022?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
+Refined Question: What was Google's revenue in 2022?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the total R&D expenditures of Apple and Google for the years 2022 and 2023, and can you provide a comparison of these expenditures between the two companies for each year? Please present the data in a straightforward format without any specific layout requirements.
+----Final query: What was Google's total revenue in 2022, and how does it compare to the revenue from previous years and its competitors?
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+----RUNNING RAG AGENT ON SECOND LAYER SUBQUERIES----
+Initializing Chatbot...
+---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the research and development revenue of Apple and Google for the years 2022 and 2023.
+User : What was Google's revenue in 2022?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the research and development revenues of Apple and Google for the years 2022 and 2023?
+Refined Question: What was Google's revenue in 2022?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: Please provide a table showing the total research and development revenues of Apple and Google for the years 2022 and 2023, highlighting the trends over these two years.
+----Final query: What was Google's total revenue in 2022, and how does it compare to previous years?
+Initializing Chatbot...
+---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the research and development expenditure of Apple and Google for the years 2022 and 2023.
+User : What was Google's revenue in 2022?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the research and development expenditures of Apple and Google for the years 2022 and 2023?
+Refined Question: What was Google's revenue in 2022?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+---ASKING USER FOR CLARIFICATIONS---
+---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the absolute figures for the research and development expenditures of Apple and Google in the hardware segment for the years 2022 and 2023, and how do these expenditures compare between the two companies?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the research and development expenditure of Apple and Google for the years 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the research and development expenditures of Apple and Google for the years 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the absolute research and development expenditures of Apple and Google for the years 2022 and 2023, and how do these figures compare between the two companies?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditures for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
-----CHECKING REPEATER ONCE----
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure of Apple and Google for the years 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the R&D expenditures of Apple and Google for the years 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the total R&D expenditures of Apple and Google in absolute terms for the years 2022 and 2023, and how do these figures compare between the two companies?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
-----CHECKING REPEATER ONCE----
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditures of Apple and Google for the years 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures of Apple and Google for the years 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures of Apple and Google for the years 2022 and 2023, as reported in their annual reports or 10-K filings? Additionally, please include a comparison of the R&D expenditures between Apple and Google for those years.
-----CHECKING REPEATER ONCE----
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure of Apple and Google for the years 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the R&D expenditures of Apple and Google for the years 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the total R&D expenditures in absolute terms for Apple and Google for the years 2022 and 2023, and how do these expenditures compare between the two companies?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please provide the data without any additional context or influencing factors.
-----CHECKING REPEATER ONCE----
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
-----CHECKING REPEATER ONCE----
----COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these expenditures compare between the two companies for each year?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute dollar amounts of R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the expenditures between the two companies for each year?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
-----CHECKING REPEATER ONCE----
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute dollar amounts of R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these expenditures compare between the two companies for each year?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute dollar amounts of R&D expenditures for Apple and Google in 2022 and 2023, with a focus on individual company expenditures?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, along with a comparison between the two companies, without including comparisons to previous years' expenditures?
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute dollar amounts of R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
-----CHECKING REPEATER ONCE----
-----CHECKING REPEATER ONCE----
----COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---
-Combined answer: In 2022, Apple reported R&D expenditures of approximately $27.7 billion, while Google allocated around $31.6 billion, indicating that Google outspent Apple by about $3.9 billion. In 2023, Apple’s R&D expenditures amounted to approximately $27 billion, whereas Google reported around $39 billion, resulting in a significant difference of about $12 billion in favor of Google. This highlights Google's more aggressive investment strategy in technology innovation compared to Apple for both years.
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, including a comparison between the two companies for each year? Please exclude any specific segments of R&D spending, such as hardware versus software.
-----CHECKING REPEATER ONCE----
-----CHECKING REPEATER ONCE----
----COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---
-Combined answer: In 2022, Apple’s total R&D expenditures amounted to approximately $26.3 billion, while Google’s total R&D expenditures were $39.5 billion. This indicates that Google outspent Apple by about $13.2 billion that year. In 2023, Apple reported R&D expenditures of approximately $27 billion, whereas Google’s expenditures reached around $39 billion, resulting in a $12 billion difference in favor of Google. This reflects Google's broader technological focus, particularly in areas such as artificial intelligence and cloud computing, compared to Apple's emphasis on product innovation and development.
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Please provide details on the energy storage products offered by Tesla in 2022, information on the specific vehicle that began production and delivery in December 2022, and insight into all electric vehicles manufactured by Tesla in 2022.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What energy storage products did Tesla offer in 2022, which specific vehicle began production and delivery in December 2022, and what electric vehicles were manufactured by Tesla in 2022?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final Query: Please provide a detailed description of the energy storage products offered by Tesla in 2022, including specifications and applications. Additionally, I would like information on all Tesla vehicle models that began production and delivery in December 2022, as well as a comprehensive list of all electric vehicles manufactured by Tesla in 2022, including production numbers and specifications.
-----CHECKING REPEATER ONCE----
+----Final query: What was Google's total revenue in 2022, and how does it compare to previous years?
+---COMBINING ALL THE DECOMPOSED ANSWERS---
+Combined answer: In 2022, Google's total revenue was approximately $282.8 billion, marking a notable increase from $257.6 billion in 2021. This growth was largely fueled by advertising revenue, which comprised about 79% of the total revenue, along with significant contributions from Google Cloud services and other ventures. 
+
+To provide context, in 2021, Google's revenue was $257.6 billion, which itself was an increase from $182.5 billion in 2020. The 2020 revenue reflected a year-over-year increase despite the challenges of the global pandemic. Looking further back, in 2019, Google reported a total revenue of approximately $161.86 billion, primarily driven by its advertising business. 
+
+Overall, the trend shows a consistent upward trajectory in Google's revenue over the years, with substantial growth in both its advertising segment and cloud services contributing to its financial performance.

@@ -10,11 +10,9 @@ from utils import log_message
 # TODO: how to have inline citations ( how to uniquely identify citations when combing them in the answer)
 class Citation(BaseModel):
     """Schema for a single citation."""
-
-    citation_content: str = Field(
-        description="The text for the citation, e.g., name of the PDF or document."
-    )
+    citation_content: str = Field(description="The exact sentence for which citation is being added.")
     page: int = Field(description="Page number of the cited content.")
+    file_name: str = Field(description = "Name of the PDF file or document.")
     file_path: str = Field(description="Path of the PDF file or document.")
 
 
@@ -35,10 +33,25 @@ prompt = ChatPromptTemplate.from_template(
 **Instructions:**
 1. Provide the main answer as a markdown formatted string. 
 2. Provide citations as a structured list of dictionaries. Each dictionary should contain:
-    - "citation_content": The text for the citation (e.g., name of the PDF or title of the document).
+    - "citation_content": The exact sentence for which citation is being added.
     - "page": Page number of the cited content.
+    - "file_name" : Name of the PDF file or document.
     - "file_path": Path of the PDF file or document.
 3. Make sure to output citations as None if there is nothing to cite in the answer. 
+
+**Output Format:**
+{{
+  "main_answer": "<Main Answer>",
+  "citations": [
+    {{
+      "citation_content": "<The exact sentence for which citation is being added>",
+      "page": <Page Number>,
+      "file_name" : <Name of the PDF file or document>,
+      "file_path": "<Path to the Document>"
+    }},
+    ...
+  ]
+}}
 
 Question: {question}
 
@@ -65,8 +78,74 @@ def generate_answer(state: state.InternalRAGState):
     return state
 
 
+class AnswerWithCitationOutput(BaseModel):
+    """Schema for the output with citations."""
+    final_answer_with_citations: str = Field(description="The final answer with inline citations and sources.")
+
+citation_adder_prompt = """
+You are tasked with adding inline citations and a list of sources to a given answer. 
+The citations are provided as a list of dictionaries containing specific content, page numbers, file names, and file paths.
+
+Your tasks:
+1. Identify where each citation's `citation_content` matches the `final_answer`.
+2. Add an inline citation in the format `[<number>]` immediately after the matching sentence in the answer.
+3. At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers. Each source should include:
+   - Citation number (matching the inline citation).
+   - File name.
+   - Page number.
+   - File path.
+
+Ensure:
+- Inline citations are correctly numbered.
+- The sources list at the end corresponds accurately to the inline citations.
+
+Input:
+- Answer: {final_answer}
+- Citations: {combined_citations}
+
+Output:
+The answer with inline citations and the sources list.
+"""
+
+
+citation_adder_prompt_template = ChatPromptTemplate.from_template(citation_adder_prompt)
+
+citation_adder = citation_adder_prompt_template | llm.with_structured_output(AnswerWithCitationOutput)
+
+def final_ans_with_citations(state: state.OverallState):
+    """
+    Generate final answer with inline citations and sources using LLM.
+    """
+    combined_citations = state["combined_citations"]
+    final_answer = state["final_answer"]
+
+    # Prepare input for the LLM
+    input_data = {
+        "final_answer": final_answer,
+        "combined_citations": [
+            {
+                "citation_content": citation.citation_content,
+                "page": citation.page,
+                "file_name": citation.file_name,
+                "file_path": citation.file_path,
+            }
+            for citation in combined_citations
+        ],
+    }
+
+    # Invoke the LLM with the prompt
+    result = citation_adder.invoke(input_data)
+
+    # Return the structured output
+    # return result.final_answer_with_citations
+    
+
+    
+
+## WEB ANSWER TEMPLATE
 web_generator_prompt = ChatPromptTemplate.from_template(
-    """You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
+     """
+You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
 
 - Provide clear and concise answers (maximum three sentences).
 - Use numbered citations in the text (e.g., [1], [2], etc.) to refer to specific sources in the citation list.
@@ -86,7 +165,7 @@ def generate_web_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
-    question_group_id = state["question_group_id"]
+    question_group_id = state.get("question_group_id", 1)
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]

@@ -200,23 +200,83 @@ class FinancialDatabase:
         finally:
             conn.close()
 
+    def get_all_reports(self) -> List[Dict]:
+        """
+        Retrieve all reports in the database.
+
+        Returns:
+            List[Dict]: A list of dictionaries where each dictionary represents a report.
+        """
+        conn = self.create_connection()
+        if not conn:
+            return []
+
+        try:
+            cursor = conn.cursor()
+            cursor.execute('SELECT * FROM sqlite ORDER BY company_name, year, quarter')
+            
+            # Get column names for dictionary keys
+            columns = [description[0] for description in cursor.description]
+            reports = []
+            for row in cursor.fetchall():
+                report = dict(zip(columns, row))
+                # Convert topics back to a set
+                if report.get('topics'):
+                    report['topics'] = set(report['topics'].split(','))
+                else:
+                    report['topics'] = set()
+                reports.append(report)
+            return reports
+        except Error as e:
+            print(f"Error retrieving all reports: {e}")
+            return []
+        finally:
+            conn.close()
+
 
 # Initialize the database
 # db = FinancialDatabase()
 
 # # db.reset_database()
 
+# # report = {
+# #     'company_name': None, 
+# #     'year': None, 
+# #     'quarter': None, 
+# #     'type': 'Annual Report',
+# #     'topics': {'revenue', 'profits', 'growth'}
+# # }
+# # db.insert_report(report)
+
 # report = {
-#     'company_name': None,
-#     'year': None,
-#     'quarter': None,
+#     'company_name': 'Apple Inc',
+#     'year': '2023',
+#     'quarter': 'Q1',
 #     'type': 'Annual Report',
 #     'topics': {'revenue', 'profits', 'growth'}
 # }
 # db.insert_report(report)
 
 # report = {
-#     'company_name': 'Apple Inc',
+#     'company_name': 'Alphabet Inc',
+#     'year': '2023',
+#     'quarter': 'Q1',
+#     'type': 'Annual Report',
+#     'topics': {'revenue', 'profits', 'growth'}
+# }
+# db.insert_report(report)
+
+# report = {
+#     'company_name': 'Meta Inc.',
+#     'year': '2023',
+#     'quarter': 'Q1',
+#     'type': 'Annual Report',
+#     'topics': {'revenue', 'profits', 'growth'}
+# }
+# db.insert_report(report)
+
+# report = {
+#     'company_name': 'Meta Inc.',
 #     'year': '2023',
 #     'quarter': 'Q1',
 #     'type': 'Annual Report',
@@ -252,7 +312,7 @@ class FinancialDatabase:
 
 """
 How to use this database:
-
+  
 1. Initialize the database:
     from database import FinancialDatabase
     db = FinancialDatabase()
