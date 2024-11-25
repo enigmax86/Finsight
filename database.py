@@ -43,7 +43,7 @@ class FinancialDatabase:
         """Initialize the database and create required tables."""
         conn = self.create_connection()
         if conn is not None:
-            self.create_table(conn)
+            # self.create_table(conn)
             conn.close()
         else:
             print("Error! Cannot create the database connection.")

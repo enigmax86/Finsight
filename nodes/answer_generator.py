@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from typing import Optional
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
@@ -6,14 +7,50 @@ import state
 from llm import llm
 from utils import log_message
 
+# Class 
+
+basic_citation_prompt = """
+You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
+
+- Provide clear and concise answers (maximum three sentences).
+- Use numbered citations in the text (e.g., [1], [2], etc.) to refer to specific sources in the citation list.
+- In the citations list make sure to include the parent document (PDF) title and page number
+- At the end of your answer, provide a numbered list of citations, formatted as:
+Sources : ( [1] Parent Document Title, path to the document , Page Number )
+
+Make sure to include the actual Title , path , page number and not just this string. 
+
+Question: {question}
+
+Context: {context}
+
+Answer: 
+"""
+
+rag_chain_basic = basic_citation_prompt | llm | StrOutputParser()
+
+def generate_answer_with_structured_citations(state: state.InternalRAGState):
+    """
+    Generates the answer based on the documents and the question present in the state.
+    Returns structured output.
+    """
+    question = state["question"]
+    documents = state["documents"]
+
+    res = rag_chain.invoke({"context": documents, "question": question})  # type: ignore
+
+    state["answer"] = res.main_answer
+    # state["citations"] = [citation.model_dump() for citation in res.citations]
+
+    return state
 
 # TODO: how to have inline citations ( how to uniquely identify citations when combing them in the answer)
 class Citation(BaseModel):
     """Schema for a single citation."""
-    citation_content: str = Field(description="The exact sentence for which citation is being added.")
-    page: int = Field(description="Page number of the cited content.")
-    file_name: str = Field(description = "Name of the PDF file or document.")
-    file_path: str = Field(description="Path of the PDF file or document.")
+    citation_content: Optional[str] = Field(description="The exact sentence for which citation is being added.")
+    page: Optional[int] = Field(description="Page number of the cited content.")
+    file_name: Optional[str] = Field(description = "Name of the PDF file or document.")
+    file_path: Optional[str] = Field(description="Path of the PDF file or document.")
 
 
 class GeneratedAnswerOutput(BaseModel):
@@ -22,7 +59,7 @@ class GeneratedAnswerOutput(BaseModel):
     main_answer: str = Field(
         description="The main answer as a single markdown formatted string."
     )
-    citations: list[Citation] = Field(
+    citations: Optional[list[Citation]] = Field(
         description="A list of citations relevant to the answer."
     )
 
@@ -62,7 +99,7 @@ Answer: """
 rag_chain = prompt | llm.with_structured_output(GeneratedAnswerOutput)
 
 
-def generate_answer(state: state.InternalRAGState):
+def generate_answer_with_structured_citations(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     Returns structured output.
@@ -137,8 +174,6 @@ def final_ans_with_citations(state: state.OverallState):
     result = citation_adder.invoke(input_data)
 
     state["final_answer_with_citations"] = result
-    # Return the structured output
-    # return result.final_answer_with_citations
 
 
     
