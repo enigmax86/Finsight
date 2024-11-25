@@ -1,5 +1,11 @@
+import aiohttp
+import asyncio
+from datetime import datetime, timezone
+
 from langgraph.graph.graph import CompiledGraph
 from langchain_core.runnables.graph import MermaidDrawMethod
+
+import config
 
 
 def visualize_workflow(graph: CompiledGraph, filename="graph.png"):
@@ -11,33 +17,34 @@ def visualize_workflow(graph: CompiledGraph, filename="graph.png"):
         f.write(img)
 
 
-def log_message(message, file_name="pipeline_log"):
-    import aiohttp
-    import asyncio
-    import json
-    from datetime import datetime
+async def _send_log(message, component="main"):
+    async with aiohttp.ClientSession() as session:
+        log_data = {
+            "message": message,
+            "level": "INFO",
+            "component": component,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+        try:
+            async with session.post(
+                "http://localhost:8000/log", json=log_data
+            ) as response:
+                return await response.json()
+        except Exception as e:
+            print(f"Failed to send log: {str(e)}")
 
-    async def send_log():
-        async with aiohttp.ClientSession() as session:
-            log_data = {
-                "message": message,
-                "level": "INFO",
-                "component": file_name if file_name != "pipeline_log" else "main",
-                "timestamp": datetime.utcnow().isoformat()
-            }
-            try:
-                async with session.post("http://localhost:8000/log", json=log_data) as response:
-                    return await response.json()
-            except Exception as e:
-                # print(f"Failed to send log: {str(e)}")
-                # Fallback to file logging if server is not available
-                with open(f"logs/{file_name}.txt", "a") as log_file:
-                    log_file.write(message + "\n")
 
-    # Run the async function
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    try:
-        return loop.run_until_complete(send_log())
-    finally:
-        loop.close()
+def log_message(message, component="main"):
+    if config.LOG_FILE_NAME == "stdout":
+        print(message)
+    elif config.LOG_FILE_NAME == "server":
+        # Run the async function
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            return loop.run_until_complete(_send_log(message, component))
+        finally:
+            loop.close()
+    else:
+        with open(f"logs/{config.LOG_FILE_NAME}.txt", "a") as log_file:
+            log_file.write(message + "\n")

@@ -13,8 +13,11 @@ def assess_hallucination(state: state.InternalRAGState):
     Returns:
         str: The next node to execute in the workflow.
     """
-    question_group_id=state.get("question_group_id",1)
-    log_message("---CHECK IF GENERATED ANSWER CONTAINS HALLUCINATIONS---",f"question_group{question_group_id}")
+    question_group_id = state.get("question_group_id", 1)
+    log_message(
+        "---CHECK IF GENERATED ANSWER CONTAINS HALLUCINATIONS---",
+        f"question_group{question_group_id}",
+    )
 
     # Checking for hallucination flag and  retry count
     if state.get("answer_contains_hallucinations", False):

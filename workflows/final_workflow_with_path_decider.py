@@ -35,15 +35,17 @@ def _rag_subgraph(state: state.InternalRAGState):
         "decomposed_questions": [prev_question],
         "decomposed_answers": [prev_answer],
     }
-    
+
+
 def _naive_rag_subgraph(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     answer = with_doc_relevance.invoke(
-        {"question": state["question"], "question_group_id": question_group_id}["answer"])
-    
-    return {
-        "final_answer": answer
-    }
+        {"question": state["question"], "question_group_id": question_group_id}[
+            "answer"
+        ]
+    )
+
+    return {"final_answer": answer}
 
 
 # fmt: off

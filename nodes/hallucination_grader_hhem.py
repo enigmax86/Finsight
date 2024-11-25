@@ -1,7 +1,9 @@
 from transformers import pipeline, AutoTokenizer
+
 import state
 from utils import log_message
-from config import TOKENIZER_CACHE_DIR
+import config
+
 
 def grade_hallucinations_hhem(state: state.InternalRAGState):
     """
@@ -14,12 +16,17 @@ def grade_hallucinations_hhem(state: state.InternalRAGState):
     Returns:
         state (dict): Updates answer with a hallucination flag if hallucinations are detected
     """
-    question_group_id = state.get("question_group_id",1)
-    log_message("---CHECK GENERATED ANSWER FOR HALLUCINATIONS---", f"question_group{question_group_id}")
+    question_group_id = state.get("question_group_id", 1)
+    log_message(
+        "---CHECK GENERATED ANSWER FOR HALLUCINATIONS---",
+        f"question_group{question_group_id}",
+    )
     answer = state["answer"]
 
     try:
-        supporting_documents = " ".join([doc.page_content for doc in state["documents"]])
+        supporting_documents = " ".join(
+            [doc.page_content for doc in state["documents"]]
+        )
     except AttributeError:
         supporting_documents = " ".join([" ".join(doc) for doc in state["documents"]])
 
@@ -48,18 +55,22 @@ def grade_hallucinations_hhem(state: state.InternalRAGState):
     # Initialize HHEM classifier
     classifier = pipeline(
         "text-classification",
-        model='vectara/hallucination_evaluation_model',
-        tokenizer=AutoTokenizer.from_pretrained('google/flan-t5-base', cache_dir = TOKENIZER_CACHE_DIR ),
-        trust_remote_code=True
+        model="vectara/hallucination_evaluation_model",
+        tokenizer=AutoTokenizer.from_pretrained(
+            "google/flan-t5-base", cache_dir=config.TOKENIZER_CACHE_DIR
+        ),
+        trust_remote_code=True,
     )
 
     # Get prediction from HHEM model
     try:
         result = classifier(prompt, top_k=None)
-        score_dict = next(item for item in result if item['label'] == 'consistent')
-        score = score_dict['score']
+        score_dict = next(item for item in result if item["label"] == "consistent")
+        score = score_dict["score"]
     except Exception as e:
-        log_message(f"Error evaluating hallucination: {e}", f"question_group{question_group_id}")
+        log_message(
+            f"Error evaluating hallucination: {e}", f"question_group{question_group_id}"
+        )
         state["answer_contains_hallucinations"] = None
         return state
 
@@ -67,10 +78,16 @@ def grade_hallucinations_hhem(state: state.InternalRAGState):
     hallucination_flag = "yes" if score < 0.5 else "no"
 
     if hallucination_flag == "yes":
-        log_message("---GRADE: ANSWER CONTAINS HALLUCINATIONS---", f"question_group{question_group_id}")
+        log_message(
+            "---GRADE: ANSWER CONTAINS HALLUCINATIONS---",
+            f"question_group{question_group_id}",
+        )
         state["answer_contains_hallucinations"] = True
     else:
-        log_message("---GRADE: ANSWER DOES NOT CONTAIN HALLUCINATIONS---", f"question_group{question_group_id}")
+        log_message(
+            "---GRADE: ANSWER DOES NOT CONTAIN HALLUCINATIONS---",
+            f"question_group{question_group_id}",
+        )
         state["answer_contains_hallucinations"] = False
 
     state["hallucinations_retries"] = state.get("hallucinations_retries", 0)

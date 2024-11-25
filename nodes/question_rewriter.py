@@ -3,15 +3,14 @@ from langchain_core.output_parsers import StrOutputParser
 from utils import log_message
 from pydantic import BaseModel, Field
 
-import state , nodes
+import state, nodes
 from llm import llm
+
 
 class Hyde_doc(BaseModel):
     """Generate Hypothetical Answer to the query"""
 
-    Hyde_ans: str = Field(
-        description="Generate a Hypothetical answer."
-    )
+    Hyde_ans: str = Field(description="Generate a Hypothetical answer.")
 
 
 # System prompt for the question rewriter
@@ -31,30 +30,31 @@ _system_prompt_answergrader = """You are a question re-writer that converts an i
 The generated answer was not able to completely resolve the query. Look at the input and try to reason about the underlying semantic intent / meaning. 
 Try to understand why the answer was not able to resolve the query and rewrite the query."""
 re_write_prompt_answergrader = ChatPromptTemplate.from_messages(
-        [
-            ("system", _system_prompt_answergrader),
-            (
-                "human",
-                "Here is the initial question: \n\n {question}. Here is the generated answer: \n\n{answer}. Here is the reason for insufficiency: {reason}. \n Formulate an improved question.",
-            ),
-        ]
-    )
+    [
+        ("system", _system_prompt_answergrader),
+        (
+            "human",
+            "Here is the initial question: \n\n {question}. Here is the generated answer: \n\n{answer}. Here is the reason for insufficiency: {reason}. \n Formulate an improved question.",
+        ),
+    ]
+)
 question_rewriter2 = re_write_prompt_answergrader | llm | StrOutputParser()
 
 _system_prompt_gradedocs = """You are a question re-writer that converts an input question to a better version that is optimized for vectorstore retrieval. The input contains the intial query by the user and the reason why all the retrieved documents were irrelevant to the query and what was missing the documents. 
 Look at the input and try to reason about the underlying semantic intent / meaning. 
 Try to understand why the documents were irrelevant to the query and rewrite the query emphasing more on the part that was missing in the documents."""
 re_write_prompt_gradedocs = ChatPromptTemplate.from_messages(
-        [
-            ("system", _system_prompt_gradedocs),
-            (
-                "human",
-                "Here is the initial question: \n\n {question}. Here is the reason for the documents to be graded irrelevant: {reason}. \n Formulate an improved question.",
-            ),
-        ]
-    )
+    [
+        ("system", _system_prompt_gradedocs),
+        (
+            "human",
+            "Here is the initial question: \n\n {question}. Here is the reason for the documents to be graded irrelevant: {reason}. \n Formulate an improved question.",
+        ),
+    ]
+)
 
 question_rewriter3 = re_write_prompt_gradedocs | llm | StrOutputParser()
+
 
 def rewrite_question(state: state.InternalRAGState):
     """
@@ -78,11 +78,18 @@ def rewrite_question(state: state.InternalRAGState):
 
     # Re-write question
     if prev_node == "grade_answer":
-        better_question = question_rewriter2.invoke({"question": question , "answer": answer , "reason":insufficiency_reason})
-    else :
+        better_question = question_rewriter2.invoke(
+            {"question": question, "answer": answer, "reason": insufficiency_reason}
+        )
+    else:
         better_question = question_rewriter.invoke({"question": question})
 
-    return {"documents": documents, "question": better_question, "loop_step": loop_step + 1 , "prev_node" : "rewrite_question"}
+    return {
+        "documents": documents,
+        "question": better_question,
+        "loop_step": loop_step + 1,
+        "prev_node": "rewrite_question",
+    }
 
 
 # System prompt for the HyDE-based rewriter
@@ -96,7 +103,8 @@ hyde_prompt = ChatPromptTemplate.from_messages(
         ),
     ]
 )
-hyde_rewriter = hyde_prompt | llm.with_structured_output(Hyde_doc) 
+hyde_rewriter = hyde_prompt | llm.with_structured_output(Hyde_doc)
+
 
 def rewrite_with_hyde(state: state.InternalRAGState):
     """
@@ -108,47 +116,64 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     Returns:
         state (dict): Updates question key with a re-phrased question based on HyDE
     """
-    question_group_id=state.get("question_group_id",1)
+    question_group_id = state.get("question_group_id", 1)
 
-    log_message("------TRANSFORMING QUERY USING HyDE AND REWRITING------", f"question_group{question_group_id}")
+    log_message(
+        "------TRANSFORMING QUERY USING HyDE AND REWRITING------",
+        f"question_group{question_group_id}",
+    )
     question = state["question"]
     documents = state["documents"]
     # loop_step = state.get("loop_step", 0)
-    answer = state.get("answer","")
-    insufficiency_reason = state.get("insufficiency_reason","")
+    answer = state.get("answer", "")
+    insufficiency_reason = state.get("insufficiency_reason", "")
     prev_node = state["prev_node"]
-    irrelevancy_reason = state.get("irrelevancy_reason" , "")
+    irrelevancy_reason = state.get("irrelevancy_reason", "")
 
-    metadata_retries = state['metadata_retries']
-    if len(state['documents'])==0 and prev_node == nodes.retrieve_documents_with_metadata.__name__:
+    metadata_retries = state["metadata_retries"]
+    if (
+        len(state["documents"]) == 0
+        and prev_node == nodes.retrieve_documents_with_metadata.__name__
+    ):
         metadata_retries += 1
-    
-    
 
     # Generate hypothetical document and re-write question based on it
     # better_question = hyde_rewriter.invoke({"question": question})
-    hyde_better_question=hyde_rewriter.invoke({"question": question}).Hyde_ans
-    
+    hyde_better_question = hyde_rewriter.invoke({"question": question}).Hyde_ans
+
     # better_question = better_question + 'xxxxxxxxxx'
-    
+
     # rewriting_question = question_rewriter.invoke({"question": question})
     if prev_node == nodes.grade_answer.__name__:
-        rewriting_question = question_rewriter2.invoke({"question": question , "answer": answer , "reason":insufficiency_reason})
-        print(f"answer: {answer} \n reason: {insufficiency_reason} \n rewriting_question : {rewriting_question}")
-    
-    elif prev_node == nodes.grade_documents.__name__:
-        rewriting_question = question_rewriter3.invoke({"question": question , "reason": irrelevancy_reason})
-    
-    else : 
-        rewriting_question = question_rewriter.invoke({"question" : question})
+        rewriting_question = question_rewriter2.invoke(
+            {"question": question, "answer": answer, "reason": insufficiency_reason}
+        )
+        print(
+            f"answer: {answer} \n reason: {insufficiency_reason} \n rewriting_question : {rewriting_question}"
+        )
 
-    better_question = hyde_better_question+ 'xxxxxxxxxx' + rewriting_question
+    better_question = hyde_better_question + "xxxxxxxxxx" + rewriting_question
 
-    not_list=['*','+','-','<', '>', ]
-    not_with_black_s_list=['(',')',':','[',']','^','`','{','}']
+    not_list = [
+        "*",
+        "+",
+        "-",
+        "<",
+        ">",
+    ]
+    not_with_black_s_list = ["(", ")", ":", "[", "]", "^", "`", "{", "}"]
     better_question = hyde_better_question + "\n" + rewriting_question
-    better_question = ''.join([f'\\{char}' if char in not_list else char for char in better_question])
-    better_question = ''.join(['~' if char in not_with_black_s_list else char for char in better_question])
-    print('<<<<'+better_question + '>>>>>>')
-    
-    return {"documents": documents, "question": better_question , "metadata_retries" : metadata_retries , "prev_node" : nodes.rewrite_with_hyde.__name__ }
+    better_question = "".join(
+        [f"\\{char}" if char in not_list else char for char in better_question]
+    )
+    better_question = "".join(
+        ["~" if char in not_with_black_s_list else char for char in better_question]
+    )
+    print("<<<<" + better_question + ">>>>>>")
+
+    return {
+        "documents": documents,
+        "question": better_question,
+        "metadata_retries": metadata_retries,
+        "prev_node": nodes.rewrite_with_hyde.__name__,
+    }

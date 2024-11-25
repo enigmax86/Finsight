@@ -6,10 +6,10 @@ from .decomposed_questions import (
     critic_check,
     send_first_set_of_decomposed_questions,
     send_2_layer_decomposed_questions,
-    send_1_layer_decomposed_questions
+    send_1_layer_decomposed_questions,
 )
 from .docs_relevance import assess_docs_relevance
-from .decomposed_questions import send_decomposed_questions , critic_check
+from .decomposed_questions import send_decomposed_questions, critic_check
 from .clarifying_questions import refine_query_or_not, check_query_type
 from .hallucination_check import assess_hallucination
 from .answer_grader import assess_answer

@@ -10,7 +10,7 @@ from llm import llm
 class PathDecider(BaseModel):
     path_decided: Optional[str] = Field(
         default=None,
-        description="Decides whether the query is a web query, financial query, or a general question."
+        description="Decides whether the query is a web query, financial query, or a general question.",
     )
 
 

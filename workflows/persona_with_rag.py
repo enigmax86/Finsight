@@ -7,17 +7,30 @@ from ._1_naive_rag import naive_rag
 
 ## Series question answering
 
+
 def rag_small(state: state.PersonaState):
     ## calls naive rag
-    answer = naive_rag.invoke({"question": state["rag_questions"][-1], "question_group_id": state["persona_id"]})["answer"]
+    answer = naive_rag.invoke(
+        {
+            "question": state["rag_questions"][-1],
+            "question_group_id": state["persona_id"],
+        }
+    )["answer"]
     return {"answer": answer}
+
 
 def rag_in_depth(state: state.PersonaState):
     ## calls the full RAG agent
-    answer = with_doc_relevance.invoke({"question": state["rag_questions"][-1], "question_group_id": state["persona_id"]})["answer"]
+    answer = with_doc_relevance.invoke(
+        {
+            "question": state["rag_questions"][-1],
+            "question_group_id": state["persona_id"],
+        }
+    )["answer"]
     return {"answer": answer}
 
-#fmt: off
+
+# fmt: off
 graph = StateGraph(state.PersonaState)
 graph.add_node(nodes.create_analysts.__name__, nodes.create_analysts)
 graph.add_node(nodes.persona_only_node.__name__, nodes.persona_only_node)

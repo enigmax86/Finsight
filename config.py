@@ -3,6 +3,7 @@ from langchain.callbacks.tracers import ConsoleCallbackHandler
 
 VECTOR_STORE_HOST = "127.0.0.1"
 VECTOR_STORE_PORT = 7000
+VECTOR_STORE_TIMEOUT = 10
 
 # Number of documents to retrieve from the vector store
 NUM_DOCS_TO_RETRIEVE = 5
@@ -10,14 +11,13 @@ NUM_DOCS_TO_RETRIEVE = 5
 # Number of previous messages to consider for conversational awareness
 NUM_PREV_MESSAGES = 5
 
-## Threshold number for docs relevance check to pass
+# Threshold number for docs relevance check to pass
 DOCS_RELEVANCE_THRESHOLD = 1
 
-## Number of metrics and charts for post processing
+# Number of metrics and charts for post processing
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
-##
 MAX_HALLUCINATION_RETRIES = 3
 MAX_ANSWER_GENERATION_RETRIES = 1
 
@@ -25,5 +25,7 @@ TOKENIZER_CACHE_DIR = "hub/"
 
 CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 
-PATHWAY_TIMEOUT = 10
 EVAL_QUERY_BATCH_SIZE = 10
+
+# Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
+LOG_FILE_NAME = "stdout"

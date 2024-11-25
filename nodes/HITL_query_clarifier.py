@@ -1,10 +1,10 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
 
 import state
 from llm import llm
+from utils import log_message
 
 
 class ClarifyingQuestion(BaseModel):
@@ -14,6 +14,7 @@ class ClarifyingQuestion(BaseModel):
         default=None,
         description="Suggest specific clarifying questions to ask the user to refine the query before retrieval.",
     )
+
 
 class AnalysisQuestion(BaseModel):
     analysis_question: Optional[str] = Field(
@@ -175,11 +176,9 @@ def ask_clarifying_questions(state: state.OverallState):
     clarifying_output = clarifying_question_generator.invoke({"query": query})
     return {"clarifying_questions": clarifying_output.clarifying_questions}
 
+
 def ask_analysis_question(state: state.OverallState):
     log_message("---GENERATING ANALYSIS QUESTION FOR THE USER QUERY---")
     query = state["question"]
     analysis_output = analysis_question_generator.invoke({"query": query})
     return {"analysis_question": analysis_output.analysis_question}
-
-
-
