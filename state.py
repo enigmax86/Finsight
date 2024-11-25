@@ -1,5 +1,5 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional
+from typing import List, TypedDict, Annotated, Optional,Dict
 
 from pydantic import BaseModel, Field
 
@@ -19,6 +19,16 @@ class Analyst(BaseModel):
     def persona(self) -> str:
         return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
 
+## Todo: Add to this class to cover persona usage
+class Tool(BaseModel):
+    tool_name: str = Field(description="The name that can be used to access the tool.")
+    description: str = Field(description="Description of the tool.")
+    input_format_instructions: str = Field(description="Instructions for the tool input format.")
+    
+    @property
+    def tool_info(self) -> str:
+        return f"Tool Name: {self.tool_name}\nDescription: {self.description}\nInput Format Instructions: {self.input_format_instructions}\n"
+    
 
 class QuestionNode:
     def __init__(self, parent_question: Optional[str], question: str, layer: int):
@@ -99,19 +109,30 @@ class OverallState(TypedDict):
     follow_up_questions: List[str]
     combined_citations: Annotated[List[dict], operator.add]
     max_analysts: int
+    num_discussion: int
+    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    
+    db_state: List[dict]
+    
+    ## As required by personas
     analysts: List[
         Analyst
     ]  # TODO: maybe make a separate State class for analyst related stuff
-    analyst: (
+    current_analyst: (
         Analyst  # TODO: Have to check type of this, somewhere it is being used as str
     )
-    num_discussion: int
-    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    current_task:str
+    
     analysis_retrieved_context: str
+    
+    tools : List[Tool]
     tool_query: str
     tool_response: str
     path_decided: str
-    db_state: List[dict]
+    next_step: str
+    subtasks: Dict[str,str]
+
+    
 
 
 class InternalRAGState(TypedDict):
