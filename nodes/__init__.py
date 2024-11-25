@@ -45,5 +45,5 @@ from .initial_assistant import process_query
 from .path_decision import path_decider
 from .general_llm import general_llm
 from .query_expansion import expand_question
-from .follow_up_questions_suggestor import ask_followup_questions
+from .follow_up_questions_suggestor import ask_follow_up_questions
 from .db_state import store_db_state
