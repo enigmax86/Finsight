@@ -88,14 +88,14 @@ def convert_metadata_to_jmespath_llm(
     return result
 
 
-def company_to_parent(metadata: dict) -> dict:
-    parent = extract_parent.invoke({"metadata": metadata})
-    metadata["company_name"] = parent.content
-    return metadata
+# def company_to_parent(metadata: dict) -> dict:
+#     parent = extract_parent.invoke({"metadata": metadata})
+#     metadata["company_name"] = parent.content
+#     return metadata
 
 
 def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]], metadata_filters: list[str] = None) -> str:
-    metadata = company_to_parent(metadata)
+    # metadata = company_to_parent(metadata)
     jmespath_parts = []
 
     # Default to all keys if no filters are provided

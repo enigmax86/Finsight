@@ -3,6 +3,7 @@ from retriever import retriever
 from utils import log_message
 import sys
 from .quant_qual import qq_converter
+
 def metadata_fallback(metadata_filters , documents , metadata_retries , doc_grading_retries): 
 
     # Assuming metadata_filters initialized as : ['company_name' , 'year' , 'intra_metadata']

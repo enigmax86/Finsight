@@ -33,12 +33,13 @@ You are an expert in query expansion and decomposition, specializing in processi
 
 2. **Divide into Sub-Questions**: Break down the expanded query into smaller, logically grouped sub-questions. Each sub-question should focus on a specific part of the expanded query, allowing for parallel workflows.
 
-3. **Ensure Context and Clarity**: Add necessary context, such as time frames (e.g., fiscal years or quarters), scope (e.g., entire document or specific sections), and granularity (e.g., high-level or detailed).
+3. **Ensure Context and Clarity**: Add necessary context, such as time frames (e.g., fiscal years or quarters), scope (e.g., entire document or specific sections), and granularity (e.g., high-level or detailed). Use the details about the documents present in the knowledge base in case the question expansion requires information about the documents. 
+
+Documents details : {db_state} 
 
 
 **Format**:
-1. Expanded query 
-2. multipe sub-questions derrived from the expanded query as a string
+1. Expanded query followed by multipe sub-questions derrived from the expanded query as a string
 
 **Examples**:
 
@@ -68,8 +69,7 @@ You are an expert in query expansion and decomposition, specializing in processi
 
 
 **Output**:
-1. Expanded query 
-2. multiple sub-questions derrived from the expanded query as a string
+1. Expanded query followed by multiple sub-questions derrived from the expanded query as a string
 
 
 """
@@ -86,15 +86,15 @@ question_expander = question_expansion_prompt | llm.with_structured_output(
 )
 
 
-def expand_question(state: state.InternalRAGState):
+def expand_question(state: state.OverallState):
     """
     Expand the user question to specify the broad terms clearly and optimize document retrieval.
     """
     log_message("---QUERY EXPANSION---")
 
     question = state["question"]
-
-    expanded_questions = question_expander.invoke({"structure" : _10k_structure , "question": question})
+    db_state = state["db_state"]
+    expanded_questions = question_expander.invoke({"structure" : _10k_structure , "question": question , "db_state":db_state})
     # expanded_questions = decomposed_questions.decomposed_questions
 
     print(f"Expanded question: {expanded_questions}")
