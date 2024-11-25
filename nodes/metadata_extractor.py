@@ -91,7 +91,6 @@ def extract_metadata(state: state.InternalRAGState):
 
     return {
         "question": query,
-        "original_question": query,
         "metadata": {
             "company_name": company_name,
             "year": filing_year,
