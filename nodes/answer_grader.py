@@ -1,9 +1,9 @@
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
 
 import state
 from llm import llm
+from utils import log_message
 
 
 class AnswerGrader(BaseModel):

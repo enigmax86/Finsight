@@ -1,10 +1,10 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
 
 import state
 from llm import llm
+from utils import log_message
 
 
 class ClarifyingQuestion(BaseModel):
@@ -15,6 +15,7 @@ class ClarifyingQuestion(BaseModel):
         description="Suggest specific clarifying questions to ask the user to refine the query before retrieval.",
     )
 
+
 class AnalysisQuestion(BaseModel):
     analysis_question: Optional[str] = Field(
         default=None,
@@ -23,16 +24,23 @@ class AnalysisQuestion(BaseModel):
 
 
 # System prompt for generating clarifying questions based on the initial query
-_system_prompt_for_clarify = """You are a query evaluator tasked with identifying potential ambiguities or incomplete aspects in the user query.\n
-    If the query is clear, respond with an empty list.\n
-    If there are ambiguities or if additional context could improve retrieval, suggest specific clarifying questions for the user.\n
-    Aim to make the query as clear and specific as possible for effective information retrieval.\n
+_system_prompt_for_clarify = """You are a query evaluator tasked with analyzing user queries related to 10-K reports for financial analysis. Your role is to identify potential ambiguities, incomplete aspects, or areas where additional clarification could improve the quality of information retrieval.  
+
+If the user query is clear and specific, respond with an empty list indicating no clarifying questions.
+
+If the query is ambiguous or lacks necessary detail for effective information retrieval, respond with insightful and relevant clarifying questions, adhering to the following guidelines:  
+1. Suggest a **maximum of three clarifying questions**.  
+2. Ensure the questions are **specific, non-redundant, and add value** to the query.  
+3. Avoid generic or unnecessary questions that might annoy the user.  
+
+Your goal is to refine the query to ensure precise and actionable information retrieval while maintaining user satisfaction.  
+
     
     Here are a few examples:
 
 **Example 1:**
 **User Query:** *"What were the major risks highlighted in Tesla's 10-K filing?"*  
-**Response:** []
+**Response:** No clarifying questions
 
 ---
 
@@ -98,7 +106,13 @@ _system_prompt_for_clarify = """You are a query evaluator tasked with identifyin
 
 **Example 9:**
 **User Query:** *"What was Tesla's free cash flow in the fiscal year 2022?"*  
-**Response:** []
+**Response:** No Clarifying questions
+
+---
+
+**Example 10:**
+**User Query:** *"Compare Meta and Google's revenue for the year 2021?"*  
+**Response:** No Clarifying questions
 
 ---
 
@@ -162,11 +176,9 @@ def ask_clarifying_questions(state: state.OverallState):
     clarifying_output = clarifying_question_generator.invoke({"query": query})
     return {"clarifying_questions": clarifying_output.clarifying_questions}
 
+
 def ask_analysis_question(state: state.OverallState):
     log_message("---GENERATING ANALYSIS QUESTION FOR THE USER QUERY---")
     query = state["question"]
     analysis_output = analysis_question_generator.invoke({"query": query})
     return {"analysis_question": analysis_output.analysis_question}
-
-
-

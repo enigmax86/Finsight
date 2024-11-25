@@ -1,6 +1,7 @@
 import sqlite3
 from sqlite3 import Error
-from typing import List, Dict, Set, Optional
+from typing import List, Dict, Set
+
 
 class FinancialDatabase:
     def __init__(self, db_file: str = "financial_reports.db"):
@@ -20,7 +21,8 @@ class FinancialDatabase:
         """Create the financial reports table."""
         try:
             cursor = conn.cursor()
-            cursor.execute('''
+            cursor.execute(
+                """
                 CREATE TABLE IF NOT EXISTS sqlite (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     company_name TEXT,
@@ -30,7 +32,8 @@ class FinancialDatabase:
                     topics TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
-            ''')
+            """
+            )
             conn.commit()
             print("Table created successfully")
         except Error as e:
@@ -53,7 +56,7 @@ class FinancialDatabase:
 
         try:
             cursor = conn.cursor()
-            cursor.execute('DROP TABLE IF EXISTS sqlite')  # Drop the existing table
+            cursor.execute("DROP TABLE IF EXISTS sqlite")  # Drop the existing table
             conn.commit()
             self.create_table(conn)  # Recreate the table
             print("Database reset successfully")
@@ -85,17 +88,26 @@ class FinancialDatabase:
 
         try:
             cursor = conn.cursor()
-            cursor.execute('''
+            cursor.execute(
+                """
                 INSERT INTO sqlite 
                 (company_name, year, quarter, type, topics)
                 VALUES (?, ?, ?, ?, ?)
-            ''', (
-                report_data.get('company_name', ''),  # Default to empty string if None
-                report_data.get('year', ''),          # Default to empty string if None
-                report_data.get('quarter', ''),       # Default to empty string if None
-                report_data.get('type', ''),
-                ','.join(report_data.get('topics', [])) if report_data.get('topics') else ''  # Default to empty string if None
-            ))
+            """,
+                (
+                    report_data.get(
+                        "company_name", ""
+                    ),  # Default to empty string if None
+                    report_data.get("year", ""),  # Default to empty string if None
+                    report_data.get("quarter", ""),  # Default to empty string if None
+                    report_data.get("type", ""),
+                    (
+                        ",".join(report_data.get("topics", []))
+                        if report_data.get("topics")
+                        else ""
+                    ),  # Default to empty string if None
+                ),
+            )
             conn.commit()
             return True
         except Error as e:
@@ -103,7 +115,6 @@ class FinancialDatabase:
             return False
         finally:
             conn.close()
-
 
     def get_reports_by_company(self, company_name: str) -> List[Dict]:
         """Retrieve all reports for a specific company."""
@@ -113,21 +124,24 @@ class FinancialDatabase:
 
         try:
             cursor = conn.cursor()
-            cursor.execute('''
+            cursor.execute(
+                """
                 SELECT * FROM sqlite 
                 WHERE company_name = ?
                 ORDER BY year DESC, quarter DESC
-            ''', (company_name,))
-            
+            """,
+                (company_name,),
+            )
+
             columns = [description[0] for description in cursor.description]
             reports = []
             for row in cursor.fetchall():
                 report = dict(zip(columns, row))
                 # Handle null topics by converting empty strings back to empty set
-                if report.get('topics'):
-                    report['topics'] = set(report['topics'].split(','))
+                if report.get("topics"):
+                    report["topics"] = set(report["topics"].split(","))
                 else:
-                    report['topics'] = set()
+                    report["topics"] = set()
                 reports.append(report)
             return reports
         except Error as e:
@@ -144,20 +158,23 @@ class FinancialDatabase:
 
         try:
             cursor = conn.cursor()
-            cursor.execute('''
+            cursor.execute(
+                """
                 SELECT * FROM sqlite 
                 WHERE year = ?
                 ORDER BY company_name, quarter
-            ''', (year,))
-            
+            """,
+                (year,),
+            )
+
             columns = [description[0] for description in cursor.description]
             reports = []
             for row in cursor.fetchall():
                 report = dict(zip(columns, row))
-                if report.get('topics'):
-                    report['topics'] = set(report['topics'].split(','))
+                if report.get("topics"):
+                    report["topics"] = set(report["topics"].split(","))
                 else:
-                    report['topics'] = set()
+                    report["topics"] = set()
                 reports.append(report)
             return reports
         except Error as e:
@@ -174,7 +191,7 @@ class FinancialDatabase:
 
         try:
             cursor = conn.cursor()
-            cursor.execute('SELECT DISTINCT company_name FROM sqlite')
+            cursor.execute("SELECT DISTINCT company_name FROM sqlite")
             companies = {row[0] for row in cursor.fetchall()}
             return companies
         except Error as e:
@@ -220,7 +237,7 @@ class FinancialDatabase:
 # Initialize the database
 # db = FinancialDatabase()
 
-# db.reset_database()
+# # db.reset_database()
 
 # # report = {
 # #     'company_name': None, 
@@ -291,8 +308,6 @@ class FinancialDatabase:
 # # Get all distinct companies
 # companies = db.get_companies()
 # print("Companies:", companies)
-
-
 
 
 """

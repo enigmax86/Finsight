@@ -8,18 +8,21 @@ from config import NUM_PREV_MESSAGES
 import state
 from state import QuestionNode
 from llm import llm
-    
-def get_questions_and_answers_by_layer(root: QuestionNode, target_layer: int) -> List[QuestionNode]:
+
+
+def get_questions_and_answers_by_layer(
+    root: QuestionNode, target_layer: int
+) -> List[QuestionNode]:
     result = {}
-    
+
     # If the current node is at the target layer, add its question and answer
     if root.layer == target_layer:
         result[root.question] = root.answer
-    
+
     # Recursively search in children
     for child in root.children:
         result.update(get_questions_and_answers_by_layer(child, target_layer))
-    
+
     return result
 
 
@@ -109,6 +112,7 @@ def decompose_question_v2(state: state.OverallState):
 
     return {"decomposed_question_groups": decomposed_questions_groups}
 
+
 ###CONTREGEN IMPLEMENTATION
 
 _decomposer_system_prompt_v3 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
@@ -137,7 +141,6 @@ question_decomposition_prompt_v3 = ChatPromptTemplate.from_messages(
 question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_output(
     DecomposedQuestions
 )
-
 
 
 # TODO - REMOVE THIS FUNCTION SOON
@@ -170,7 +173,7 @@ def decompose_question_v3(state: state.QuestionDecomposer):
 
 ### GENERATOR CRITIC SYSTEM
 
-'''
+"""
 
 
 
@@ -184,7 +187,7 @@ It is not necessary to decompose a question if it is simple.
 Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
 Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
 
-'''
+"""
 
 
 _decomposer_system_prompt_v4 = """
@@ -301,7 +304,10 @@ Produce a nested list of subquestions. For example:
 question_decomposition_prompt_v4 = ChatPromptTemplate.from_messages(
     [
         ("system", _decomposer_system_prompt_v4),
-        ("human", " Original Question: {question} \n Previous Subquestions: {prev_subquestions} Suggestion: {suggestion} \n Output: \n",),
+        (
+            "human",
+            " Original Question: {question} \n Previous Subquestions: {prev_subquestions} Suggestion: {suggestion} \n Output: \n",
+        ),
     ]
 )
 question_decomposer_v4 = question_decomposition_prompt_v4 | llm.with_structured_output(
@@ -316,10 +322,16 @@ def decompose_question_v4(state: state.OverallState):
     log_message("---DECOMPOSING QUESTION IN SERIES AND PARALLEL---")
 
     question = state["question"]
-    suggestion=state.get('critic_suggestion','')
-    prev_subquestions=state.get('decomposed_question_groups',[[]])
+    suggestion = state.get("critic_suggestion", "")
+    prev_subquestions = state.get("decomposed_question_groups", [[]])
 
-    decomposed_questions_groups = question_decomposer_v4.invoke({"question": question,"suggestion":suggestion,"prev_subquestions":prev_subquestions})
+    decomposed_questions_groups = question_decomposer_v4.invoke(
+        {
+            "question": question,
+            "suggestion": suggestion,
+            "prev_subquestions": prev_subquestions,
+        }
+    )
     decomposed_questions_groups = decomposed_questions_groups.decomposed_question_groups
 
     log_message(f"------Decomposed question groups: {decomposed_questions_groups}")
@@ -327,8 +339,7 @@ def decompose_question_v4(state: state.OverallState):
     return {"decomposed_question_groups": decomposed_questions_groups}
 
 
-
-_generator_critic_system="""
+_generator_critic_system = """
 You are a highly skilled financial data expert and an advanced language model agent tasked with reviewing the decomposition of a complex financial question into subquestions. Your goal is to evaluate whether the provided subquestions effectively address the original question and provide actionable feedback if any changes are needed.
 
 ### Context:
@@ -450,9 +461,13 @@ Suggested Changes:
 generator_critic_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _generator_critic_system),
-        ("human", " Original Question: {question} , Proposed Subquestions: {question_groups}"),
+        (
+            "human",
+            " Original Question: {question} , Proposed Subquestions: {question_groups}",
+        ),
     ]
 )
+
 
 class Critic_Suggestion(BaseModel):
     """The structure for suggestion given by the critic after seeing the questions split from the original query."""
@@ -461,37 +476,39 @@ class Critic_Suggestion(BaseModel):
         description="The combined question generated from the given question and answer of the previous question."
     )
 
+
 ##Building this for the group of questions, so we need it for that output
 generator_critic = generator_critic_prompt | llm.with_structured_output(
     Critic_Suggestion
 )
 
+
 def critic_node(state: state.OverallState):
     """
-    Provides a suggestion from the critic based on the split of the 
+    Provides a suggestion from the critic based on the split of the
     """
     log_message("---Generator Critic---")
 
-    question=state['question']
+    question = state["question"]
     question_groups = state["decomposed_question_groups"]
 
     state["critic_counter"] = state.get("critic_counter", 0)
     state["critic_counter"] += 1
-    
-    
+
     question_groups = "\n".join([str(sublist) for sublist in question_groups])
 
-    suggestion = generator_critic.invoke({"question":question,"question_groups": question_groups})
+    suggestion = generator_critic.invoke(
+        {"question": question, "question_groups": question_groups}
+    )
     suggestion = suggestion.critic_suggestion
 
-    state['critic_suggestion']=suggestion
+    state["critic_suggestion"] = suggestion
 
-
-    log_message(f"------Critic Suggestion: {suggestion}  \n Critic Count: {state['critic_counter']}")
+    log_message(
+        f"------Critic Suggestion: {suggestion}  \n Critic Count: {state['critic_counter']}"
+    )
 
     return state
-
-
 
 
 class CombinedQuestion(BaseModel):
@@ -544,11 +561,12 @@ Here is the next question to address:
     ]
 )
 
+
 # Define the `child_questions_and_answers` format in the input
 def format_child_questions_and_answers(child_questions, child_answers):
     """
     Formats child questions and answers into a single string.
-    
+
     :param child_questions: List of child questions.
     :param child_answers: List of corresponding child answers.
     :return: A formatted string combining the questions and answers.
@@ -558,19 +576,22 @@ def format_child_questions_and_answers(child_questions, child_answers):
         for i, (question, answer) in enumerate(zip(child_questions, child_answers))
     )
 
+
 # Example function to combine questions
 def combine_questions(child_questions, child_answers, next_question):
     """
     Combines child questions, answers, and a follow-up question into a new concise question.
-    
+
     :param child_questions: List of child questions.
     :param child_answers: List of answers corresponding to the child questions.
     :param next_question: The follow-up question for the next step.
     :return: The combined question.
     """
     # Format child questions and answers
-    child_qa_formatted = format_child_questions_and_answers(child_questions, child_answers)
-    
+    child_qa_formatted = format_child_questions_and_answers(
+        child_questions, child_answers
+    )
+
     # Generate the new question
     combined_question_input = {
         "child_questions_and_answers": child_qa_formatted,
@@ -580,6 +601,8 @@ def combine_questions(child_questions, child_answers, next_question):
         CombinedQuestion
     )
     return combined_question.invoke(combined_question_input).combined_question
+
+
 # System prompt for combining answers
 _answer_combiner_system_prompt = """
 Combine the answers to the child questions with the next question to generate a clear and concise answer.
@@ -601,12 +624,16 @@ Here is the next question to address:
         ),
     ]
 )
+
+
 class CombinedAnswer(BaseModel):
     """The structure for combined answer generated by the combining the answers of the decomposed questions."""
 
     combined_answer: str = Field(
         description="The combined answer generated from the given set of answers of the decomposed questions."
     )
+
+
 # Function to combine answers
 def combine_answers_v3(child_questions, child_answers, next_question):
     """
@@ -618,21 +645,24 @@ def combine_answers_v3(child_questions, child_answers, next_question):
     :return: A combined answer.
     """
     # Format child questions and answers
-    child_qa_formatted = format_child_questions_and_answers(child_questions, child_answers)
-    
+    child_qa_formatted = format_child_questions_and_answers(
+        child_questions, child_answers
+    )
+
     # Prepare the input for the prompt
     combined_answer_input = {
         "child_questions_and_answers": child_qa_formatted,
         "next_question": next_question,
     }
-    
+
     # Invoke the prompt to generate the combined answer
     combined_answer = answer_combination_prompt | llm.with_structured_output(
         CombinedAnswer  # Define this schema as needed
     )
     return combined_answer.invoke(combined_answer_input).combined_answer
 
-_question_combiner_system_prompt_v2="""Combine the follow-up question and their answers along with the original question to generate a new question that includes all the necessary information to fully answer the follow-up.
+
+_question_combiner_system_prompt_v2 = """Combine the follow-up question and their answers along with the original question to generate a new question that includes all the necessary information to fully answer the follow-up.
 Ensure the new question is clear, complete, and captures both the context and details needed to respond effectively.
 """
 
@@ -654,7 +684,11 @@ question_combiner_v2 = question_combination_prompt_v2 | llm.with_structured_outp
 
 
 _answer_combiner_system_prompt = """
+You are provided with:
 
+- The original query.
+- A set of decomposed subquestions and their respective answers.
+You need to perform the following tasks : 
 1.⁠ ⁠The key task here is to summarize information from multiple answers that each address a specific aspect of the original question.
 2.⁠ ⁠The goal is to combine these answers into a cohesive and comprehensive response that captures the full essence of the original question.
 3.⁠ ⁠This requires providing a synthesized response that integrates the collective information while maintaining clarity and coherence.
@@ -679,10 +713,12 @@ answers_combiner = answers_combination_prompt | llm.with_structured_output(
     CombinedAnswer
 )
 from state import OverallState
+
+
 def reset_state_except_final_and_messages(state: OverallState):
     """
     Resets all keys in the `OverallState` dictionary except for `final_answer` and `messages`.
-    
+
     Args:
         state (OverallState): The state dictionary to be modified.
     """
@@ -694,11 +730,15 @@ def reset_state_except_final_and_messages(state: OverallState):
             elif isinstance(state[key], str):
                 state[key] = ""
 
+
 def delete_messages(state):
     messages = state["messages"]
     if len(messages) > NUM_PREV_MESSAGES:
-        return {"messages": [RemoveMessage(id=m.id) for m in messages[:-NUM_PREV_MESSAGES]]}
-    
+        return {
+            "messages": [RemoveMessage(id=m.id) for m in messages[:-NUM_PREV_MESSAGES]]
+        }
+
+
 def combine_answers(state: state.OverallState):
     """
     Combines the answers of the decomposed questions into a single final answer.
@@ -722,24 +762,23 @@ def combine_answers(state: state.OverallState):
     )
     combined_answer = combined_answer.combined_answer
 
-
-
     log_message(f"Combined answer: {combined_answer}")
     delete_messages(state)
     reset_state_except_final_and_messages(state)
 
-    
+    return {
+        "final_answer": combined_answer,
+        "messages": [AIMessage(role="Chatbot", content=combined_answer)],
+        "clarifying_questions": [],
+    }
 
-    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
-            ,"clarifying_questions":[]}
 
-
-def combine_answer_v2(state:state.OverallState):
+def combine_answer_v2(state: state.OverallState):
     log_message("---COMBINING ALL THE DECOMPOSED ANSWERS---")
 
     original_question = state["question"]
-    question_tree=state["question_tree"]
-    decomposed_qa_pairs=get_questions_and_answers_by_layer(question_tree,1)
+    question_tree = state["question_tree"]
+    decomposed_qa_pairs = get_questions_and_answers_by_layer(question_tree, 1)
     combined_answer = answers_combiner.invoke(
         {
             "original_question": original_question,
@@ -751,9 +790,8 @@ def combine_answer_v2(state:state.OverallState):
     log_message(f"Combined answer: {combined_answer}")
     delete_messages(state)
     reset_state_except_final_and_messages(state)
-    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
-            ,"clarifying_questions":[]}
-
-
-
- 
+    return {
+        "final_answer": combined_answer,
+        "messages": [AIMessage(role="Chatbot", content=combined_answer)],
+        "clarifying_questions": [],
+    }

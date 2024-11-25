@@ -9,7 +9,9 @@ def path_decided(state: state.OverallState):
         log_message("---SENDING QUERY TO NAIVE RAG MODULE---")
         return "naive_rag"
     elif path_decided == "complex_financial":
-        log_message("---SENDING QUERY TO COMPLETE RAG MODULE---ANALYSING FOR CLARIFICATION---")
+        log_message(
+            "---SENDING QUERY TO COMPLETE RAG MODULE---ANALYSING FOR CLARIFICATION---"
+        )
         return nodes.ask_clarifying_questions.__name__
     elif path_decided == "web":
         log_message("---SENDING QUERY TO WEB SEARCH MODULE---")
@@ -17,4 +19,3 @@ def path_decided(state: state.OverallState):
     else:
         log_message("---SENDING QUERY TO QUESTION-ANSWERING MODULE---")
         return nodes.general_llm.__name__
-        

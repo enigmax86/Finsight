@@ -94,7 +94,9 @@ def expand_question(state: state.OverallState):
 
     question = state["question"]
     db_state = state["db_state"]
-    expanded_questions = question_expander.invoke({"structure" : _10k_structure , "question": question , "db_state":db_state})
+    expanded_questions = question_expander.invoke(
+        {"structure": _10k_structure, "question": question , "db_state":db_state}
+    )
     # expanded_questions = decomposed_questions.decomposed_questions
 
     print(f"Expanded question: {expanded_questions}")
