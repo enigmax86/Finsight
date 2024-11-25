@@ -43,7 +43,7 @@ if WORKFLOW_SETTINGS["reranking"]:
 
     graph.add_edge(nodes.rerank_documents.__name__, END)
 
-if not WORKFLOW_SETTINGS["reranking"] and not WORKFLOW_SETTINGS["doc_relevance"]:
+if not WORKFLOW_SETTINGS["reranking"] and not WORKFLOW_SETTINGS["grade_documents"]:
     graph.add_edge("retriever", END)
 # fmt: on
 
