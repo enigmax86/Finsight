@@ -315,7 +315,8 @@ graph.add_conditional_edges(decomposer_node_3.__name__,
 
 graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
 graph.add_edge(aggregate3.__name__,nodes.combine_answer_v3.__name__)
-graph.add_edge(nodes.combine_answer_v3.__name__, END)
+graph.add_edge(nodes.combine_answer_v3.__name__,nodes.append_citations.__name__)
+graph.add_edge(nodes.append_citations.__name__ , END )
 # fmt: on
 # Set up memory
 from langgraph.checkpoint.memory import MemorySaver

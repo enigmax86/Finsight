@@ -125,6 +125,7 @@ class OverallState(TypedDict):
     tool_response: str
     path_decided: str
     db_state: List[dict]
+    final_answer_with_citations : str
 
 
 class InternalRAGState(TypedDict):

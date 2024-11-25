@@ -7,42 +7,41 @@ import state
 from llm import llm
 from utils import log_message
 
-# Class 
 
-basic_citation_prompt = """
+basic_citation_prompt = ChatPromptTemplate.from_template( """
 You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
 
 - Provide clear and concise answers (maximum three sentences).
-- Use numbered citations in the text (e.g., [1], [2], etc.) to refer to specific sources in the citation list.
+- Use inline citations in the text (e.g., [[1/<filename.txt>/<page_no.>]], [[2/<filename2.txt/<page_no2.>]], etc.) to refer to specific sources in the citation list.
 - In the citations list make sure to include the parent document (PDF) title and page number
 - At the end of your answer, provide a numbered list of citations, formatted as:
 Sources : ( [1] Parent Document Title, path to the document , Page Number )
 
-Make sure to include the actual Title , path , page number and not just this string. 
+Make sure to include the actual filename , filepath , page number and not just this string. 
 
 Question: {question}
 
 Context: {context}
 
 Answer: 
-"""
+""")
 
 rag_chain_basic = basic_citation_prompt | llm | StrOutputParser()
 
-def generate_answer_with_structured_citations(state: state.InternalRAGState):
+def generate_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
-    Returns structured output.
     """
+
+    print("---GENERATE---")
     question = state["question"]
     documents = state["documents"]
 
-    res = rag_chain.invoke({"context": documents, "question": question})  # type: ignore
+    # RAG generation
+    answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
+    return {"documents": documents, "question": question, "answer": answer}
 
-    state["answer"] = res.main_answer
-    # state["citations"] = [citation.model_dump() for citation in res.citations]
 
-    return state
 
 # TODO: how to have inline citations ( how to uniquely identify citations when combing them in the answer)
 class Citation(BaseModel):
@@ -99,7 +98,7 @@ Answer: """
 rag_chain = prompt | llm.with_structured_output(GeneratedAnswerOutput)
 
 
-def generate_answer_with_structured_citations(state: state.InternalRAGState):
+def generate_answer_with_citation_state(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     Returns structured output.
@@ -117,7 +116,7 @@ def generate_answer_with_structured_citations(state: state.InternalRAGState):
 
 class AnswerWithCitationOutput(BaseModel):
     """Schema for the output with citations."""
-    final_answer_with_citations: str = Field(description="The final answer with inline citations and sources.")
+    final_answer: str = Field(description="The final answer with inline citations and sources.")
 
 citation_adder_prompt = """
 You are tasked with adding inline citations and a list of sources to a given answer. 
@@ -149,7 +148,7 @@ citation_adder_prompt_template = ChatPromptTemplate.from_template(citation_adder
 
 citation_adder = citation_adder_prompt_template | llm.with_structured_output(AnswerWithCitationOutput)
 
-def final_ans_with_citations(state: state.OverallState):
+def append_citations(state: state.OverallState):
     """
     Generate final answer with inline citations and sources using LLM.
     """
@@ -173,7 +172,7 @@ def final_ans_with_citations(state: state.OverallState):
     # Invoke the LLM with the prompt
     result = citation_adder.invoke(input_data)
 
-    state["final_answer_with_citations"] = result
+    state["final_answer_with_citations"] = result.final_answer
 
 
     
