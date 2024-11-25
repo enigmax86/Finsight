@@ -40,18 +40,18 @@ prompt = ChatPromptTemplate.from_template(
 3. Make sure to output citations as None if there is nothing to cite in the answer. 
 
 **Output Format:**
-{
+{{
   "main_answer": "<Main Answer>",
   "citations": [
-    {
+    {{
       "citation_content": "<The exact sentence for which citation is being added>",
       "page": <Page Number>,
       "file_name" : <Name of the PDF file or document>,
       "file_path": "<Path to the Document>"
-    },
+    }},
     ...
   ]
-}
+}}
 
 Question: {question}
 
@@ -137,7 +137,8 @@ def final_ans_with_citations(state: state.OverallState):
     result = citation_adder.invoke(input_data)
 
     # Return the structured output
-    return result.final_answer_with_citations
+    # return result.final_answer_with_citations
+    
 
     
 

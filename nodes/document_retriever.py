@@ -30,6 +30,16 @@ def retrieve_documents(state: state.InternalRAGState):
     )
 
     question = state["question"]
+    documents = state.get("documents", ["None"])
+    metadata_filters = state.get("metadata_filters", ["company_name", "year", "intra"])
+    metadata_retries = state.get("metadata_retries", 0)
+    doc_grading_retries = state.get("doc_grading_retries", 0)
+    metadata_filters = metadata_fallback(
+        metadata_filters, documents, metadata_retries, doc_grading_retries
+    )
+    state["metadata_retries"] = metadata_retries
+    state["doc_grading_retries"] = doc_grading_retries
+    state["metadata_filters"] = metadata_filters
 
     # Retrieval using rewriting and hyde
     if "xxxxxxxxxx" in question:
@@ -57,7 +67,8 @@ def retrieve_documents(state: state.InternalRAGState):
             config.NUM_DOCS_TO_RETRIEVE,
         )
 
-    return {"documents": docs}
+    state["documents"] = docs
+    return state
 
 
 def retrieve_documents_with_metadata(state: state.InternalRAGState):
@@ -136,9 +147,15 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     #     quant_que, config.NUM_DOCS_TO_RETRIEVE, metadata_filter=formatted_metadata_table
     # )
 
-    return {
-        "documents": docs,
-        "documents_after_metadata_filter": docs,
-        "prev_node": nodes.retrieve_documents_with_metadata.__name__,
-        "original_question": state.get("original_question", question),
-    }
+    state["documents"] = docs 
+    state["documents_after_metadata_filter"] = docs 
+    state["prev_node"] = nodes.retrieve_documents_with_metadata.__name__
+    state["original_question"] = state.get("original_question" , question)
+
+    # return {
+    #     "documents": docs,
+    #     "documents_after_metadata_filter": docs,
+    #     "prev_node": nodes.retrieve_documents_with_metadata.__name__,
+    #     "original_question": state.get("original_question", question),
+    # }
+    return state 

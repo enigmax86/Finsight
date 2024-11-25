@@ -3,8 +3,9 @@ from typing import List
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
+from database import FinancialDatabase
 
-import state
+import state , nodes
 from llm import llm
 
 
@@ -93,7 +94,9 @@ def expand_question(state: state.OverallState):
     log_message("---QUERY EXPANSION---")
 
     question = state["question"]
-    db_state = state["db_state"]
+    db = FinancialDatabase()
+    db_state = db.get_all_reports()
+    state["db_state"] = db_state
     expanded_questions = question_expander.invoke(
         {"structure": _10k_structure, "question": question , "db_state":db_state}
     )

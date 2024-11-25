@@ -34,9 +34,9 @@ LOG_FILE_NAME = "stdout"
 
 WORKFLOW_SETTINGS = {
     "query_expansion": True,
-    "metadata_filtering": True,
-    "assess_metadata_filters": True,
-    "reranking": True,
+    "metadata_filtering": False,
+    "assess_metadata_filters": False,
+    "reranking": False,
     "grade_documents": True,
     "assess_graded_documents": True,
     "rewrite_with_hyde": True,
