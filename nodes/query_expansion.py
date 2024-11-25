@@ -99,7 +99,7 @@ def expand_question(state: state.InternalRAGState):
     )
     # expanded_questions = decomposed_questions.decomposed_questions
 
-    print(f"Expanded question: {expanded_questions}")
+    log_message(f"Expanded question: {expanded_questions}")
 
     state["expanded_question"] = expanded_questions
     return state

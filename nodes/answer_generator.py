@@ -86,7 +86,7 @@ def generate_web_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
-    question_group_id = state["question_group_id"]
+    question_group_id = state.get("question_group_id", 1)
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]

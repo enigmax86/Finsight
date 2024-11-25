@@ -60,7 +60,7 @@ def grade_hallucinations(answer, supporting_documents):
     Returns:
         state (dict): Updates answer with a hallucination flag if hallucinations are detected
     """
-    # question_group_id = state["question_group_id"]
+    # question_group_id = state.get("question_group_id", 1)
     # log_message("---CHECK GENERATED ANSWER FOR HALLUCINATIONS---", f"question_group{question_group_id}")
     # answer = state["answer"]
     # try:

@@ -45,7 +45,7 @@ def grade_answer(state: state.InternalRAGState):
         state (dict): Updates answer with a hallucination flag if query is unanswered
                       and includes the reason for insufficiency if applicable.
     """
-    question_group_id = state["question_group_id"]
+    question_group_id = state.get("question_group_id", 1)
     log_message(
         "------CHECKING IF ANSWER SATISFIES QUERY------",
         f"question_group{question_group_id}",

@@ -28,7 +28,7 @@ def rag1(state: state.InternalRAGState):
     # prev_answer = None
     question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-    # question_group_id=state["question_group_id"]
+    # question_group_id=state.get("question_group_id", 1)
     # if prev_answer:
     #     question = question_combiner.invoke(
     #         {
@@ -62,7 +62,7 @@ def rag2(state: state.InternalRAGState):
     # prev_answer = None
     question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-    #     # question_group_id=state["question_group_id"]
+    #     # question_group_id=state.get("question_group_id", 1)
     #     if prev_answer:
     question = question_combiner.invoke(
         {
@@ -92,7 +92,7 @@ def rag3(state: state.InternalRAGState):
     # prev_answer = None
     question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-    #     # question_group_id=state["question_group_id"]
+    #     # question_group_id=state.get("question_group_id", 1)
     #     if prev_answer:
     question = question_combiner.invoke(
         {
