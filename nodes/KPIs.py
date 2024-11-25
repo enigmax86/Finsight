@@ -2,7 +2,7 @@
 # Then formatted by GPT
 
 possible_KPIs = {
-    "balance_sheet_review": {
+    "Balance Sheet Review": {
         "datasets": [
             "assets information",
             "cash",
@@ -33,7 +33,7 @@ possible_KPIs = {
             "total dollar amount due in depreciation",
         ],
     },
-    "income_statement_review": {
+    "Income Statement Review": {
         "datasets": [
             "revenue statements",
             "cost of goods sold",
@@ -65,7 +65,7 @@ possible_KPIs = {
             "percent of seasonal change in revenue",
         ],
     },
-    "cash_flow_analysis": {
+    "Cash Flow Analysis": {
         "datasets": [
             "direct and indirect cash flow statements",
             "profit and loss statements",
@@ -89,7 +89,7 @@ possible_KPIs = {
             "accuracy of predicted cash flow",
         ],
     },
-    "industry_analysis_and_benchmarks": {
+    "Industry Analysis and Benchmarks": {
         "datasets": [
             "income statements",
             "balance sheets",
@@ -152,7 +152,7 @@ possible_KPIs = {
             "customer acquisition cost",
         ],
     },
-    "trend_analysis": {
+    "Trend Analysis": {
         "datasets": [
             "revenue slides",
             "cost data",
@@ -180,7 +180,7 @@ possible_KPIs = {
             "time firm is deprived of cash if investment in resources to expand customer sales",
         ],
     },
-    "SWOT_analysis": {
+    "SWOT Analysis": {
         "datasets": [
             "balance sheets",
             "income statements",
