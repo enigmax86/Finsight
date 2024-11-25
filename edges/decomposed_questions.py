@@ -129,27 +129,29 @@ def aggregate_child_answers(root):
             root.child_answers.append(child.answer)
 
 def repeat_1(state:state.OverallState):
-    question_tree=state["question_tree"]
+    question_tree=state["question_tree_1"]
     x_layer_questions=get_nodes_by_layer(question_tree,1)
-    return [Send(f"rag_1_time",{"question":question.question, "question_tree":question_tree}) for question in x_layer_questions]
+    return [Send(f"rag_1_time",{"question":question.question, "question_tree_1":question_tree}) for question in x_layer_questions]
 
 def repeat_2(state:state.OverallState):
-    question_tree=state["question_tree"]
+    question_tree=state["question_tree_2"]
     x_layer_questions=get_nodes_by_layer(question_tree,1)
-    return [Send(f"rag_2_time",{"question":question.question, "question_tree":question_tree}) for question in x_layer_questions]
+    return [Send(f"rag_2_time",{"question":question.question, "question_tree_2":question_tree}) for question in x_layer_questions]
 
 def repeat_3(state:state.OverallState):
-    question_tree=state["question_tree"]
+    question_tree=state["question_tree_3"]
     x_layer_questions=get_nodes_by_layer(question_tree,1)
-    return [Send(f"rag_3_time",{"question":question.question, "question_tree":question_tree}) for question in x_layer_questions]
+    return [Send(f"rag_3_time",{"question":question.question, "question_tree_3":question_tree}) for question in x_layer_questions]
 
 
 def check_answer_fit_1(state: state.OverallState):
     log_message(f"----CHECKING REPEATER ONCE----")
     
-    sufficient=state['sufficient']
+    last=state['question_store'][-1]
 
-    if(sufficient=='Sufficient'):
+    
+
+    if(last=='Fully Answered'):
         #return "combine_answer_v3"
         return "combine_answer_v3"
     else:
@@ -158,9 +160,9 @@ def check_answer_fit_1(state: state.OverallState):
 def check_answer_fit_2(state: state.OverallState):
     log_message(f"----CHECKING REPEATER ONCE----")
     
-    sufficient=state['sufficient']
+    last=state['question_store'][-1]
 
-    if(sufficient=='Sufficient'):
+    if(last=='Fully Answered'):
         #return "combine_answer_v3"
         return "combine_answer_v3"
     else:

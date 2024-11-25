@@ -3,7 +3,7 @@ import json
 # This has been scraped from the article https://readmedium.com/en/https:/medium.com/@nayan.j.paul/how-to-implement-end-to-end-financial-analysis-for-a-firm-using-large-language-models-llms-and-e59dde84e6fe
 # Then formatted by GPT
 
-analysis_pointers = {
+possible_KPIs = {
   "balance_sheet_review": {
     "datasets": [
       "assets information",

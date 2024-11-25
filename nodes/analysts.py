@@ -4,6 +4,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import HumanMessage, SystemMessage
 import state
 from llm import llm
+# from nodes.KPIs import possible_KPIs
 
 class Perspectives(BaseModel):
     analysts: List[state.Analyst] = Field(
@@ -128,8 +129,6 @@ They wish to run the following type of Analyses: {analysis_types}.
 
 Write a series of queries to extract Key Performance Indicators (KPIs) from the financial reports that are relevant to the question, which would be required for each analyst to perform their analysis.
 """
-
-#from KPIs import possible_KPIs
 
 
 def get_relevant_questions_v2(state: state.OverallState)->state.InternalRAGState:

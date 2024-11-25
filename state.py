@@ -37,10 +37,9 @@ class QuestionNode:
     def add_child(self, child):
         self.children.append(child)
 
-
-
 #Custom Reducer function for question tree
 # TODO : Fix serialisation error after final answer is generated. 
+    pass
 
 def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) -> QuestionNode:
     """
@@ -112,12 +111,20 @@ class OverallState(TypedDict):
     clarifications: List[str]
     follow_up_questions: List[str]
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    #question_tree_single:QuestionNode
+    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
+    qa_pairs:Annotated[List[str],operator.add]
+    
     analysis_retrieved_context: str
-    sufficient:str
-    sufficient_answers=Annotated[List[str], operator.add]
+    question_store: Annotated[List[str],operator.add]
+    #MIGHT REMOVE SOON
+    question_tree_store:Annotated[List[QuestionNode],operator.add]
     tool_query:str
     tool_response:str
     path_decided: str
+    db_state : List[dict]
 
 class InternalRAGState(TypedDict):
     original_question : str
@@ -126,6 +133,9 @@ class InternalRAGState(TypedDict):
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     answer: str
     documents: List[str]

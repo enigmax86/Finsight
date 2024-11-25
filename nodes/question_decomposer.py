@@ -46,6 +46,8 @@ question_decomposer = question_decomposition_prompt | llm.with_structured_output
 )
 
 
+
+
 def decompose_question(state: state.OverallState):
     """
     Decompose the user question into a series of subquestions to optimize document retrieval.
@@ -140,27 +142,42 @@ question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_
 
 ## PROMPT FOR THE REPEATER WORFLOW
 
-_decomposer_system_prompt_v5 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
-If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
-**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
-Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.
-Don't create questions which are asking for definitions or meanings.
+_decomposer_system_prompt_v5 = """
+You are a question decomposition agent. Your task is to take a complex financial question and break it into a list of simpler questions that can be quickly answered. These simpler questions should focus on gathering the preliminary information required to address the original question or establish the foundational steps for solving it.
 
-If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording**
-Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
-Here are some examples:
-1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]
-2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?","Which segments does Apple generate significant revenue in, other than hardware sales?"]
-3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"] 
-4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022',"What is Microsoft's growth in revenue over 2019,2020,2021 and 2022"]
-5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Microsoft's revenue in 2019","What is Microsoft's revenue in 2020","What is Microsoft's revenue in 2021","What is Microsoft's revenue in 2022"]
-6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]
+Guidelines:
+
+1. Break the original question into manageable parts that are easy to answer. Focus on extracting straightforward facts or basic data.
+2. The list of simpler questions does not need to fully address the original question. That can be handled in subsequent steps.
+3. If the original question is inherently simple and can be solved in one iteration, break it into the necessary questions to directly answer it.
+4. If the original question is complex, focus only on gathering the necessary foundational data or initial components.
+5. Ensure the simpler questions align with financial concepts, such as comparing company metrics, calculating parameters, or retrieving data.
+6. Dont ask for definitions or meanings
+
+Here are some examples
+
+EXAMPLE 1
+
+##INPUT: Question: How has the market share of Amazon and Walmart evolved in the US retail sector over the last five years, and what key factors contributed to these changes?
+##OUTPUT: ["What was Amazon’s market share in the US retail sector for each of the last five years?","What was Walmart’s market share in the US retail sector for each of the last five years?","What were Amazon’s annual revenues from retail in the US for the last five years?","What were Walmart’s annual revenues from retail in the US for the last five years?"]
+
+EXAMPLE 2
+
+##INPUT: Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
+##OUTPUT: ["What were Apple’s annual revenues for the last three years?","What were Microsoft’s annual revenues for the last three years?","What were Apple’s net profits for the last three years?","What were Microsoft’s net profits for the last three years?"]
+
+EXAMPLE 3
+
+##INPUT: How do Alibaba and Amazon compare in terms of revenue growth in their primary markets (China and the US) and emerging markets over the last three years?
+##OUTPUT: ["What were Alibaba’s revenues from China for the last three years?","What were Amazon’s revenues from the US for the last three years?","What were Alibaba’s revenues from emerging markets for the last three years?","What were Amazon’s revenues from emerging markets for the last three years?"]
+
+Now do it for this input
 """
 
 question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
     [
         ("system", _decomposer_system_prompt_v5),
-        ("human", "Question: {question}"),
+        ("human", "##INPUT: {question}\n##OUTPUT:"),
     ]
 )
 question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_output(
@@ -175,14 +192,49 @@ class SufficientAnswer(BaseModel):
     )
 
 sufficient_answer_prompt_system = """
-I will be giving you a question and an answer. Check if the question is being completely answered by the given answer. 
-If the answer is sufficient, reply back with 'Sufficient', else give a comment on which part of the question is not answered yet.
+You are an answer auditing agent. Your task is to assess whether the provided answers from the subquestions fully answer the original question
+
+If the answers fully addresses every part of the question, your output should only be the single word: 'Yes'. Do not explain or add any additional commentary.
+
+If the answer does not fully address the question, your output should clearly specify which part(s) of the question remain unaddressed or incomplete. Be concise and point out only the missing elements without providing any explanations or opinions.
+
+Your output must strictly follow this format:
+
+If sufficient: Sufficient
+If not sufficient: State the specific missing parts.
+
+Example 1: Fully Answered
+
+Question: Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
+Answer: In 2022, Apple reported R&D expenditures of approximately $27 billion, while Google spent about $31 billion, resulting in Google outspending Apple by $4 billion. In 2023, Apple's R&D spending increased to around $30 billion, whereas Google's expenditures rose to approximately $35 billion, with Google again surpassing Apple by $5 billion.
+Output: Sufficient
+
+Example 2: Partially Answered
+
+Question: Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
+Answer: In 2022, Apple reported R&D expenditures of approximately $27 billion, while Google spent about $31 billion. In 2023, Apple's R&D spending increased to around $30 billion, whereas Google's expenditures rose to approximately $35 billion.
+Output: The answer provides the absolute R&D expenditures for Apple and Google for the years 2022 and 2023 but does not compare these figures between the companies for each year.
+
+Example 3: Fully Answered
+
+Question: Final query: What is the capital of France, and what are the two most famous landmarks in the city?
+Answer: The capital of France is Paris, and two of its most famous landmarks are the Eiffel Tower and the Louvre Museum.
+Output: Sufficient
+
+Example 4: Partially Answered
+
+Question: Final query: What is the capital of France, and what are the two most famous landmarks in the city?
+Answer: The capital of France is Paris.
+Output: The answer provides the capital of France but does not mention the two most famous landmarks in the city.
+
+You will be getting the Question and Answer now
+
 """
 
 sufficient_answer_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", sufficient_answer_prompt_system),
-        ("human", "Question: {question} \nAnswer: {answer}"),
+        ("human", "##Input:\nQuestion: {question}\n Subquestion Answer pairs {qa_pairs}\n##Output:"),
     ]
 )
 check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
@@ -559,7 +611,7 @@ def critic_node(state: state.OverallState):
     return state
 
 
-
+## QUESTION COMBINED V1
 
 class CombinedQuestion(BaseModel):
     """The structure for combined question generated by the combining the question and answer of the previous question."""
@@ -647,6 +699,9 @@ def combine_questions(child_questions, child_answers, next_question):
         CombinedQuestion
     )
     return combined_question.invoke(combined_question_input).combined_question
+
+
+
 # System prompt for combining answers
 _answer_combiner_system_prompt = """
 Combine the answers to the child questions with the next question to generate a clear and concise answer.
@@ -746,12 +801,182 @@ answers_combiner = answers_combination_prompt | llm.with_structured_output(
     CombinedAnswer
 )
 
+### REPEATER WORKFLOW
+
+##QUESTION COMBINER FOR REPEATER WORKFLOW (V2)
+'''
+class CombinedQuestion2(BaseModel):
+    """The structure for combined question generated by the combining the question and answer of the previous question."""
+
+    combined_question: str = Field(
+        description="The combined question generated from the given question and answer of the previous question."
+    )
+    sufficient: str =Field(
+        description="Yes or No based on if the question is sufficiently answered"
+    )
+'''
+
+#TODO - Put in good few shot examples to diregard questions of that sort
+# System prompt for combining questions
+_question_combiner_system_prompt_v3 = """
+You are tasked with generating an improved follow-up question that consolidates the provided follow-up question with the answers to its associated child questions. Follow these rules:
+1. Combine the follow-up question with the provided answers from the child questions into a single, concise question that incorporates all necessary details.
+2. If any child answer contains phrases like "I don’t know," "unsure," or similar indications of uncertainty, exclude the related part of the question from the final improved question.
+3. Do not include any context, commentary, or explanation in the response. Return only the improved or revised follow-up question.
+4. Ensure the resulting question is clear, complete, and sufficiently detailed to elicit an effective and comprehensive answer.
+5. If there is no aspect of the question which is not answered from the question answer pairs, then strictly output "Fully Answered". If not, then continue with the previous steps
+
+
+Example 1
+
+##INPUT:
+Here are the child questions and their respective answers:
+1. What is the average efficiency rate of solar panels?: The average efficiency of solar panels is 15–20%.
+2. What is the efficiency rate of wind turbines?: The efficiency of wind turbines typically ranges from 35–45%.
+3. How do environmental factors influence their efficiency?: Solar panels are heavily influenced by sunlight availability, while wind turbines depend on consistent wind speeds.
+
+Here is the next question to address:
+What are the key differences in energy efficiency between solar panels and wind turbines?
+
+##OUTPUT:
+What are the key differences in energy efficiency between solar panels (15–20%) and wind turbines (35–45%), and how do environmental factors like sunlight availability and wind speed affect their performance?
+
+Example 2 (Uncertainty)
+
+##INPUT:
+Here are the child questions and their respective answers:
+1. What is the primary impact of urban development on local wildlife habitats?: Urban development leads to significant habitat loss.
+2. How does it affect migration patterns?: I don’t know.
+3. Are there specific species that are most affected?:Birds and small mammals are among the most affected.
+
+Here is the next question to address:
+How does urban development affect local wildlife populations, specifically in terms of habitat loss and migration patterns?
+
+##OUTPUT:
+How does urban development affect local wildlife populations, specifically in terms of habitat loss and its impact on species like birds and small mammals?
+
+Example 3 (Fully Answered)
+
+##INPUT:
+Here are the child questions and their respective answers:
+1. How do EVs benefit the environment compared to ICE vehicles?:  EVs produce zero tailpipe emissions, reducing greenhouse gases and air pollutants compared to ICE vehicles.
+2.  What are the operational cost differences between EVs and ICE vehicles?: EVs have lower running costs due to cheaper electricity compared to fuel and fewer maintenance requirements.
+
+Here is the next question to address:
+What are the advantages of using electric vehicles (EVs) over internal combustion engine (ICE) vehicles in terms of environmental benefits and operational costs?
+
+##OUTPUT:
+Fully Answered
+
+Now do it for this input
+"""
+
+# Modified human prompt to include child questions and answers
+question_combination_prompt_v3 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _question_combiner_system_prompt_v3),
+        (
+            "human",
+            """##INPUT
+            Here are the child questions and their respective answers:
+{child_questions_and_answers}
+
+Here is the next question to address:
+{next_question}
+
+##OUTPUT:
+""",
+        ),
+    ]
+)
+
+def combine_questions_v3(child_questions, child_answers, next_question):
+    """
+    Combines child questions, answers, and a follow-up question into a new concise question.
+    
+    :param child_questions: List of child questions.
+    :param child_answers: List of answers corresponding to the child questions.
+    :param next_question: The follow-up question for the next step.
+    :return: The combined question.
+    """
+    # Format child questions and answers
+    child_qa_formatted = format_child_questions_and_answers(child_questions, child_answers)
+    
+    # Generate the new question
+    combined_question_input = {
+        "child_questions_and_answers": child_qa_formatted,
+        "next_question": next_question,
+    }
+    combined_question = question_combination_prompt_v3 | llm.with_structured_output(
+        CombinedQuestion
+    )
+    return combined_question.invoke(combined_question_input).combined_question
+
+
 ## MAKING ANSWER COMBNINER FOR THE REPEATER WORKFLOW
 
 _answer_combiner_system_prompt2 = """
 
-I would be sending a question and a series of answers which answer the question partially
-You have to generate one final answer using these partial answers, to answer the original question to your best capability
+You are an answering agent tasked with synthesizing a comprehensive and coherent answer to an original question. You will be provided with the original question and a list of subquestions along with their corresponding answers. Your task is to:
+1.Use the answers to the subquestions to construct a single, complete, and well-structured answer to the original question.
+2.Ensure the final answer is clear, concise, and incorporates all relevant details from the subquestions.
+3.If any subquestion's answer is uncertain or incomplete (e.g., "I don’t know"), exclude those parts from the final answer while maintaining coherence.
+4.Return only the final synthesized answer to the original question.
+
+Here are some examples
+
+Example 1
+##INPUT:
+Original Question:  What were the R&D expenditures for Google and Amazon in 2021 and 2022, and how do they compare in terms of percentage growth?
+
+Question Answer Pairs
+
+What were Google’s R&D expenditures in 2021 and 2022?: Google spent $31 billion in 2021 and $35 billion in 2022.
+What were Amazon’s R&D expenditures in 2021 and 2022?: Amazon spent $56 billion in 2021 and $64 billion in 2022.
+How do their percentage growth rates compare?:Google’s R&D expenditures grew by 12.9%, while Amazon’s grew by 14.3%.
+
+##OUTPUT: In 2021 and 2022, Google’s R&D expenditures grew from $31 billion to $35 billion, representing a 12.9% growth rate. Amazon’s R&D expenditures grew from $56 billion to $64 billion, a 14.3% growth rate. Amazon consistently spent more on R&D than Google during this period.
+
+Example 2 
+##INPUT:
+Original Question: What are the main contributors to urban air pollution, and how do they vary between developed and developing countries?
+
+Question Answer Pairs
+
+What are the primary sources of air pollution in urban areas?: The primary sources are vehicle emissions, industrial activities, and construction dust.
+Do these sources differ between developed and developing countries?: Yes, industrial activities are more prominent in developing countries, while vehicle emissions dominate in developed countries.
+What measures are being taken to reduce air pollution globally?: I don’t know.
+
+##OUTPUT: The main contributors to urban air pollution include vehicle emissions, industrial activities, and construction dust. In developing countries, industrial activities are a more prominent source of pollution, while vehicle emissions dominate in developed countries.
+
+Example 3 
+##INPUT:
+Original Question: How does the debt-to-equity ratio of IBM compare to Oracle over the last five years?
+
+Question Answer Pairs
+
+What is IBM’s debt-to-equity ratio over the last five years?: IBM’s debt-to-equity ratio averaged 3.1 over the last five years.
+What is Oracle’s debt-to-equity ratio over the last five years?: Oracle’s debt-to-equity ratio averaged 5.4 over the last five years.
+Have their trends been stable or fluctuating?: IBM’s ratio has been stable, while Oracle’s ratio has fluctuated significantly, peaking at 6.2 in 2022.
+
+##OUTPUT: Over the last five years, IBM’s debt-to-equity ratio averaged 3.1 and remained stable, while Oracle’s averaged 5.4 but fluctuated significantly, peaking at 6.2 in 2022.
+
+Example 4 
+##INPUT:
+Original Question: How do the operating expenses and profitability of Netflix and Disney compare in 2022?
+
+Question Answer Pairs
+
+What were Netflix’s operating expenses in 2022?: Netflix reported operating expenses of $25 billion in 2022.
+What were Disney’s operating expenses in 2022?: I don’t know.
+How do Netflix and Disney compare in terms of profitability in 2022?: Netflix had a net profit margin of 16%, while Disney had a net profit margin of 12%.
+
+##OUTPUT: In 2022, Netflix reported operating expenses of $25 billion. In terms of profitability, Netflix had a net profit margin of 16%, compared to Disney’s 12%. No data was available for Disney’s operating expenses.
+
+
+Do it for this input now
+
+
 """
 
 answers_combination_prompt2 = ChatPromptTemplate.from_messages(
@@ -759,9 +984,11 @@ answers_combination_prompt2 = ChatPromptTemplate.from_messages(
         ("system", _answer_combiner_system_prompt2),
         (
             "human",
-            """Here is the original question {question}
+            """##INPUT:\nOriginal Question: {original_question}
 
-Here are the answers: \n{answer}""",
+Question Answer Pairs:\n{decomposed_qa_pairs}
+
+##OUTPUT: """,
         ),
     ]
 )
@@ -858,14 +1085,17 @@ def combine_answer_v3(state:state.OverallState):
         return {"final_answer": state['final_answer'], "messages": [AIMessage(role="Chatbot",content=combined_answer)]
                 ,"clarifying_questions":[]}
     '''
+
+    #question_trees=state['question_tree_store']
+    qa_pairs='\n'.join(state['qa_pairs'])
+    
                 
     original_question = state["question"]
-    answers='\n'.join(state['sufficient_answers'])
     
     combined_answer = answers_combiner2.invoke(
         {
             "original_question": original_question,
-            "decomposed_qa_pairs": answers,
+            "decomposed_qa_pairs": qa_pairs,
         }
     )
     combined_answer = combined_answer.combined_answer

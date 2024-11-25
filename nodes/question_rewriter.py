@@ -96,7 +96,7 @@ hyde_prompt = ChatPromptTemplate.from_messages(
         ),
     ]
 )
-hyde_rewriter = hyde_prompt | llm | StrOutputParser()
+hyde_rewriter = hyde_prompt | llm.with_structured_output(Hyde_doc) 
 
 def rewrite_with_hyde(state: state.InternalRAGState):
     """
@@ -126,7 +126,8 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     
 
     # Generate hypothetical document and re-write question based on it
-    better_question = hyde_rewriter.invoke({"question": question})
+    # better_question = hyde_rewriter.invoke({"question": question})
+    hyde_better_question=hyde_rewriter.invoke({"question": question}).Hyde_ans
     
     # better_question = better_question + 'xxxxxxxxxx'
     
@@ -141,5 +142,13 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     else : 
         rewriting_question = question_rewriter.invoke({"question" : question})
 
-    better_question = better_question+ 'xxxxxxxxxx' + rewriting_question
+    better_question = hyde_better_question+ 'xxxxxxxxxx' + rewriting_question
+
+    not_list=['*','+','-','<', '>', ]
+    not_with_black_s_list=['(',')',':','[',']','^','`','{','}']
+    better_question = hyde_better_question + "\n" + rewriting_question
+    better_question = ''.join([f'\\{char}' if char in not_list else char for char in better_question])
+    better_question = ''.join(['~' if char in not_with_black_s_list else char for char in better_question])
+    print('<<<<'+better_question + '>>>>>>')
+    
     return {"documents": documents, "question": better_question , "metadata_retries" : metadata_retries , "prev_node" : nodes.rewrite_with_hyde.__name__ }

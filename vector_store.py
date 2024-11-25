@@ -172,7 +172,7 @@ if __name__ == "__main__":
     
     doc_store_st=DocumentStore(
         *sources,
-        retriever_factory=hybrid_index_factory,
+        retriever_factory=knn_index, 
         splitter=None,  # OpenParse parser handles the chunking
         parser=parser,
     )

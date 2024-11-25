@@ -1,126 +1,77 @@
 Initializing Chatbot...
 ---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
+----FILTERING NOT POSSIBLE----ENDING WORKFLOW----
 No conversation history available.
-User : What was Apple's annual revenue?
+Initializing Chatbot...
+---PROCESSING QUERY---
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : What are the differences between Apple and Google in terms of their products and services?
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What was Apple's annual revenue for the most recent fiscal year?
+Refined Question: What are the differences between Apple and Google regarding their products and services?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
 ---ASKING USER FOR CLARIFICATIONS---
 ---RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What was Apple's total annual revenue for the most recent fiscal year, expressed in Indian Rupees (INR)?
+----Final query: What are the general differences between Apple and Google regarding their products and services, without focusing on specific categories, recent developments, or particular comparison metrics?
 ---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
-------Decomposed question groups: [["What was Apple's total annual revenue for the most recent fiscal year in USD?", 'What is the current exchange rate from USD to INR?', "What is Apple's total annual revenue for the most recent fiscal year expressed in INR?"]]
+------Decomposed question groups: [['What are the main product lines offered by Apple?', 'What are the main product lines offered by Google?'], ['What types of services does Apple provide?', 'What types of services does Google provide?'], ['How does Apple approach product design and user experience?', 'How does Google approach product design and user experience?'], ['What are the key differences in the ecosystems created by Apple and Google?']]
+---Generator Critic---
+------Critic Suggestion: Suggested Changes:
+1. The first two parallel subquestions should be revised to focus on the general differences rather than just listing product lines:
+   - Revise to: 
+     - "What are the general differences in the product offerings of Apple and Google?"
+     - "What are the general differences in the types of services provided by Apple and Google?"
+2. The last parallel subquestion should be split into two separate questions to ensure clarity and focus:
+   - Revise to: 
+     - "What are the key differences in the ecosystem created by Apple?"
+     - "What are the key differences in the ecosystem created by Google?"  
+ Critic Count: 1
 ---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
----COMBINING ALL THE DECOMPOSED ANSWERS---
-Combined answer: Apple's total annual revenue for the most recent fiscal year was approximately $394.3 billion. To express this figure in Indian Rupees (INR), we need to consider the current exchange rate. As of the latest data, the exchange rate is roughly 1 USD = 83 INR. Therefore, when we convert Apple's revenue into INR, it amounts to approximately 32.7 trillion INR (394.3 billion USD * 83 INR/USD). This conversion highlights the significant scale of Apple's financial performance in the global market.
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : What is the current financial status of Google?
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What is the current financial status of Google as of October 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : What were Apple's total profits in 2022?
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were Apple's total profits in 2022?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What was Apple's net profit in 2022 reported in Indian Rupees (INR)?
 ---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
-------Decomposed question groups: [["What was Apple's net profit in 2022 reported in USD?", 'What was the exchange rate of USD to INR in 2022?', 'What is the net profit in INR by converting the USD amount using the exchange rate?']]
+------Decomposed question groups: [['What are the general differences in the product offerings of Apple and Google?'], ['What are the general differences in the types of services provided by Apple and Google?'], ['How does Apple approach product design and user experience?', 'How does Google approach product design and user experience?'], ['What are the key differences in the ecosystem created by Apple?', 'What are the key differences in the ecosystem created by Google?']]
+---Generator Critic---
+------Critic Suggestion: Suggested Changes:
+1. The first two subquestions should be combined into a single parallel subquestion that addresses both products and services together, as they are closely related. 
+   - Revised Subquestion: "What are the general differences in the product and service offerings of Apple and Google?"
+
+2. The third and fourth subquestions are well-structured but could be more directly related to the original question by removing the specific focus on design and ecosystem. Instead, they should be framed to align with the general differences theme. 
+   - Revised Subquestions:
+     - "What are the general differences in Apple's approach to product design and user experience?"
+     - "What are the general differences in Google's approach to product design and user experience?"
+     - "What are the general differences in the ecosystems created by Apple and Google?"
+
+This way, the subquestions will more effectively address the original question without focusing on specific categories or metrics.  
+ Critic Count: 2
 ---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
----COMBINING ALL THE DECOMPOSED ANSWERS---
-Combined answer: In 2022, Apple reported a net profit of approximately $99.8 billion USD. To convert this figure into Indian Rupees (INR), we can use the average exchange rate for that year, which was around 75.5 INR per USD. Therefore, Apple's net profit in Indian Rupees would be calculated as follows:
-
-99.8 billion USD * 75.5 INR/USD = approximately 7,530 billion INR, or 7.53 trillion INR.
-
-This conversion highlights the significant scale of Apple's profitability in the Indian currency.
-Initializing Chatbot...
+---DECOMPOSING QUESTION IN SERIES AND PARALLEL---
+------Decomposed question groups: [['What are the general differences in the product and service offerings of Apple and Google?'], ["What are the general differences in Apple's approach to product design and user experience?"], ["What are the general differences in Google's approach to product design and user experience?"], ['What are the general differences in the ecosystems created by Apple and Google?']]
+---Generator Critic---
+------Critic Suggestion: Suggested Changes:
+1. The first proposed subquestion is too broad and overlaps with the other subquestions. It should be removed to avoid redundancy.
+2. The subquestions regarding product design and user experience for both Apple and Google should be combined into a single parallel subquestion to streamline the focus on their approaches. 
+   - Revised Subquestions:
+     [
+       ["What are the general differences in Apple's approach to product design and user experience?"],
+       ["What are the general differences in Google's approach to product design and user experience?"],
+       ["What are the general differences in the ecosystems created by Apple and Google?"]
+     ]
+3. Ensure that the subquestions remain focused on general differences without delving into specific categories or metrics.  
+ Critic Count: 3
+---RUNNING RAG AGENT ON ALL QUERIES IN PARALLEL---
 ---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-Initializing Chatbot...
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-Initializing Chatbot...
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare.
+Using the last 5 messages for context.
+User : Please provide more details about the revenue.
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: Can you provide a comparison of different topics or items?
+Refined Question: Can you provide more details about the revenue of Apple and Google, particularly in relation to their products and services?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
 ---ASKING USER FOR CLARIFICATIONS---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What were the total R&D revenues in absolute values for Apple and Google for the years 2022 and 2023, and how do these figures compare between the two companies for each year?
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the business models and market strategies of Apple and Google.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: Can you compare the business models and market strategies of Apple and Google?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the research and development revenue of Apple and Google.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the research and development revenues of Apple and Google for the most recent fiscal year?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the total research and development revenues of Apple and Google for the most recent fiscal year, broken down by their respective divisions? Please provide the figures in absolute terms.
 Initializing Chatbot...
 ---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
@@ -130,58 +81,23 @@ Initializing Chatbot...
 ---PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the business models, product offerings, and market strategies of Apple and Google.
+User : Compare the revenue of Apple and Google.
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: Can you compare the business models, product offerings, and market strategies of Apple and Google?
+Refined Question: What is the revenue comparison between Apple and Google for the most recent fiscal year?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final Query: Please provide a detailed comparison of the business models of Apple and Google, focusing specifically on their hardware product offerings and market strategies for the years 2022 and 2023. The comparison should emphasize revenue as a key metric.
-Initializing Chatbot...
----PROCESSING QUERY---
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
-User : Compare the research and development revenue of Google and Apple.
+User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
 -----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the research and development revenues of Google and Apple for the most recent fiscal year?
+Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
 Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the total research and development revenues for the most recent fiscal year for Google and Apple, broken down by their specific divisions? Please provide the figures in absolute terms.
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the R&D revenue of Google and Apple for the years 2022 and 2023.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the R&D revenues of Google and Apple for the years 2022 and 2023?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the total R&D revenues of Google and Apple in USD for the years 2022 and 2023? Please provide the figures without any additional context or analysis.
-Initializing Chatbot...
----PROCESSING QUERY---
----CHECKING FOR HARMFUL CONTENT---
-No conversation history available.
-User : Compare the research and development revenue of Apple and Google.
------PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
-Refined Question: What are the research and development revenues of Apple and Google for the most recent fiscal year?
-Trigger RAG Pipeline: True
-RAG pipeline will be triggered.
----GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
----ASKING USER FOR CLARIFICATIONS---
----RESUMING WITH CLARIFICATIONS---
-----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the total research and development revenues for the most recent fiscal year for Apple and Google, broken down by their respective divisions? Please provide the figures in absolute terms.
+----Final query: What were the total R&D expenditures of Apple and Google for the years 2022 and 2023, and what is the combined total for both companies in each of those years? Please do not include specific segments of R&D such as product development or software innovation.
+----CHECKING REPEATER ONCE----
 ---CHECKING FOR HARMFUL CONTENT---
 No conversation history available.
 User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
@@ -191,4 +107,291 @@ Trigger RAG Pipeline: True
 RAG pipeline will be triggered.
 ---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
 ----FINAL REFINED QUERY FOR RETRIEVAL---
-----Final query: What are the total R&D revenues in absolute dollar amounts for Apple and Google for the years 2022 and 2023? Please provide the figures without any additional context such as industry benchmarks or historical trends.
+----Final query: Please provide a comparison of the total R&D revenues for Apple and Google for the years 2022 and 2023, without a specific format requirement.
+----CHECKING REPEATER ONCE----
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total R&D expenditures of Apple and Google for the years 2022 and 2023, and how do these figures compare between the two companies? Please provide a comparison without focusing on specific segments of R&D.
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total R&D expenditures of Apple and Google for the years 2022 and 2023, and how do these figures compare between the two companies? Please provide overall figures without segmenting specific areas of R&D.
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D revenue of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D revenues of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the total R&D expenditures of Apple and Google for the years 2022 and 2023, and can you provide a comparison of these expenditures between the two companies for each year? Please present the data in a straightforward format without any specific layout requirements.
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the research and development revenue of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What are the research and development revenues of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: Please provide a table showing the total research and development revenues of Apple and Google for the years 2022 and 2023, highlighting the trends over these two years.
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the research and development expenditure of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What are the research and development expenditures of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What are the absolute figures for the research and development expenditures of Apple and Google in the hardware segment for the years 2022 and 2023, and how do these expenditures compare between the two companies?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the research and development expenditure of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What are the research and development expenditures of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What are the absolute research and development expenditures of Apple and Google for the years 2022 and 2023, and how do these figures compare between the two companies?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditures for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
+----CHECKING REPEATER ONCE----
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What are the R&D expenditures of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What are the total R&D expenditures of Apple and Google in absolute terms for the years 2022 and 2023, and how do these figures compare between the two companies?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
+----CHECKING REPEATER ONCE----
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditures of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures of Apple and Google for the years 2022 and 2023, as reported in their annual reports or 10-K filings? Additionally, please include a comparison of the R&D expenditures between Apple and Google for those years.
+----CHECKING REPEATER ONCE----
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure of Apple and Google for the years 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What are the R&D expenditures of Apple and Google for the years 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What are the total R&D expenditures in absolute terms for Apple and Google for the years 2022 and 2023, and how do these expenditures compare between the two companies?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please provide the data without any additional context or influencing factors.
+----CHECKING REPEATER ONCE----
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
+----CHECKING REPEATER ONCE----
+---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these expenditures compare between the two companies for each year?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute dollar amounts of R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the expenditures between the two companies for each year?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
+----CHECKING REPEATER ONCE----
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute dollar amounts of R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these expenditures compare between the two companies for each year?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute dollar amounts of R&D expenditures for Apple and Google in 2022 and 2023, with a focus on individual company expenditures?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, along with a comparison between the two companies, without including comparisons to previous years' expenditures?
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute dollar amounts of R&D expenditures for Apple and Google in 2022 and 2023, with a focus on comparing the two companies for each year?
+----CHECKING REPEATER ONCE----
+----CHECKING REPEATER ONCE----
+---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---
+Combined answer: In 2022, Apple reported R&D expenditures of approximately $27.7 billion, while Google allocated around $31.6 billion, indicating that Google outspent Apple by about $3.9 billion. In 2023, Apple’s R&D expenditures amounted to approximately $27 billion, whereas Google reported around $39 billion, resulting in a significant difference of about $12 billion in favor of Google. This highlights Google's more aggressive investment strategy in technology innovation compared to Apple for both years.
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Compare the R&D expenditure for Apple and Google in 2022 and 2023.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What were the R&D expenditures for Apple and Google in 2022 and 2023?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, including a comparison between the two companies for each year? Please exclude any specific segments of R&D spending, such as hardware versus software.
+----CHECKING REPEATER ONCE----
+----CHECKING REPEATER ONCE----
+---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---
+Combined answer: In 2022, Apple’s total R&D expenditures amounted to approximately $26.3 billion, while Google’s total R&D expenditures were $39.5 billion. This indicates that Google outspent Apple by about $13.2 billion that year. In 2023, Apple reported R&D expenditures of approximately $27 billion, whereas Google’s expenditures reached around $39 billion, resulting in a $12 billion difference in favor of Google. This reflects Google's broader technological focus, particularly in areas such as artificial intelligence and cloud computing, compared to Apple's emphasis on product innovation and development.
+---CHECKING FOR HARMFUL CONTENT---
+No conversation history available.
+User : Please provide details on the energy storage products offered by Tesla in 2022, information on the specific vehicle that began production and delivery in December 2022, and insight into all electric vehicles manufactured by Tesla in 2022.
+-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----
+Refined Question: What energy storage products did Tesla offer in 2022, which specific vehicle began production and delivery in December 2022, and what electric vehicles were manufactured by Tesla in 2022?
+Trigger RAG Pipeline: True
+RAG pipeline will be triggered.
+---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---
+----FINAL REFINED QUERY FOR RETRIEVAL---
+----Final Query: Please provide a detailed description of the energy storage products offered by Tesla in 2022, including specifications and applications. Additionally, I would like information on all Tesla vehicle models that began production and delivery in December 2022, as well as a comprehensive list of all electric vehicles manufactured by Tesla in 2022, including production numbers and specifications.
+----CHECKING REPEATER ONCE----

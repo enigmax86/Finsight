@@ -184,27 +184,27 @@ class FinancialDatabase:
             conn.close()
 
 # Initialize the database
-# db = FinancialDatabase()
+db = FinancialDatabase()
 
 # db.reset_database()
 
-# report = {
-#     'company_name': None, 
-#     'year': None, 
-#     'quarter': None, 
-#     'type': 'Annual Report',
-#     'topics': {'revenue', 'profits', 'growth'}
-# }
-# db.insert_report(report)
+report = {
+    'company_name': None, 
+    'year': None, 
+    'quarter': None, 
+    'type': 'Annual Report',
+    'topics': {'revenue', 'profits', 'growth'}
+}
+db.insert_report(report)
 
-# report = {
-#     'company_name': 'Apple Inc',
-#     'year': '2023',
-#     'quarter': 'Q1',
-#     'type': 'Annual Report',
-#     'topics': {'revenue', 'profits', 'growth'}
-# }
-# db.insert_report(report)
+report = {
+    'company_name': 'Apple Inc',
+    'year': '2023',
+    'quarter': 'Q1',
+    'type': 'Annual Report',
+    'topics': {'revenue', 'profits', 'growth'}
+}
+db.insert_report(report)
 
 # report = {
 #     'company_name': 'Apple Inc',
