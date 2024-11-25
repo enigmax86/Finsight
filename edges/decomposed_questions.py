@@ -130,9 +130,20 @@ def send_1_layer_decomposed_questions(state: state.InternalRAGState):
         for question in x_layer_questions
     ]
 
+def send_first_set_of_decomposed_questions(state: state.OverallState):
+    question_tree = state["question_tree"]
+    depth = get_max_depth(question_tree)
+    x_layer_questions = get_nodes_by_layer(question_tree, depth)
+    return [
+        Send(
+            f"rag_{depth}_layer",
+            {"question": question.question, "question_tree": question_tree},
+        )
+        for question in x_layer_questions
+    ]
+
+
 ## REPEATER WORKFLOW
-
-
 
 def aggregate_child_answers(root):
     # If the node has no children, there's nothing to aggregate
@@ -165,11 +176,10 @@ def repeat_3(state:state.OverallState):
 def check_answer_fit_1(state: state.OverallState):
     log_message(f"----CHECKING REPEATER ONCE----")
     
-    last=state['question_store'][-1]
 
-    
+    answered=state['sufficient']
 
-    if(last=='Fully Answered'):
+    if(answered=='Yes'):
         #return "combine_answer_v3"
         return "combine_answer_v3"
     else:
@@ -178,22 +188,11 @@ def check_answer_fit_1(state: state.OverallState):
 def check_answer_fit_2(state: state.OverallState):
     log_message(f"----CHECKING REPEATER ONCE----")
     
-    last=state['question_store'][-1]
+    answered=state['sufficient']
 
-    if(last=='Fully Answered'):
+    if(answered=='Fully Answered'):
         #return "combine_answer_v3"
         return "combine_answer_v3"
     else:
         return "decomposer_node_3"
 
-def send_first_set_of_decomposed_questions(state: state.OverallState):
-    question_tree = state["question_tree"]
-    depth = get_max_depth(question_tree)
-    x_layer_questions = get_nodes_by_layer(question_tree, depth)
-    return [
-        Send(
-            f"rag_{depth}_layer",
-            {"question": question.question, "question_tree": question_tree},
-        )
-        for question in x_layer_questions
-    ]

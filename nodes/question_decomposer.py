@@ -189,47 +189,57 @@ question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_
 )
 
 class SufficientAnswer(BaseModel):
-    """This either holds "Sufficient Answer if the answer is good, or holds the Comments on which part of the question is still unanswered"""
+    """Yes or No if the original question based on qa pairs"""
 
     sufficient_answer: str = Field(
-        description="The combined question generated from the given question and answer of the previous question."
+        description="Yes or No if the original question based on qa pairs"
     )
 
 sufficient_answer_prompt_system = """
-You are an answer auditing agent. Your task is to assess whether the provided answers from the subquestions fully answer the original question
+You are an answer auditing agent. Your task is to assess whether the subquestions and their answers fully answer the original question
 
 If the answers fully addresses every part of the question, your output should only be the single word: 'Yes'. Do not explain or add any additional commentary.
 
-If the answer does not fully address the question, your output should clearly specify which part(s) of the question remain unaddressed or incomplete. Be concise and point out only the missing elements without providing any explanations or opinions.
+If the answer does not fully address the question, your output should only be the single word: 'No'.
 
 Your output must strictly follow this format:
 
-If sufficient: Sufficient
-If not sufficient: State the specific missing parts.
+If sufficient: Yes
+If not sufficient: No
 
 Example 1: Fully Answered
 
-Question: Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
-Answer: In 2022, Apple reported R&D expenditures of approximately $27 billion, while Google spent about $31 billion, resulting in Google outspending Apple by $4 billion. In 2023, Apple's R&D spending increased to around $30 billion, whereas Google's expenditures rose to approximately $35 billion, with Google again surpassing Apple by $5 billion.
-Output: Sufficient
+##INPUT
+Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
+What were Apple’s annual revenues for the last three years?: Apple’s annual revenues were $365 billion in 2021, $394 billion in 2022, and $412 billion in 2023.
+What were Microsoft’s annual revenues for the last three years?: Microsoft’s annual revenues were $168 billion in 2021, $198 billion in 2022, and $211 billion in 2023.
+What were Apple’s net profits for the last three years?: Apple’s net profits were $95 billion in 2021, $98 billion in 2022, and $101 billion in 2023.
+What were Microsoft’s net profits for the last three years?: Microsoft’s net profits were $61 billion in 2021, $72 billion in 2022, and $75 billion in 2023.   
+##Output: Yes
 
 Example 2: Partially Answered
 
-Question: Final query: What were the absolute R&D expenditures for Apple and Google in 2022 and 2023, and how do these figures compare between the two companies for each year? Please exclude any specific context or factors influencing the expenditures.
-Answer: In 2022, Apple reported R&D expenditures of approximately $27 billion, while Google spent about $31 billion. In 2023, Apple's R&D spending increased to around $30 billion, whereas Google's expenditures rose to approximately $35 billion.
-Output: The answer provides the absolute R&D expenditures for Apple and Google for the years 2022 and 2023 but does not compare these figures between the companies for each year.
+##INPUT
+Question: How do the revenue growth rates of Amazon and Microsoft compare over the last five years?
+What were Amazon’s revenues for the last five years?: Amazon’s revenues were $469 billion in 2022, $469 billion in 2021, and $386 billion in 2020.
+What were Microsoft’s revenues for the last five years?: Microsoft’s revenues were $168 billion in 2022, $168 billion in 2021, and $143 billion in 2020.
+##Output: No
 
 Example 3: Fully Answered
 
-Question: Final query: What is the capital of France, and what are the two most famous landmarks in the city?
-Answer: The capital of France is Paris, and two of its most famous landmarks are the Eiffel Tower and the Louvre Museum.
-Output: Sufficient
+##INPUT
+Question: How do the market capitalizations of Meta and Netflix compare as of 2023?
+What is Meta’s market capitalization as of 2023?: Meta’s market capitalization is $850 billion in 2023.
+What is Netflix’s market capitalization as of 2023?: Netflix’s market capitalization is $220 billion in 2023.
+##Output: Yes
 
 Example 4: Partially Answered
 
-Question: Final query: What is the capital of France, and what are the two most famous landmarks in the city?
-Answer: The capital of France is Paris.
-Output: The answer provides the capital of France but does not mention the two most famous landmarks in the city.
+##INPUT
+Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
+What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
+What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.
+##OUTPUT: No
 
 You will be getting the Question and Answer now
 
@@ -238,7 +248,7 @@ You will be getting the Question and Answer now
 sufficient_answer_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", sufficient_answer_prompt_system),
-        ("human", "##Input:\nQuestion: {question}\n Subquestion Answer pairs {qa_pairs}\n##Output:"),
+        ("human", "##Input:\nQuestion: {question}\n {qa_pairs}\n##Output: "),
     ]
 )
 check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
@@ -857,7 +867,6 @@ You are tasked with generating an improved follow-up question that consolidates 
 2. If any child answer contains phrases like "I don’t know," "unsure," or similar indications of uncertainty, exclude the related part of the question from the final improved question.
 3. Do not include any context, commentary, or explanation in the response. Return only the improved or revised follow-up question.
 4. Ensure the resulting question is clear, complete, and sufficiently detailed to elicit an effective and comprehensive answer.
-5. If there is no aspect of the question which is not answered from the question answer pairs, then strictly output "Fully Answered". If not, then continue with the previous steps
 
 
 Example 1
@@ -888,18 +897,6 @@ How does urban development affect local wildlife populations, specifically in te
 ##OUTPUT:
 How does urban development affect local wildlife populations, specifically in terms of habitat loss and its impact on species like birds and small mammals?
 
-Example 3 (Fully Answered)
-
-##INPUT:
-Here are the child questions and their respective answers:
-1. How do EVs benefit the environment compared to ICE vehicles?:  EVs produce zero tailpipe emissions, reducing greenhouse gases and air pollutants compared to ICE vehicles.
-2.  What are the operational cost differences between EVs and ICE vehicles?: EVs have lower running costs due to cheaper electricity compared to fuel and fewer maintenance requirements.
-
-Here is the next question to address:
-What are the advantages of using electric vehicles (EVs) over internal combustion engine (ICE) vehicles in terms of environmental benefits and operational costs?
-
-##OUTPUT:
-Fully Answered
 
 Now do it for this input
 """

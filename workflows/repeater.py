@@ -5,8 +5,8 @@ from langgraph.types import Send
 
 import state, nodes, edges
 from utils import log_message
-from nodes.question_decomposer import question_decomposer_v4, question_decomposer_v5,question_decomposer_v6,question_combiner, combine_questions_v3
-from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
+from nodes.question_decomposer import question_decomposer_v4, question_decomposer_v5,question_decomposer_v6,question_combiner, combine_questions_v3, check_sufficient
+from .rag_e2e import rag_e2e
 from nodes.question_decomposer import question_combiner_v2
 
 # Define the QuestionNode class
@@ -107,7 +107,7 @@ def decomposer_node_3(state: state.OverallState):
 def rag_1_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question=state["question"]
-    answer = with_doc_relevance.invoke(
+    answer = rag_e2e.invoke(
         {
             "question": question,
             "question_group_id": question_group_id,
@@ -127,7 +127,7 @@ def rag_1_time(state: state.InternalRAGState):
 def rag_2_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question=state["question"]
-    answer = with_doc_relevance.invoke(
+    answer = rag_e2e.invoke(
         {
             "question": question,
             "question_group_id": question_group_id,
@@ -146,7 +146,7 @@ def rag_2_time(state: state.InternalRAGState):
 def rag_3_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question=state["question"]
-    answer = with_doc_relevance.invoke(
+    answer = rag_e2e.invoke(
         {
             "question": question,
             "question_group_id": question_group_id,
@@ -170,15 +170,20 @@ def aggregate1(state:state.OverallState):
     aggregate_child_answers(question_tree)
     questions=[i.question for i in question_tree.children]
 
-    new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
-
     qa_pairs=[
         f"{i+1}. {question}: {answer}"
         for i, (question, answer) in enumerate(zip(questions, question_tree.child_answers))
     ]
+
+    answered=check_sufficient.invoke({"question": question,"qa_pairs":qa_pairs}).sufficient_answer
+
+    new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
+
+    
     return{
         'question_store':[new_question],
-        'qa_pairs':qa_pairs
+        'qa_pairs':qa_pairs,
+        'sufficient':answered
     #    'question_tree_store':[question_tree]
     }
 
@@ -190,16 +195,19 @@ def aggregate2(state:state.OverallState):
     aggregate_child_answers(question_tree)
     questions=[i.question for i in question_tree.children]
 
-    new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
-
     qa_pairs=[
         f"{i+1}. {question}: {answer}"
         for i, (question, answer) in enumerate(zip(questions, question_tree.child_answers))
     ]
 
+    answered=check_sufficient.invoke({"question": question,"qa_pairs":qa_pairs}).sufficient_answer
+
+    new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
+
     return{
         'question_store':[new_question],
-        'qa_pairs':qa_pairs
+        'qa_pairs':qa_pairs,
+        'sufficient':answered
     #    'question_tree_store':[question_tree]
     }
 
@@ -278,7 +286,7 @@ graph.add_conditional_edges(decomposer_node_1.__name__,
                             edges.repeat_1,
                             [rag_1_time.__name__]
                              )
-graph.add_edge(rag_1_time.__name__,aggregate1.__name__)
+graph.add_conditional_edges(rag_1_time.__name__,aggregate1.__name__)
 graph.add_conditional_edges(aggregate1.__name__, 
                             edges.check_answer_fit_1,
                             {
