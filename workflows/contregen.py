@@ -10,7 +10,7 @@ from nodes.question_decomposer import (
     question_combiner,
     combine_questions,
 )
-from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
+from .rag_e2e import rag_e2e
 from nodes.question_decomposer import question_combiner_v2
 from state import QuestionNode
 from langgraph.checkpoint.memory import MemorySaver
@@ -83,7 +83,7 @@ def decomposer_node(state: state.OverallState):
 def rag_3_layer(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    answer = with_doc_relevance.invoke(
+    answer = rag_e2e.invoke(
         {
             "question": question,
             "question_group_id": question_group_id,
@@ -111,7 +111,7 @@ def rag_2_layer(state: state.InternalRAGState):
     log_message(
         f"Combined question:  {new_question}", f"question_group{question_group_id}"
     )
-    question_node.answer = with_doc_relevance.invoke(
+    question_node.answer = rag_e2e.invoke(
         {"question": question, "question_group_id": question_group_id}
     )["answer"]
     return {"question_tree": question_tree}
@@ -133,7 +133,7 @@ def rag_1_layer(state: state.InternalRAGState):
     log_message(
         f"Combined question:  {new_question}", f"question_group{question_group_id}"
     )
-    question_node.answer = with_doc_relevance.invoke(
+    question_node.answer = rag_e2e.invoke(
         {"question": question, "question_group_id": question_group_id}
     )["answer"]
     return {"question_tree": question_tree}

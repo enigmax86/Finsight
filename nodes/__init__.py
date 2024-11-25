@@ -16,8 +16,8 @@ from .question_decomposer import (
 )
 from .question_rewriter import rewrite_question, rewrite_with_hyde
 from .web_searcher import search_web
-from .hallucination_grader import grade_hallucinations
-from .hallucination_grader_hhem import grade_hallucinations_hhem
+from .hallucination_checker import check_hallucination
+from .hallucination_checker_hhem import check_hallucination_hhem
 from .answer_grader import grade_answer
 from .HITL_query_clarifier import ask_clarifying_questions, ask_analysis_question
 from .query_refiner import refine_query
@@ -45,4 +45,4 @@ from .initial_assistant import process_query
 from .path_decision import path_decider
 from .general_llm import general_llm
 from .query_expansion import expand_question
-from .follow_up_questions_suggestor import ask_followup_questions
+from .follow_up_questions_suggestor import ask_follow_up_questions

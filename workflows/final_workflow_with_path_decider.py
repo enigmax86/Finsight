@@ -1,11 +1,10 @@
 from langgraph.graph import END, StateGraph, START
 import uuid
 
-import nodes.path_decision
 import state, nodes, edges
 from utils import log_message
 from nodes.question_decomposer import question_combiner
-from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
+from .rag_e2e import rag_e2e
 
 
 def _rag_subgraph(state: state.InternalRAGState):
@@ -27,7 +26,7 @@ def _rag_subgraph(state: state.InternalRAGState):
             )
 
         prev_question = question
-        prev_answer = with_doc_relevance.invoke(
+        prev_answer = rag_e2e.invoke(
             {"question": question, "question_group_id": question_group_id}
         )["answer"]
 
@@ -39,7 +38,7 @@ def _rag_subgraph(state: state.InternalRAGState):
 
 def _naive_rag_subgraph(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
-    answer = with_doc_relevance.invoke(
+    answer = rag_e2e.invoke(
         {"question": state["question"], "question_group_id": question_group_id}[
             "answer"
         ]

@@ -51,7 +51,7 @@ hallucination_grader = hallucination_grade_prompt | llm.with_structured_output(
 )
 
 
-def grade_hallucinations(state: state.InternalRAGState):
+def check_hallucination(state: state.InternalRAGState):
     """
     Determines whether the generated answer contains hallucinations based on supporting documents.
 
