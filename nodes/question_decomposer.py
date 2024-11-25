@@ -155,8 +155,9 @@ Guidelines:
 2. The list of simpler questions does not need to fully address the original question. That can be handled in subsequent steps.
 3. If the original question is inherently simple and can be solved in one iteration, break it into the necessary questions to directly answer it.
 4. If the original question is complex, focus only on gathering the necessary foundational data or initial components.
-5. Ensure the simpler questions align with financial concepts, such as comparing company metrics, calculating parameters, or retrieving data.
-6. Dont ask for definitions or meanings
+5. Strictly limit the number of questions to 5, no more than 5 questions should be output. 
+6. Ensure the simpler questions align with financial concepts, such as comparing company metrics, calculating parameters, or retrieving data.
+7. Dont ask for definitions or meanings
 
 Here are some examples
 
@@ -256,15 +257,36 @@ check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
 )
 
 _decomposer_system_prompt_v6 = """
-I will give you a question, and a string of partial answers to the question.
-I will also be giving you a suggestion on how the answers dont completely answer the original question.
-Now frame a set of subquestions which would be required to answer, in order to completely answer the original question.
+You are tasked with generating new, additional questions that help in answering a given original question. You will be provided with the original question and a set of question-answer pairs related to the original question. 
+Follow these steps:
+
+1.Based on the provided answers, generate additional, new questions that were not directly asked but would help in answering the original question. Focus on areas that haven't been fully explored yet.
+2. If any of the provided answers contain uncertainty or phrases like “I don’t know,” do not generate questions based on those answers.
+3. Ensure the newly generated questions are relevant to the original question and designed to further build the information necessary to answer the original question effectively.
+4. Never ask the same questions from the set of question-answer pairs given
+
+Here are some examples
+
+EXAMPLE 1
+
+##INPUT:
+#Question: How do the profitability and revenue growth of Tesla and General Motors compare over the last three years?
+#Question-answer pairs:
+What were Tesla’s annual revenues for the last three years?: Tesla’s revenues were $53 billion in 2021, $70 billion in 2022, and $80 billion in 2023.
+What were General Motors’ annual revenues for the last three years?: General Motors’ revenues were $122 billion in 2021, $130 billion in 2022, and $135 billion in 2023.
+What were Tesla’s net profit margins for the last three years?: I dont know
+What were General Motors’ net profit margins for the last three years?: General Motors’ net profit margin was 7% in 2022, and 7.5% in 2023.
+
+##OUTPUT:
+["What were Tesla’s annual operating expenses for the last three years?","What were General Motors’ annual operating expenses for the last three years?"]
+
+
 """
 
 question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
     [
         ("system", _decomposer_system_prompt_v6),
-        ("human", "Question: {question}\nAnswers: {answers}\nSuggestion: {suggestion} "),
+        ("human", "##INPUT\n#Question: {question}\n#Question-answer pairs: \n{qa_pairs}"),
     ]
 )
 question_decomposer_v6 = question_decomposition_prompt_v6 | llm.with_structured_output(

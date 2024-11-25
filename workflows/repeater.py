@@ -24,17 +24,19 @@ class QuestionNode:
         self.children.append(child)
 
 # Function to build the question tree
-def build_question_tree(question, depth=0, max_depth=1, parent_question=None,sufficient=False,sufficient_ans=None,suggestion=None):
+def build_question_tree(question, depth=0, max_depth=1, parent_question=None,sufficient=False,qa_pairs=None):
     if depth > max_depth:
         return None  # Stop building beyond max depth
 
     # Create a node for the current question
     
+    
     current_node = QuestionNode(parent_question=parent_question, question=question, layer=depth)
     
-
-    # Decompose the question to find subquestions
-    subquestions = question_decomposer_v5.invoke({"question": question}).decomposed_questions
+    if(sufficient):
+        subquestions = question_decomposer_v6.invoke({"question": question,"qa_pairs":qa_pairs[0]}).decomposed_questions
+    else:
+        subquestions = question_decomposer_v5.invoke({"question": question}).decomposed_questions
 
     # If no subquestions or if the decomposition fails to produce new questions
     if not subquestions or subquestions[0] == question:
@@ -91,14 +93,16 @@ def decomposer_node_1(state: state.OverallState):
 
 def decomposer_node_2(state: state.OverallState):
     question=state["question_store"][-1]
-    tree=build_question_tree(question)
+    qa_pairs=state['qa_pairs']
+    tree=build_question_tree(question,0,1,None,True,qa_pairs)
     return {
         "question_tree_2":tree,
     }
 
 def decomposer_node_3(state: state.OverallState):
     question=state["question_store"][-1]
-    tree=build_question_tree(question)
+    qa_pairs=state['qa_pairs']
+    tree=build_question_tree(question,0,1,None,True,qa_pairs)
     return {
         "question_tree_3":tree,
     }
