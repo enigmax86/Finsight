@@ -68,6 +68,7 @@ def retrieve_documents(state: state.InternalRAGState):
         )
 
     state["documents"] = docs
+    state["original_question"] = state.get("original_question" , question)
     return state
 
 

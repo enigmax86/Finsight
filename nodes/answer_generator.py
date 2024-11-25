@@ -136,9 +136,10 @@ def final_ans_with_citations(state: state.OverallState):
     # Invoke the LLM with the prompt
     result = citation_adder.invoke(input_data)
 
+    state["final_answer_with_citations"] = result
     # Return the structured output
     # return result.final_answer_with_citations
-    
+
 
     
 
