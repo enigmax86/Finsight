@@ -205,7 +205,8 @@ class VisualizerState(TypedDict):
 
 
 class PersonaState(TypedDict):
-    persona_messages: Annotated[list[AnyMessage], add_messages]
     persona: dict[str, str]
     persona_question: str
+    persona_generated_questions: Annotated[List[str], operator.add]
+    persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[list[str], operator.add]
