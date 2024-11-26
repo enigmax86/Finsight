@@ -30,7 +30,7 @@ CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 EVAL_QUERY_BATCH_SIZE = 10
 
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
-LOG_FILE_NAME = "stdout"
+LOG_FILE_NAME = "pipeline_logs.txt"
 
 WORKFLOW_SETTINGS = {
     "query_expansion": True,

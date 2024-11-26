@@ -5,7 +5,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 import state
 from llm import llm
 
-from KPIs import possible_KPIs
+from nodes.KPIs import possible_KPIs
 
 ### Nodes for analysis functionalities
 class ARQuestions(BaseModel):

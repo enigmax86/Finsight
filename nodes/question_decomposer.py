@@ -75,18 +75,45 @@ class DecomposedQuestionGroups(BaseModel):
     )
 
 
-_decomposer_system_prompt_v2 = """I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.
-Each group should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question.
-Within each group, arrange the questions in a sequence such that each question logically depends on the answers from the previous questions.
-Aim for a clear flow in each group, allowing the solution to build progressively from start to finish.
-Don't create questions which are asking for definitions or meanings.
+_decomposer_system_prompt_v2 = """
+I'm going to ask you a question. I want you to break it down into groups of **mutually exclusive and independent sub-questions**.
 
-It is not necessary to decompose a question if it is simple.
-Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
-Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
-Here are some examples:
-1. "What is Apple Inc.'s fiscal year-end date?" => [["What is Apple Inc.'s fiscal year-end date?"]]
-2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => [["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]"""
+### Key Requirements:
+1. **Mutual Exclusivity**: Ensure each sub-question focuses on a single company and a single year.
+2. **Independence**: Sub-questions within the same group should build progressively and logically on earlier answers, but avoid dependencies across different groups.
+3. **Self-Containment**: Each group should focus on one specific subtopic or step required to solve the larger question. Avoid overlapping scope between groups or questions.
+
+### Additional Guidelines:
+- **Simplicity and Necessity**: Decompose the query only if it is complex or involves multiple companies, years, or subtopics. If the query is simple, return it as is.
+- **Avoid Redundancy**: Do not create trivial or overlapping sub-questions.
+- **Avoid Definitions**: Do not ask for the meanings of terms or definitions.
+- **Single-Year Rule**: If the question spans multiple years or ranges, decompose it into questions such that each sub-question focuses on only one year.
+
+### Examples of Expected Behavior:
+1. **Example Query 1:** "What is Apple Inc.'s fiscal year-end date?"
+   - **Decomposed Result:** [["What is Apple Inc.'s fiscal year-end date?"]]
+
+2. **Example Query 2:** "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales in 2021 and 2022?"
+   - **Decomposed Result:** 
+     [["Which segments did Alphabet generate significant revenue in during 2021?", "Which of these were outside hardware sales?"],
+      ["Which segments did Alphabet generate significant revenue in during 2022?", "Which of these were outside hardware sales?"],
+      ["Which segments did Apple generate significant revenue in during 2021?", "Which of these were outside hardware sales?"],
+      ["Which segments did Apple generate significant revenue in during 2022?", "Which of these were outside hardware sales?"]]
+
+3. **Example Query 3:** "What were Tesla's and GM's operating margins for the years 2020 and 2021, and how do they compare?"
+   - **Decomposed Result:**
+     [["What was Tesla's operating margin in 2020?"],
+      ["What was Tesla's operating margin in 2021?"],
+      ["What was GM's operating margin in 2020?"],
+      ["What was GM's operating margin in 2021?"],
+      ["How do Tesla's and GM's operating margins compare in 2020?"],
+      ["How do Tesla's and GM's operating margins compare in 2021?"]]
+
+### Goals:
+- Ensure sub-questions are concise, focused, and actionable.
+- Decompositions should allow the solution to be built progressively, without unnecessary complexity.
+- Make sure each sub-question corresponds to a single company and a single year, as required.
+"""
 
 question_decomposition_prompt_v2 = ChatPromptTemplate.from_messages(
     [

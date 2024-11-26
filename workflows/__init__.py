@@ -17,3 +17,4 @@ from .contregen import final_workflow_with_contregen
 
 from .repeater import search_question_in_tree, search_question_in_tree
 '''
+from .generator_critic import generator_critic
