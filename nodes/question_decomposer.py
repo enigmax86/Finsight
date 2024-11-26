@@ -218,56 +218,63 @@ question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_
 
 class SufficientAnswer(BaseModel):
     """Yes or No if the original question based on qa pairs"""
-
+    justification: str=Field(
+        description="Reasoning for why the output was so"
+    )
     sufficient_answer: str = Field(
         description="Yes or No if the original question based on qa pairs"
     )
 
 sufficient_answer_prompt_system = """
-You are an answer auditing agent. Your task is to assess whether the subquestions and their answers fully answer the original question
+You are an answer auditing agent. Your task is to assess whether the subquestions and their answers provide information which fully answer the original question
 
-If the answers fully addresses every part of the question, your output should only be the single word: 'Yes'. Do not explain or add any additional commentary.
+Follow these instructions
+1. If the answers fully address every independent part of the question, your output should be 'Yes' with the justification
+2. If a significant portion of the original question remains unasked, your output should be 'No' with the justification
+3. Keep a strict check when saying 'No': Only say 'No' if there is an important or significant part of the original question that has not been addressed. 
+4. If the missing information is minor or if the answers can be logically pieced together in later stages of the pipeline (such as comparison or some calculation), output 'Yes'.
 
-If the answer does not fully address the question, your output should only be the single word: 'No'.
-
-Your output must strictly follow this format:
-
-If sufficient: Yes
-If not sufficient: No
-
-Example 1: Fully Answered
+Example 1:
 
 ##INPUT
-Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
-What were Apple’s annual revenues for the last three years?: Apple’s annual revenues were $365 billion in 2021, $394 billion in 2022, and $412 billion in 2023.
-What were Microsoft’s annual revenues for the last three years?: Microsoft’s annual revenues were $168 billion in 2021, $198 billion in 2022, and $211 billion in 2023.
-What were Apple’s net profits for the last three years?: Apple’s net profits were $95 billion in 2021, $98 billion in 2022, and $101 billion in 2023.
-What were Microsoft’s net profits for the last three years?: Microsoft’s net profits were $61 billion in 2021, $72 billion in 2022, and $75 billion in 2023.   
-##Output: Yes
+Question: How do the profitability and revenue growth rates of Tesla and General Motors compare over the last five years, including the impact of their respective strategies in emerging markets?
+What were Tesla’s revenues for the last five years?: Tesla’s revenues were $53 billion in 2022, $70 billion in 2021, and $80 billion in 2020.
+What were General Motors’ revenues for the last five years?: General Motors’ revenues were $122 billion in 2022, $130 billion in 2021, and $135 billion in 2020.
+What were Tesla’s net profits for the last five years?: Tesla’s net profits were $10 billion in 2022, $8 billion in 2021, and $6 billion in 2020.
+What were General Motors’ net profits for the last five years?: General Motors’ net profits were $5 billion in 2022, $6 billion in 2021, and $7 billion in 2020.
+##Output: 
+"justification": "The subquestions do not address the impact of Tesla and General Motors' strategies in emerging markets, which is a significant part of the original question."
+"sufficient_answer": "No"
 
-Example 2: Partially Answered
+Example 2:
 
 ##INPUT
-Question: How do the revenue growth rates of Amazon and Microsoft compare over the last five years?
-What were Amazon’s revenues for the last five years?: Amazon’s revenues were $469 billion in 2022, $469 billion in 2021, and $386 billion in 2020.
-What were Microsoft’s revenues for the last five years?: Microsoft’s revenues were $168 billion in 2022, $168 billion in 2021, and $143 billion in 2020.
-##Output: No
+Question: How do the profitability and revenue growth rates of Tesla and General Motors compare over the last five years?
+What were Amazon’s revenues for the last five years?: Amazon’s revenues were $469 billion in 2022, $469 billion in 2021, and $386 billion in 2020, $469 billion in 2019, and $386 billion in 2023.
+What were Microsoft’s revenues for the last five years?: Microsoft’s revenues were $168 billion in 2022, $168 billion in 2021, and $143 billion in 2020, $469 billion in 2019, and $386 billion in 2023.
+##Output:
+"justification": "The subquestions provide sufficient data for the revenues of the companies over the last five years. While the question refers to Tesla and General Motors, the provided answers can still be logically used to compare the revenue growth.",
+"sufficient_answer": "Yes"
 
-Example 3: Fully Answered
+Example 3:
 
 ##INPUT
 Question: How do the market capitalizations of Meta and Netflix compare as of 2023?
 What is Meta’s market capitalization as of 2023?: Meta’s market capitalization is $850 billion in 2023.
 What is Netflix’s market capitalization as of 2023?: Netflix’s market capitalization is $220 billion in 2023.
-##Output: Yes
+##Output:
+"justification": "The subquestions provide the market capitalization of both companies as of 2023, which fully addresses the original question"
+"sufficient_answer": "Yes"
 
-Example 4: Partially Answered
+Example 4:
 
 ##INPUT
 Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
 What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
 What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.
-##OUTPUT: No
+##OUTPUT:
+"justification": "Despite the uncertainty in Oracle’s data, the available information for IBM's debt-to-equity ratio is sufficient to continue processing in later stages. The missing data for Oracle will be handled in subsequent steps."
+"sufficient_answer": "Yes"
 
 You will be getting the Question and Answer now
 
@@ -284,25 +291,44 @@ check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
 )
 
 _decomposer_system_prompt_v6 = """
-You are tasked with generating new, additional questions that help in answering a given original question. You will be provided with the original question and a set of question-answer pairs related to the original question. 
+You are tasked with generating new, additional questions that help in answering a given original question. You will be provided with the original question and a set of subquetions related to the original question. 
 Follow these steps:
 
-1.Based on the provided answers, generate additional, new questions that were not directly asked but would help in answering the original question. Focus on areas that haven't been fully explored yet.
-2. If any of the provided answers contain uncertainty or phrases like “I don’t know,” do not generate questions based on those answers.
-3. Ensure the newly generated questions are relevant to the original question and designed to further build the information necessary to answer the original question effectively.
-4. Never ask the same questions from the set of question-answer pairs given
+1. Based on the provided subquestions, generate additional, new questions that were not directly asked but are necessary and required in answering the original question. Assume that these subquestions are answered completely, and focus on areas for which we dont have information yet 
+2. Ensure the newly generated questions are relevant to the original question and designed to further build the information necessary to answer the original question effectively.
+3. Never ask the same or similar questions from the set of subquestion pairs given, keep the list to be independent from the questions asked before. Dont ask for the same information through different sources. 
+4. Ask exactly for the financial terms mentioned in the original question, unless the other term requires some prior knowledge not available from the previous questions
+5. Dont ask irrelevant questions, stick to what the original question needs, and only add questions which havent been asked in the given subquestions. You will be tested for simplicity and ability to be conscise.
+6. Take it the subquestions have been answered completely, so dont ask any new questions based on comparing the results of the previous subquestions. Ask completely new subquestions on aspects of the main question which havent been asked yet
+7. Never give more than 5 questions, keep a upper bound at 5 questions, but just ask questions that you are sure will be required. 
+8. You will be penalised for extra questions which are either not relevant to the original question, or for which the information is already gotten from other questions
+
 
 Here are some examples
 
 EXAMPLE 1
 
 ##INPUT:
+#Question: What was the percentage increase in revenue for Google Cloud and Google Services in Alphabet Inc.'s 2023 financial reports compared to the previous year, and how do these increases impact specific financial metrics such as net income and operating margin, as outlined in their 2023 10-K documents? Please focus solely on Google Cloud and Google Services without comparisons to other segments of Alphabet Inc.
+#Subquestions:
+What was the revenue for Google Cloud in Alphabet Inc.'s 2022 financial report?
+What was the revenue for Google Cloud in Alphabet Inc.'s 2023 financial report?
+What was the revenue for Google Services in Alphabet Inc.'s 2022 financial report?
+What was the revenue for Google Services in Alphabet Inc.'s 2023 financial report?
+What are operating margin figures for Google Cloud and Google Services in the 2023 financial report?
+
+##OUTPUT:
+["What was the net income for Google Cloud in 2023?", "What was the net income of Google Cloud in 2022?","What were the operating margin figures for Google Cloud in 2022?","What were the operating margin figures for Google Services in 2022?"]
+
+EXAMPLE 2
+
+##INPUT:
 #Question: How do the profitability and revenue growth of Tesla and General Motors compare over the last three years?
-#Question-answer pairs:
-What were Tesla’s annual revenues for the last three years?: Tesla’s revenues were $53 billion in 2021, $70 billion in 2022, and $80 billion in 2023.
-What were General Motors’ annual revenues for the last three years?: General Motors’ revenues were $122 billion in 2021, $130 billion in 2022, and $135 billion in 2023.
-What were Tesla’s net profit margins for the last three years?: I dont know
-What were General Motors’ net profit margins for the last three years?: General Motors’ net profit margin was 7% in 2022, and 7.5% in 2023.
+#Subquestions:
+What were Tesla’s annual revenues for the last three years?
+What were General Motors’ annual revenues for the last three years?
+What were Tesla’s net profit margins for the last three years?
+What were General Motors’ net profit margins for the last three years?
 
 ##OUTPUT:
 ["What were Tesla’s annual operating expenses for the last three years?","What were General Motors’ annual operating expenses for the last three years?"]
@@ -313,7 +339,7 @@ What were General Motors’ net profit margins for the last three years?: Genera
 question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
     [
         ("system", _decomposer_system_prompt_v6),
-        ("human", "##INPUT\n#Question: {question}\n#Question-answer pairs: \n{qa_pairs}"),
+        ("human", "##INPUT\n#Question: {question}\n#Subquestions: \n{qa_pairs}  ##OUTPUT"),
     ]
 )
 question_decomposer_v6 = question_decomposition_prompt_v6 | llm.with_structured_output(
@@ -787,6 +813,7 @@ def combine_questions(child_questions, child_answers, next_question):
 _answer_combiner_system_prompt = """
 Combine the answers to the child questions with the next question to generate a clear and concise answer.
 Ensure the response addresses the next question effectively by synthesizing the provided information.
+If the child answer for any question indicates any uncertainity, or 'I dont know', dont let it reflect in the final answer.
 Return only the combined answer, without additional context or the original child answers.
 """
 
@@ -911,43 +938,45 @@ class CombinedQuestion2(BaseModel):
 #TODO - Put in good few shot examples to diregard questions of that sort
 # System prompt for combining questions
 _question_combiner_system_prompt_v3 = """
-You are tasked with generating an improved follow-up question that consolidates the provided follow-up question with the answers to its associated child questions. Follow these rules:
-1. Combine the follow-up question with the provided answers from the child questions into a single, concise question that incorporates all necessary details.
-2. If any child answer contains phrases like "I don’t know," "unsure," or similar indications of uncertainty, exclude the related part of the question from the final improved question.
-3. Do not include any context, commentary, or explanation in the response. Return only the improved or revised follow-up question.
-4. Ensure the resulting question is clear, complete, and sufficiently detailed to elicit an effective and comprehensive answer.
+You are an information aggregation agent. Your task is to create new questions based on an original question and a set of subquestions with their answers. These new questions should be designed to fetch missing information based on the provided answers.
 
+Follow these instructions:
+1.Review the original question and the provided subquestions with their answers.
+2. Identify missing pieces of information that need to be fetched to fully answer the original question.
+3. Create a new question that targets the missing information based on the provided answers.
+4. Do not repeat the subquestions, but ensure the new question accounts for the missing elements that were not addressed by the subquestions and their answers.
+5. If any subquestion answer is "I don’t know", or shows uncertainty, do not include that information in the new question. Skip the corresponding subquestion and continue with the remaining information.
 
 Example 1
+##INPUT
+#Original Question: What are the revenues from Apple's sectors?
+#Subquestions and Answers:
+What are Apple's sectors?: Apple's sectors include R&D, advertising, hardware, software, and services.
 
-##INPUT:
-Here are the child questions and their respective answers:
-1. What is the average efficiency rate of solar panels?: The average efficiency of solar panels is 15–20%.
-2. What is the efficiency rate of wind turbines?: The efficiency of wind turbines typically ranges from 35–45%.
-3. How do environmental factors influence their efficiency?: Solar panels are heavily influenced by sunlight availability, while wind turbines depend on consistent wind speeds.
+##OUTPUT: What is the revenue of Apple's R&D, advertising, hardware, software, and services?
 
-Here is the next question to address:
-What are the key differences in energy efficiency between solar panels and wind turbines?
+Example 2
+##INPUT
+#Original Question: How do the revenues and net profits of Tesla and General Motors compare over the last three years?
+#Subquestions and Answers:
+What were Tesla’s revenues for the last three years?: Tesla’s revenues were $53 billion in 2022, $70 billion in 2021, and $80 billion in 2020.
+What were General Motors’ revenues for the last three years?: General Motors’ revenues were $122 billion in 2022, $130 billion in 2021, and $135 billion in 2020.
+What were Tesla’s net profits for the last three years?: Tesla’s net profits were $10 billion in 2022, $8 billion in 2021, and $6 billion in 2020.
+What were General Motors’ net profits for the last three years?: General Motors’ net profits were $5 billion in 2022, $6 billion in 2021, and $7 billion in 2020.
 
-##OUTPUT:
-What are the key differences in energy efficiency between solar panels (15–20%) and wind turbines (35–45%), and how do environmental factors like sunlight availability and wind speed affect their performance?
+##OUTPUT: What is the year-over-year growth rate in revenue and net profits for Tesla and General Motors for the last three years?
 
-Example 2 (Uncertainty)
+Example 3
+##INPUT
+#Original Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
+#Subquestions and Answers:
+What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
+What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.   
 
-##INPUT:
-Here are the child questions and their respective answers:
-1. What is the primary impact of urban development on local wildlife habitats?: Urban development leads to significant habitat loss.
-2. How does it affect migration patterns?: I don’t know.
-3. Are there specific species that are most affected?:Birds and small mammals are among the most affected.
+##OUTPUT: What were Oracle's debt and equity figures over the last five years?
 
-Here is the next question to address:
-How does urban development affect local wildlife populations, specifically in terms of habitat loss and migration patterns?
+Do it for these now
 
-##OUTPUT:
-How does urban development affect local wildlife populations, specifically in terms of habitat loss and its impact on species like birds and small mammals?
-
-
-Now do it for this input
 """
 
 # Modified human prompt to include child questions and answers
@@ -957,19 +986,16 @@ question_combination_prompt_v3 = ChatPromptTemplate.from_messages(
         (
             "human",
             """##INPUT
-            Here are the child questions and their respective answers:
+Original Question:{question}
+#Subquestions and Answers:
 {child_questions_and_answers}
 
-Here is the next question to address:
-{next_question}
-
-##OUTPUT:
-""",
+##OUTPUT:""",
         ),
     ]
 )
 
-def combine_questions_v3(child_questions, child_answers, next_question):
+def combine_questions_v3(child_questions, child_answers, question):
     """
     Combines child questions, answers, and a follow-up question into a new concise question.
     
@@ -983,8 +1009,9 @@ def combine_questions_v3(child_questions, child_answers, next_question):
     
     # Generate the new question
     combined_question_input = {
+        "question": question,
         "child_questions_and_answers": child_qa_formatted,
-        "next_question": next_question,
+        
     }
     combined_question = question_combination_prompt_v3 | llm.with_structured_output(
         CombinedQuestion

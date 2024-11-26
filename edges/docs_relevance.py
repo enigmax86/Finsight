@@ -29,7 +29,7 @@ def assess_graded_documents(state: state.InternalRAGState):
         f"question_group{question_group_id}",
     )
 
-    if doc_grading_retries >= config.MAX_DOC_GRADING_RETRIES:
+    if doc_grading_retries > config.MAX_DOC_GRADING_RETRIES:
         log_message(
             "------CALLING WEB SEARCH------", f"question_group{question_group_id}"
         )
