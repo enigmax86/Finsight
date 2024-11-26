@@ -6,7 +6,7 @@ import state
 from llm import llm
 from utils import log_message
 
-from KPIs import possible_KPIs
+#from KPIs import possible_KPIs
 
 class ClarifyingQuestion(BaseModel):
     """Generates clarifying questions based on the initial user query to help guide retrieval more effectively."""
@@ -127,14 +127,15 @@ clarifying_question_generator = clarify_prompt | llm.with_structured_output(
     ClarifyingQuestion
 )
 
+#{"\n".join([f"\t{n+1}. {k}" for n,k in enumerate(possible_KPIs.keys())])} 
 
-_system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.\n
-    If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".\n
-    Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.\n
+_system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.
+    If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".
+    Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.
     Types of Financial Analysis that can be performed are:
-    {"\n".join([f"\t{n+1}. {k}" for n,k in enumerate(possible_KPIs.keys())])}    
+       
     
-    You can also suggest other financial analysis as well based on the query asked by the user.\n
+    You can also suggest other financial analysis as well based on the query asked by the user.
 
     Here is an example:
     1. User Query:

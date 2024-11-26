@@ -34,7 +34,8 @@ def build_question_tree(question, depth=0, max_depth=1, parent_question=None,suf
     current_node = QuestionNode(parent_question=parent_question, question=question, layer=depth)
     
     if(sufficient):
-        subquestions = question_decomposer_v6.invoke({"question": question,"qa_pairs":qa_pairs[0]}).decomposed_questions
+        #questions_str='\n'.join(list_subquestions)
+        subquestions = question_decomposer_v6.invoke({"question": question,"qa_pairs":qa_pairs}).decomposed_questions
     else:
         subquestions = question_decomposer_v5.invoke({"question": question}).decomposed_questions
 
@@ -86,25 +87,35 @@ def aggregate_child_answers(root: QuestionNode):
 def decomposer_node_1(state: state.OverallState):
     question=state["question"]
     tree=build_question_tree(question)
+    subquestion_store=[i.question for i in tree.children]
     return {
         "question_tree_1":tree,
-        "question_store":[question]
+        "question_store":[question],
+        "subquestion_store":subquestion_store
     }
 
 def decomposer_node_2(state: state.OverallState):
+    #question=state["question_store"][-1]
     question=state["question_store"][-1]
+    #subquestion_store=state['subquestion_store']
     qa_pairs=state['qa_pairs']
     tree=build_question_tree(question,0,1,None,True,qa_pairs)
+    new_subquestion_store=[i.question for i in tree.children]
     return {
         "question_tree_2":tree,
+        "subquestion_store":new_subquestion_store
     }
 
 def decomposer_node_3(state: state.OverallState):
+    #question=state["question_store"][-1]
     question=state["question_store"][-1]
+    #subquestion_store=state['subquestion_store']
     qa_pairs=state['qa_pairs']
     tree=build_question_tree(question,0,1,None,True,qa_pairs)
+    new_subquestion_store=[i.question for i in tree.children]
     return {
         "question_tree_3":tree,
+        "subquestion_store":new_subquestion_store
     }
 
 
@@ -175,13 +186,13 @@ def aggregate1(state:state.OverallState):
     questions=[i.question for i in question_tree.children]
 
     qa_pairs=[
-        f"{i+1}. {question}: {answer}"
+        f"{question}: {answer}"
         for i, (question, answer) in enumerate(zip(questions, question_tree.child_answers))
     ]
 
-    answered=check_sufficient.invoke({"question": question,"qa_pairs":qa_pairs}).sufficient_answer
-
     new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
+    answered=check_sufficient.invoke({"question": new_question,"qa_pairs":qa_pairs}).sufficient_answer
+
 
     
     return{
@@ -200,13 +211,13 @@ def aggregate2(state:state.OverallState):
     questions=[i.question for i in question_tree.children]
 
     qa_pairs=[
-        f"{i+1}. {question}: {answer}"
+        f"{question}: {answer}"
         for i, (question, answer) in enumerate(zip(questions, question_tree.child_answers))
     ]
 
-    answered=check_sufficient.invoke({"question": question,"qa_pairs":qa_pairs}).sufficient_answer
-
     new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
+
+    answered=check_sufficient.invoke({"question": new_question,"qa_pairs":qa_pairs}).sufficient_answer
 
     return{
         'question_store':[new_question],
@@ -319,8 +330,8 @@ graph.add_conditional_edges(decomposer_node_3.__name__,
 
 graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
 graph.add_edge(aggregate3.__name__,nodes.combine_answer_v3.__name__)
-graph.add_edge(nodes.combine_answer_v3.__name__,nodes.append_citations.__name__)
-graph.add_edge(nodes.append_citations.__name__ , END )
+graph.add_edge(nodes.combine_answer_v3.__name__,END)
+
 # fmt: on
 # Set up memory
 from langgraph.checkpoint.memory import MemorySaver

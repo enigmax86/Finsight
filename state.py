@@ -143,6 +143,8 @@ class OverallState(TypedDict):
     
 
     question_store: Annotated[List[str],operator.add]
+    subquestion_store: Annotated[List[str],operator.add]
+
     #MIGHT REMOVE SOON
     question_tree_store:Annotated[List[QuestionNode],operator.add]  
     path_decided: str
