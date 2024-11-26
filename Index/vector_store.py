@@ -223,14 +223,16 @@ class CustomOpenParse(OpenParse):
         # concat docs with key_val_docs
         docs.extend(key_val_docs)
         
-        json_data = [{"label": item[0], "data": item[1]} for item in docs]
-        filename = f"{type}_{company_name}_financial_data.json"
-        with open(filename, "w") as f:
-            json.dump(json_data, f, indent=4)
+        # COMMENT OUT TO SEE THE CHUNKS IN A SEPERATE JSON FILE
+        
+        # json_data = [{"label": item[0], "data": item[1]} for item in docs]
+        # filename = f"{type}_{company_name}_data.json"
+        # with open(filename, "w") as f:
+        #     json.dump(json_data, f, indent=4)
 
-        filename2 = f"{type}_topics.py"
-        with open(filename2, "w") as f:
-            f.write(f"TOPICS = {set_of_topics}")
+        # filename2 = f"{type}_{company_name}_topics.py"
+        # with open(filename2, "w") as f:
+        #     f.write(f"TOPICS = {set_of_topics}")
             
         return docs
     
