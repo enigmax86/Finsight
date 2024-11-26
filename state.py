@@ -1,10 +1,7 @@
-from typing import List, Tuple, TypedDict, Annotated , Dict
-from dataclasses import dataclass , field
-from pydantic import BaseModel, Field
 import operator
-from langgraph.graph import MessagesState
-from langgraph.graph.message import add_messages
-from typing import List, TypedDict, Annotated, Optional
+from typing import List, TypedDict, Annotated, Optional,Dict
+
+from pydantic import BaseModel, Field
 
 
 class Analyst(BaseModel):
@@ -22,9 +19,17 @@ class Analyst(BaseModel):
     def persona(self) -> str:
         return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
 
-
-        return f"Name: {self.name}\nRole: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+## Todo: Add to this class to cover persona usage
+class Tool(BaseModel):
+    tool_name: str = Field(description="The name that can be used to access the tool.")
+    description: str = Field(description="Description of the tool.")
+    input_format_instructions: str = Field(description="Instructions for the tool input format.")
     
+    @property
+    def tool_info(self) -> str:
+        return f"Tool Name: {self.tool_name}\nDescription: {self.description}\nInput Format Instructions: {self.input_format_instructions}\n"
+    
+
 class QuestionNode:
     def __init__(self, parent_question: Optional[str], question: str, layer: int):
         self.parent_question = parent_question  # The question that led to this one
@@ -37,11 +42,11 @@ class QuestionNode:
     def add_child(self, child):
         self.children.append(child)
 
-#Custom Reducer function for question tree
-# TODO : Fix serialisation error after final answer is generated. 
-    pass
 
-def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) -> QuestionNode:
+# Custom Reducer function for question tree
+def merge_question_nodes(
+    existing_node: QuestionNode, new_node: QuestionNode
+) -> QuestionNode:
     """
     Merges two QuestionNode trees by combining their children.
 
@@ -89,7 +94,7 @@ def merge_question_nodes(existing_node: QuestionNode, new_node: QuestionNode) ->
 
 
 class OverallState(TypedDict):
-    messages: Annotated[list, add_messages]
+    messages: Annotated[List[str], operator.add]
     question: str
     decomposed_questions: Annotated[List[str], operator.add]
     decomposed_question_groups: List[str]
@@ -100,50 +105,84 @@ class OverallState(TypedDict):
     clarifying_questions: List[str]
     analysis_question: str
     user_response_for_analysis: str
-    clarifications :List[str]
-    follow_up_questions : List[str]
-    combined_citations : Annotated[List[dict], operator.add]
-    max_analysts: int           
-    analysts: List[Analyst]     # TODO: maybe make a separate State class for analyst related stuff
-    analyst: Analyst            # TODO: Have to check type of this, somewhere it is being used as str
-    messages: Annotated[List[str], operator.add]
-    num_discussion: int
     clarifications: List[str]
     follow_up_questions: List[str]
+    combined_citations: Annotated[List[dict], operator.add]
+    max_analysts: int
+    num_discussion: int
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    
+    db_state: List[dict]
+    
+    ## As required by personas
+    analysts: List[
+        Analyst
+    ]  # TODO: maybe make a separate State class for analyst related stuff
+    current_analyst: (
+        Analyst  # TODO: Have to check type of this, somewhere it is being used as str
+    )
+    current_task:str
+    
     analysis_retrieved_context: str
-    tool_query:str
-    tool_response:str
+    
+    tools : List[Tool]
+    tool_query: str
+    tool_response: str
     path_decided: str
-    db_state = List[dict]
+    next_step: str
+    subtasks: Dict[str,str]
+
+    
+    num_discussion: int
+    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    #question_tree_single:QuestionNode
+    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
+    qa_pairs:Annotated[List[str],operator.add]
+    
+
+    question_store: Annotated[List[str],operator.add]
+    #MIGHT REMOVE SOON
+    question_tree_store:Annotated[List[QuestionNode],operator.add]  
+    path_decided: str
+    db_state : List[dict]
+
+    final_answer_with_citations : str
+
 
 class InternalRAGState(TypedDict):
-    original_question : str
+    original_question: str
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     answer: str
     documents: List[str]
-    documents_after_metadata_filter : List[str]
+    documents_after_metadata_filter: List[str]
     no_of_retrievals: int
     metadata: dict
-    doc_grading_retries : int
+    doc_grading_retries: int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
-    hallucinations_retries : int
-    answer_generation_retries : int
-    prev_node : str
-    insufficiency_reason : str
-    irrelevancy_reason : str
-    expanded_question : str
-    metadata_filters : List[str] #  [ company_name , year , intra_metadata ]
-    metadata_retries : int
-    citations : List[dict]
-    analysis_subquestions:Annotated[List[str],operator.add]
-    analysis_subresponses:Annotated[List[str],operator.add] ## responses from prefetched retreiver responses
+    hallucinations_retries: int
+    answer_generation_retries: int
+    prev_node: str
+    insufficiency_reason: str
+    irrelevancy_reason: str
+    expanded_question: str
+    metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
+    metadata_retries: int
+    citations: List[dict]
+    analysis_subquestions: Annotated[List[str], operator.add]
+    analysis_subresponses: Annotated[
+        List[str], operator.add
+    ]  # responses from prefetched retreiver responses
 
 
 class QuestionDecomposer(TypedDict):
@@ -154,7 +193,7 @@ class QuestionDecomposer(TypedDict):
     previous_question: str
     decompose_further: bool
 
-    
+
 class Metric(BaseModel):
     name: str
     description: str

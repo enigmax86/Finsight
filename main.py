@@ -42,7 +42,7 @@ initial_input = {"question": "How does google utilize financial instruments to m
 #     # print(event[1]['final_answer'])
 
 
-#########  ------------- Conversation Chatbot 
+#########  ------------- Conversation Chatbot
 
 # Initialize the chatbot
 def chatbot():
@@ -64,27 +64,27 @@ def chatbot():
             print("Chatbot: Goodbye!")
             break
 
-        # Input to the workflow
-        input_data = {"question": user_query}
+#         # Input to the workflow
+#         input_data = {"question": user_query}
 
-        # Run the workflow
-        log_message("---PROCESSING QUERY---")
-        for event in app.stream(input_data, thread, stream_mode="values"):
-            print(f"Chatbot: {event}")
+#         # Run the workflow
+#         log_message("---PROCESSING QUERY---")
+#         for event in app.stream(input_data, thread, stream_mode="values"):
+#             print(f"Chatbot: {event}")
 
-        # Check for clarifying questions
-        state = app.get_state(thread).values
-        clarifying_questions = state.get("clarifying_questions", [])
-        clarifications = []
+#         # Check for clarifying questions
+#         state = app.get_state(thread).values
+#         clarifying_questions = state.get("clarifying_questions", [])
+#         clarifications = []
 
-        if clarifying_questions:
-            log_message("---ASKING USER FOR CLARIFICATIONS---")
-            for question in clarifying_questions:
-                user_response = input(f"Chatbot (Clarification needed): {question}: ")
-                clarifications.append(f"{question}: {user_response}")
+#         if clarifying_questions:
+#             log_message("---ASKING USER FOR CLARIFICATIONS---")
+#             for question in clarifying_questions:
+#                 user_response = input(f"Chatbot (Clarification needed): {question}: ")
+#                 clarifications.append(f"{question}: {user_response}")
 
-            # Update state with clarifications
-            app.update_state(thread, {"clarifications": clarifications})
+#             # Update state with clarifications
+#             app.update_state(thread, {"clarifications": clarifications})
 
             # Resume the workflow with clarifications
             log_message("---RESUMING WITH CLARIFICATIONS---")
@@ -103,10 +103,8 @@ def chatbot():
             with open(f"conversational_history/{conversation_id}.json", "w") as file:
                 json.dump(data, file, indent=4)
 
-    log_message("Chatbot session ended.")
+# #     log_message("Chatbot session ended.")
 
 
-
-if __name__ == "__main__":
-    chatbot()
-    
+# if __name__ == "__main__":
+#     chatbot()

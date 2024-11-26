@@ -1,17 +1,14 @@
-from typing import List, Optional
+from typing import Optional
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
 
 import state
 from llm import llm
+from utils import log_message
 
 
 class LLM_Response(BaseModel):
-    answer: Optional[str] = Field(
-        default=None,
-        description="Just LLM response"
-    )
+    answer: Optional[str] = Field(default=None, description="Just LLM response")
 
 
 _system_prompt = """
@@ -28,9 +25,9 @@ llm_response = prompt | llm.with_structured_output(LLM_Response)
 def general_llm(state: state.OverallState):
     log_message("---LLM ANSWERING FROM KNOWLEDGE---")
     query = state["question"]
-    
+
     llm_output = llm_response.invoke({"query": query})
-    
+
     return {
         "final_answer": llm_output.answer,
     }

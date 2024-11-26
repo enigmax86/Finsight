@@ -13,36 +13,40 @@ def rag1_to_rag2(state: state.InternalRAGState):
     print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 1:
         return nodes.combine_answers.__name__
-    else :
+    else:
         return rag2.__name__
-    
+
+
 def rag2_to_rag3(state: state.InternalRAGState):
     print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 2:
         return nodes.combine_answers.__name__
     else:
         return rag3.__name__
-    
+
+
 def agent_rag1_to_agent_rag2(state: state.InternalRAGState):
-    #print("State here is ------------------------------------", state)
+    # print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 1:
         return nodes.combine_analysis_questions.__name__
-    else :
+    else:
         return agent_rag2.__name__
-    
+
+
 def agent_rag2_to_agent_rag3(state: state.InternalRAGState):
-    #print("State here is ------------------------------------", state)
+    # print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 2:
         return nodes.combine_analysis_questions.__name__
     else:
         return agent_rag3.__name__
+
 
 # def _rag_subgraph(state: state.InternalRAGState):
 #     prev_question = None
 #     prev_answer = None
 #     question_group_id=str(uuid.uuid4())
 #     for question in state["question_group"]:
-#         # question_group_id=state["question_group_id"]
+#         # question_group_id=state.get("question_group_id", 1)
 #         if prev_answer:
 #             question = question_combiner.invoke(
 #                 {
@@ -61,38 +65,45 @@ def agent_rag2_to_agent_rag3(state: state.InternalRAGState):
 #         "decomposed_answers": [prev_answer],
 #     }
 
+
 def rag1(state: state.InternalRAGState):
     # prev_question = None
     # prev_answer = None
-    question_group_id=str(uuid.uuid4())
+    question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-        # question_group_id=state["question_group_id"]
-        # if prev_answer:
-        #     question = question_combiner.invoke(
-        #         {
-        #             "next_question": question,
-        #             "prev_question": prev_question,
-        #             "prev_answer": prev_answer,
-        #         }
-        #     ).combined_question
-        #     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
+    # question_group_id=state.get("question_group_id", 1)
+    # if prev_answer:
+    #     question = question_combiner.invoke(
+    #         {
+    #             "next_question": question,
+    #             "prev_question": prev_question,
+    #             "prev_answer": prev_answer,
+    #         }
+    #     ).combined_question
+    #     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
 
     # prev_question = question
-    answer1 = retriever_without_hallucination.invoke({"question": state["question_group"][-1][0],"question_group_id":question_group_id})["answer"]
+    answer1 = retriever_without_hallucination.invoke(
+        {
+            "question": state["question_group"][-1][0],
+            "question_group_id": question_group_id,
+        }
+    )["answer"]
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer1],
-        "question_group" : [state["question_group"]]
+        "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
     }
-    
+
+
 def rag2(state: state.InternalRAGState):
     # prev_question = None
     # prev_answer = None
-    question_group_id=str(uuid.uuid4())
+    question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-    #     # question_group_id=state["question_group_id"]
+    #     # question_group_id=state.get("question_group_id", 1)
     #     if prev_answer:
     question = question_combiner.invoke(
         {
@@ -101,24 +112,27 @@ def rag2(state: state.InternalRAGState):
             "prev_answer": state["decomposed_answers"][0],
         }
     ).combined_question
-    log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-    answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
-    
+    log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
+    answer = retriever_without_hallucination.invoke(
+        {"question": question, "question_group_id": question_group_id}
+    )["answer"]
+
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "question_group" : [state["question_group"]]
+        "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
     }
-    
+
+
 def rag3(state: state.InternalRAGState):
     # prev_question = None
     # prev_answer = None
-    question_group_id=str(uuid.uuid4())
+    question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-    #     # question_group_id=state["question_group_id"]
+    #     # question_group_id=state.get("question_group_id", 1)
     #     if prev_answer:
     question = question_combiner.invoke(
         {
@@ -127,28 +141,37 @@ def rag3(state: state.InternalRAGState):
             "prev_answer": state["decomposed_answers"][1],
         }
     ).combined_question
-    log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-    answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
-    
+    log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
+    answer = retriever_without_hallucination.invoke(
+        {"question": question, "question_group_id": question_group_id}
+    )["answer"]
+
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
         # "number_of_question" : [len(state["question_group"])]
-        "question_group" : [state["question_group"]]
+        "question_group": [state["question_group"]],
     }
+
 
 def agent_rag(state: state.InternalRAGState):
-    question_group_id=str(uuid.uuid4())
-    answer1 = retriever_without_hallucination.invoke({"question": state["question_group"][-1][0],"question_group_id":question_group_id})["answer"]
+    question_group_id = str(uuid.uuid4())
+    answer1 = retriever_without_hallucination.invoke(
+        {
+            "question": state["question_group"][-1][0],
+            "question_group_id": question_group_id,
+        }
+    )["answer"]
     return {
         "analysis_subresponses": [answer1],
-        "question_group" : [state["question_group"]]
+        "question_group": [state["question_group"]],
     }
 
+
 def agent_rag2(state: state.InternalRAGState):
-    question_group_id=str(uuid.uuid4())
+    question_group_id = str(uuid.uuid4())
     prev_question = state["question_group"][-1][0]
     question = question_combiner.invoke(
         {
@@ -157,15 +180,18 @@ def agent_rag2(state: state.InternalRAGState):
             "prev_answer": state["analysis_subresponses"][0],
         }
     ).combined_question
-    answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+    answer = retriever_without_hallucination.invoke(
+        {"question": question, "question_group_id": question_group_id}
+    )["answer"]
     return {
         "analysis_subquestions": [prev_question],
         "analysis_subresponses": [answer],
-        "question_group" : [state["question_group"]]
+        "question_group": [state["question_group"]],
     }
 
+
 def agent_rag3(state: state.InternalRAGState):
-    question_group_id=str(uuid.uuid4())
+    question_group_id = str(uuid.uuid4())
     prev_question = state["question_group"][-1][1]
     question = question_combiner.invoke(
         {
@@ -174,21 +200,26 @@ def agent_rag3(state: state.InternalRAGState):
             "prev_answer": state["analysis_subresponses"][1],
         }
     ).combined_question
-    answer = retriever_without_hallucination.invoke({"question": question,"question_group_id":question_group_id})["answer"]
+    answer = retriever_without_hallucination.invoke(
+        {"question": question, "question_group_id": question_group_id}
+    )["answer"]
     return {
         "analysis_subquestions": [prev_question],
         "analysis_subresponses": [answer],
-        "question_group" : [state["question_group"]]
+        "question_group": [state["question_group"]],
     }
 
+
 ## Test Function
-def rag_tool(state: state.InternalRAGState)->state.OverallState:
-    answer = naive_rag.invoke({"question":state["tool_query"]})
-    
-    return {"tool_response":answer["answer"]}
+def rag_tool(state: state.InternalRAGState) -> state.OverallState:
+    answer = naive_rag.invoke({"question": state["tool_query"]})
+
+    return {"tool_response": answer["answer"]}
+
 
 def calc_tool(state: state.OverallState):
     return {"tool_response": "I am unable to perform calculations at the moment"}
+
 
 # fmt: off
 graph = StateGraph(state.OverallState)
@@ -296,4 +327,7 @@ graph.add_edge(nodes.combine_answers.__name__, END)
 from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
-final_workflow = graph.compile(checkpointer=memory,interrupt_before=[nodes.refine_query.__name__, nodes.create_analysts.__name__])
+final_workflow = graph.compile(
+    checkpointer=memory,
+    interrupt_before=[nodes.refine_query.__name__, nodes.create_analysts.__name__],
+)

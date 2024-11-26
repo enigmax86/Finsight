@@ -1,16 +1,10 @@
-from typing import List, Tuple
 from pydantic import BaseModel, Field
-import state
 import cohere
-import os
+
+import state
 from utils import log_message
 
-from dotenv import load_dotenv
-
-load_dotenv()
-cohere_api_key = os.getenv("COHERE_API_KEY")
-# Initialize Cohere client
-cohere_client = cohere.Client(cohere_api_key)
+cohere_client = cohere.Client()
 
 
 class DocumentRerank(BaseModel):

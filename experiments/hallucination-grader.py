@@ -5,7 +5,6 @@ from llm import llm
 from utils import log_message
 
 
-
 class HallucinationGrade(BaseModel):
     """Binary score for hallucination check on generated answers."""
 
@@ -41,14 +40,17 @@ Provide a binary score 'yes' or 'no' to indicate whether the answer contains hal
 hallucination_grade_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt),
-        ("human", "Generated answer: \n\n {answer} \n\n Supporting documents: {supporting_documents}"),
+        (
+            "human",
+            "Generated answer: \n\n {answer} \n\n Supporting documents: {supporting_documents}",
+        ),
     ]
 )
 
 hallucination_grader = hallucination_grade_prompt | llm
 
 
-def grade_hallucinations(answer , supporting_documents):
+def grade_hallucinations(answer, supporting_documents):
     """
     Determines whether the generated answer contains hallucinations based on supporting documents.
 
@@ -58,7 +60,7 @@ def grade_hallucinations(answer , supporting_documents):
     Returns:
         state (dict): Updates answer with a hallucination flag if hallucinations are detected
     """
-    # question_group_id = state["question_group_id"]
+    # question_group_id = state.get("question_group_id", 1)
     # log_message("---CHECK GENERATED ANSWER FOR HALLUCINATIONS---", f"question_group{question_group_id}")
     # answer = state["answer"]
     # try:
@@ -81,7 +83,7 @@ def grade_hallucinations(answer , supporting_documents):
     #     answer_contains_hallucinations  = False
     # else:
     #     # log_message("---GRADE: ANSWER DOES NOT CONTAIN HALLUCINATIONS---", f"question_group{question_group_id}")
-    #     answer_contains_hallucinations  = True 
+    #     answer_contains_hallucinations  = True
     #     print( )
 
     # state["hallucinations_retries"] = state.get("hallucinations_retries", 0)
@@ -93,8 +95,8 @@ def grade_hallucinations(answer , supporting_documents):
 
 
 answer = "The revenue of apple is approximately 144 billion dollars"
-# answer = "The revenue of google more than 148 billion dollars."   
+# answer = "The revenue of google more than 148 billion dollars."
 
 supporting_documents = "The revenue of google is $148.21 billion. The revenue of apple is 4 billion dollars less than google. "
 
-grade_hallucinations(answer , supporting_documents)
+grade_hallucinations(answer, supporting_documents)

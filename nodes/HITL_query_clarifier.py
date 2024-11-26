@@ -1,11 +1,12 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
 
 import state
 from llm import llm
+from utils import log_message
 
+from KPIs import possible_KPIs
 
 class ClarifyingQuestion(BaseModel):
     """Generates clarifying questions based on the initial user query to help guide retrieval more effectively."""
@@ -14,6 +15,7 @@ class ClarifyingQuestion(BaseModel):
         default=None,
         description="Suggest specific clarifying questions to ask the user to refine the query before retrieval.",
     )
+
 
 class AnalysisQuestion(BaseModel):
     analysis_question: Optional[str] = Field(
@@ -44,11 +46,11 @@ Your goal is to refine the query to ensure precise and actionable information re
 ---
 
 **Example 2:**
-**User Query:** *"Can you provide insights on Apple’s revenue trends?"*  
+**User Query:** *"Can you provide insights on Apple's revenue trends?"*  
 **Response:**  
 1. "Would you like the revenue trends to be analyzed for a specific time frame (e.g., year-on-year, quarterly)?"  
 2. "Are you interested in segment-wise revenue (e.g., product categories like iPhone, Mac, services)?"  
-3. "Do you want a comparison of Apple’s revenue trends with its competitors or the industry average?"
+3. "Do you want a comparison of Apple's revenue trends with its competitors or the industry average?"
 
 ---
 
@@ -61,7 +63,7 @@ Your goal is to refine the query to ensure precise and actionable information re
 ---
 
 **Example 4:**
-**User Query:** *"What is Microsoft’s strategy for addressing environmental risks?"*  
+**User Query:** *"What is Microsoft's strategy for addressing environmental risks?"*  
 **Response:**  
 1. "Are you referring to specific environmental risks like carbon emissions, water usage, or others?"  
 2. "Would you like the focus to be on recent strategies, or should the analysis include a historical perspective?"
@@ -126,19 +128,13 @@ clarifying_question_generator = clarify_prompt | llm.with_structured_output(
 )
 
 
-_system_prompt_for_analysis = """You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.\n
+_system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.\n
     If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".\n
     Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.\n
-    Some types of Financial Analysis that can be performed are:
-        ## 1. Financial Statement Review
-        ## 2. Financial Ratios Review
-        ## 3. Key Performance Indicators (KPIs)
-        ## 4. Valuation and Risk Analysis
-        ## 5. Miscellaneous (e.g., SWOT Analysis, Scenario Analysis)
-        ## 6. Benchmarking and Trend Analysis
-        ## 7. Financial Planning and Forecasting
+    Types of Financial Analysis that can be performed are:
+    {"\n".join([f"\t{n+1}. {k}" for n,k in enumerate(possible_KPIs.keys())])}    
     
-    You can obviously suggest other financial analysis as well based on the query asked by the user.\n
+    You can also suggest other financial analysis as well based on the query asked by the user.\n
 
     Here is an example:
     1. User Query:
@@ -151,7 +147,7 @@ _system_prompt_for_analysis = """You are a query evaluator tasked with deciding 
         "Compare R&D expenditure of XYZ with PQR and how does it affect the growth of both the companies?"
     
         Generated Analysis question (example):
-        "The query requires financial analysis. would you like to proceed with ABC Analysis, BCD Review, CDE Analysis?"
+        "The query requires financial analysis. would you like to proceed with ABC analysis, BCD review, CDE analysis?"
     
 Now, given the following user query, generate an analysis question as needed:"""
 
@@ -175,11 +171,9 @@ def ask_clarifying_questions(state: state.OverallState):
     clarifying_output = clarifying_question_generator.invoke({"query": query})
     return {"clarifying_questions": clarifying_output.clarifying_questions}
 
+
 def ask_analysis_question(state: state.OverallState):
     log_message("---GENERATING ANALYSIS QUESTION FOR THE USER QUERY---")
     query = state["question"]
     analysis_output = analysis_question_generator.invoke({"query": query})
     return {"analysis_question": analysis_output.analysis_question}
-
-
-

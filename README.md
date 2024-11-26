@@ -47,13 +47,13 @@ pip install -r requirements.txt
 python server.py
 ```
 
-4. Access the logging dashboard at: http://localhost:8000
+4. Access the logging dashboard at: http://localhost:7000
 
 ## Server Ports
 
 - Vector Database Server: Port 8001
 - Main Application Server: Port 5000
-- Logging Server: Port 8000
+- Logging Server: Port 7000
 
 ## Using the Logger in Code
 
@@ -74,7 +74,7 @@ def send_log(message, level="INFO", component=None, question_id=None, track=None
     
     try:
         response = requests.post(
-            "http://localhost:8000/log",
+            "http://localhost:7000/log",
             json=log_data
         )
         return response.json()

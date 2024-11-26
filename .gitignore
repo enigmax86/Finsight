@@ -178,3 +178,4 @@ Dataset/*
 data_int/*
 Dataset-20241107T174220Z-001.zip
 experiments/indexing/*
+financial_reports.db
