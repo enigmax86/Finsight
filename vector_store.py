@@ -116,7 +116,7 @@ class CustomOpenParse(OpenParse):
 
 
 folder = pw.io.fs.read(
-    path="./New/",
+    path="./data/",
     format="binary",
     with_metadata=True,
 )
@@ -171,7 +171,7 @@ if __name__ == "__main__":
 
     doc_store = DocumentStore(
         *sources,
-        retriever_factory=knn_index, 
+        retriever_factory=knn_index,
         splitter=None,  # OpenParse parser handles the chunking
         parser=parser,
     )
