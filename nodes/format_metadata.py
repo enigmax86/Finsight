@@ -1,10 +1,10 @@
 import json
-from typing import Dict
+from typing import Dict, Optional
 
-from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
+from langchain.prompts import ChatPromptTemplate
 
 from llm import llm
+from utils import log_message
 
 _system_prompt = """
 You are an assistant that takes metadata in the form of a dictionary and converts it into a series of JMESPath expressions that can be used for filtering metadata.
@@ -37,7 +37,7 @@ metadata_prompt_template = ChatPromptTemplate.from_messages(
 
 metadata_converter = metadata_prompt_template | llm.with_structured_output(list)
 
-_extract_parent_prompt = """
+_extract_parent_system_prompt = """
     1. You are an assistant who knows all about Large scale and small scale parent companies and their sub companies and products. 
     2. From the company name in the metadata provided in the input you need to return the name of the parent company owning that small company or product. 
     3. Make sure to return only the name of the parent company as a word and nothing else . 
@@ -45,9 +45,9 @@ _extract_parent_prompt = """
     5. Your output should not be a sentence.
 """
 
-extract_parent_template = ChatPromptTemplate.from_messages(
+extract_parent_prompt = ChatPromptTemplate.from_messages(
     [
-        ("system", _extract_parent_prompt),
+        ("system", _extract_parent_system_prompt),
         (
             "human",
             "Give the name of the parent company for the company or product mentioned in the metadata: {metadata}.",
@@ -55,22 +55,11 @@ extract_parent_template = ChatPromptTemplate.from_messages(
     ]
 )
 
-extract_parent = extract_parent_template | llm
+parent_extractor = extract_parent_prompt | llm
 
 
-def dict_to_escaped_string(input_dict):
-    # Convert dictionary to string
-    dict_str = json.dumps(input_dict)
-
-    # Add escape sequences before curly braces
-    escaped_str = dict_str.replace("{", r"{{").replace("}", r"}}")
-
-    return escaped_str
-
-
-def convert_metadata_to_jmespath_llm(
-    metadata: Dict,
-) -> list[str]:  # Not working pretty well ( output format is not always JMESpath)
+# Not working pretty well (output format is not always JMESpath)
+def convert_metadata_to_jmespath_llm(metadata: Dict) -> list[str]:
     """
     Convert the input metadata (dictionary) into JMESPath expressions for filtering.
 
@@ -80,25 +69,32 @@ def convert_metadata_to_jmespath_llm(
     Returns:
         list[str]: The list of JMESPath expressions that can be used for filtering.
     """
-    metadata_str = dict_to_escaped_string(metadata)
+
     log_message(metadata)
-    result = metadata_converter.invoke({"metadata": metadata_str})
-    log_message("---FORMATTED METADATA : ", result)
+    result = metadata_converter.invoke({"metadata": json.dumps(metadata)})
+    log_message("---FORMATTED METADATA: " + str(result))
 
-    return result
-
-
-def company_to_parent(metadata: dict) -> dict:
-    parent = extract_parent.invoke({"metadata": metadata})
-    metadata["company_name"] = parent.content
-    return metadata
+    return result  # type: ignore
 
 
-def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]]) -> str:
-    metadata = company_to_parent(metadata)
+# def company_to_parent(metadata: dict) -> dict:
+#     parent = extract_parent.invoke({"metadata": metadata})
+#     metadata["company_name"] = parent.content
+#     return metadata
+
+
+def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]], metadata_filters: list[str] = None) -> str:
+    # metadata = company_to_parent(metadata)
     jmespath_parts = []
 
+    # Default to all keys if no filters are provided
+    if metadata_filters is None:
+        metadata_filters = metadata.keys()
+
     for key, value in metadata.items():
+        if key not in metadata_filters:
+            continue  # Skip keys not in the metadata_filters list
+
         if value is None:
             continue
         elif isinstance(value, list):
@@ -117,9 +113,9 @@ def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]]) -> str:
             value = value.lower()
             if key == "company_name":
                 if value.endswith("inc."):
-                    value = value[:-4]
+                    value = value[:-5]
                 elif value.endswith("inc"):
-                    value = value[:-3]
+                    value = value[:-4]
             jmespath_parts.append(f"{key} == `{value}`")
 
     return " && ".join(jmespath_parts)

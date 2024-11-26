@@ -1,11 +1,29 @@
-from typing import List
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.messages import AIMessage, RemoveMessage
 from utils import log_message
-
+from config import NUM_PREV_MESSAGES
 import state
+from state import QuestionNode
 from llm import llm
+
+
+def get_questions_and_answers_by_layer(
+    root: QuestionNode, target_layer: int
+) -> List[QuestionNode]:
+    result = {}
+
+    # If the current node is at the target layer, add its question and answer
+    if root.layer == target_layer:
+        result[root.question] = root.answer
+
+    # Recursively search in children
+    for child in root.children:
+        result.update(get_questions_and_answers_by_layer(child, target_layer))
+
+    return result
 
 
 class DecomposedQuestions(BaseModel):
@@ -29,6 +47,8 @@ question_decomposition_prompt = ChatPromptTemplate.from_messages(
 question_decomposer = question_decomposition_prompt | llm.with_structured_output(
     DecomposedQuestions
 )
+
+
 
 
 def decompose_question(state: state.OverallState):
@@ -95,6 +115,555 @@ def decompose_question_v2(state: state.OverallState):
     return {"decomposed_question_groups": decomposed_questions_groups}
 
 
+###CONTREGEN IMPLEMENTATION
+
+_decomposer_system_prompt_v3 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
+If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
+**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
+Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.
+Don't create questions which are asking for definitions or meanings.
+
+If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording**
+Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
+Here are some examples:
+1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?","Which segments does Apple generate significant revenue in, other than hardware sales?"]
+3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"] 
+4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022',"What is Microsoft's growth in revenue over 2019,2020,2021 and 2022"]
+5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Microsoft's revenue in 2019","What is Microsoft's revenue in 2020","What is Microsoft's revenue in 2021","What is Microsoft's revenue in 2022"]
+6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]
+"""
+
+question_decomposition_prompt_v3 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v3),
+        ("human", "Question: {question}"),
+    ]
+)
+question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
+## PROMPT FOR THE REPEATER WORFLOW
+
+_decomposer_system_prompt_v5 = """
+You are a question decomposition agent. Your task is to take a complex financial question and break it into a list of simpler questions that can be quickly answered. These simpler questions should focus on gathering the preliminary information required to address the original question or establish the foundational steps for solving it.
+
+Guidelines:
+
+1. Break the original question into manageable parts that are easy to answer. Focus on extracting straightforward facts or basic data.
+2. The list of simpler questions does not need to fully address the original question. That can be handled in subsequent steps.
+3. If the original question is inherently simple and can be solved in one iteration, break it into the necessary questions to directly answer it.
+4. If the original question is complex, focus only on gathering the necessary foundational data or initial components.
+5. Strictly limit the number of questions to 5, no more than 5 questions should be output. 
+6. Ensure the simpler questions align with financial concepts, such as comparing company metrics, calculating parameters, or retrieving data.
+7. Dont ask for definitions or meanings
+
+Here are some examples
+
+EXAMPLE 1
+
+##INPUT: Question: How has the market share of Amazon and Walmart evolved in the US retail sector over the last five years, and what key factors contributed to these changes?
+##OUTPUT: ["What was Amazon’s market share in the US retail sector for each of the last five years?","What was Walmart’s market share in the US retail sector for each of the last five years?","What were Amazon’s annual revenues from retail in the US for the last five years?","What were Walmart’s annual revenues from retail in the US for the last five years?"]
+
+EXAMPLE 2
+
+##INPUT: Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
+##OUTPUT: ["What were Apple’s annual revenues for the last three years?","What were Microsoft’s annual revenues for the last three years?","What were Apple’s net profits for the last three years?","What were Microsoft’s net profits for the last three years?"]
+
+EXAMPLE 3
+
+##INPUT: How do Alibaba and Amazon compare in terms of revenue growth in their primary markets (China and the US) and emerging markets over the last three years?
+##OUTPUT: ["What were Alibaba’s revenues from China for the last three years?","What were Amazon’s revenues from the US for the last three years?","What were Alibaba’s revenues from emerging markets for the last three years?","What were Amazon’s revenues from emerging markets for the last three years?"]
+
+Now do it for this input
+"""
+
+question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v5),
+        ("human", "##INPUT: {question}\n##OUTPUT:"),
+    ]
+)
+question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
+class SufficientAnswer(BaseModel):
+    """Yes or No if the original question based on qa pairs"""
+
+    sufficient_answer: str = Field(
+        description="Yes or No if the original question based on qa pairs"
+    )
+
+sufficient_answer_prompt_system = """
+You are an answer auditing agent. Your task is to assess whether the subquestions and their answers fully answer the original question
+
+If the answers fully addresses every part of the question, your output should only be the single word: 'Yes'. Do not explain or add any additional commentary.
+
+If the answer does not fully address the question, your output should only be the single word: 'No'.
+
+Your output must strictly follow this format:
+
+If sufficient: Yes
+If not sufficient: No
+
+Example 1: Fully Answered
+
+##INPUT
+Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
+What were Apple’s annual revenues for the last three years?: Apple’s annual revenues were $365 billion in 2021, $394 billion in 2022, and $412 billion in 2023.
+What were Microsoft’s annual revenues for the last three years?: Microsoft’s annual revenues were $168 billion in 2021, $198 billion in 2022, and $211 billion in 2023.
+What were Apple’s net profits for the last three years?: Apple’s net profits were $95 billion in 2021, $98 billion in 2022, and $101 billion in 2023.
+What were Microsoft’s net profits for the last three years?: Microsoft’s net profits were $61 billion in 2021, $72 billion in 2022, and $75 billion in 2023.   
+##Output: Yes
+
+Example 2: Partially Answered
+
+##INPUT
+Question: How do the revenue growth rates of Amazon and Microsoft compare over the last five years?
+What were Amazon’s revenues for the last five years?: Amazon’s revenues were $469 billion in 2022, $469 billion in 2021, and $386 billion in 2020.
+What were Microsoft’s revenues for the last five years?: Microsoft’s revenues were $168 billion in 2022, $168 billion in 2021, and $143 billion in 2020.
+##Output: No
+
+Example 3: Fully Answered
+
+##INPUT
+Question: How do the market capitalizations of Meta and Netflix compare as of 2023?
+What is Meta’s market capitalization as of 2023?: Meta’s market capitalization is $850 billion in 2023.
+What is Netflix’s market capitalization as of 2023?: Netflix’s market capitalization is $220 billion in 2023.
+##Output: Yes
+
+Example 4: Partially Answered
+
+##INPUT
+Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
+What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
+What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.
+##OUTPUT: No
+
+You will be getting the Question and Answer now
+
+"""
+
+sufficient_answer_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", sufficient_answer_prompt_system),
+        ("human", "##Input:\nQuestion: {question}\n {qa_pairs}\n##Output: "),
+    ]
+)
+check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
+    SufficientAnswer
+)
+
+_decomposer_system_prompt_v6 = """
+You are tasked with generating new, additional questions that help in answering a given original question. You will be provided with the original question and a set of question-answer pairs related to the original question. 
+Follow these steps:
+
+1.Based on the provided answers, generate additional, new questions that were not directly asked but would help in answering the original question. Focus on areas that haven't been fully explored yet.
+2. If any of the provided answers contain uncertainty or phrases like “I don’t know,” do not generate questions based on those answers.
+3. Ensure the newly generated questions are relevant to the original question and designed to further build the information necessary to answer the original question effectively.
+4. Never ask the same questions from the set of question-answer pairs given
+
+Here are some examples
+
+EXAMPLE 1
+
+##INPUT:
+#Question: How do the profitability and revenue growth of Tesla and General Motors compare over the last three years?
+#Question-answer pairs:
+What were Tesla’s annual revenues for the last three years?: Tesla’s revenues were $53 billion in 2021, $70 billion in 2022, and $80 billion in 2023.
+What were General Motors’ annual revenues for the last three years?: General Motors’ revenues were $122 billion in 2021, $130 billion in 2022, and $135 billion in 2023.
+What were Tesla’s net profit margins for the last three years?: I dont know
+What were General Motors’ net profit margins for the last three years?: General Motors’ net profit margin was 7% in 2022, and 7.5% in 2023.
+
+##OUTPUT:
+["What were Tesla’s annual operating expenses for the last three years?","What were General Motors’ annual operating expenses for the last three years?"]
+
+
+"""
+
+question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v6),
+        ("human", "##INPUT\n#Question: {question}\n#Question-answer pairs: \n{qa_pairs}"),
+    ]
+)
+question_decomposer_v6 = question_decomposition_prompt_v6 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
+
+# TODO - REMOVE THIS FUNCTION SOON
+'''
+def decompose_question_v3(state: state.QuestionDecomposer):
+    """
+    Decompose the user question into a tree based on Contregen paper
+    """
+    log_message("---DECOMPOSING QUESTION IN TREE FORMART---")
+
+    question = state["question"]
+    counter=state['counter']
+
+    decomposed_questions = question_decomposer_v3.invoke({"question": question})
+    decomposed_questions = decomposed_questions.decomposed_questions
+
+    counter+=1
+    if(len(decomposed_questions)==1 or counter==3):
+        decompose_further=False
+    else:
+        decompose_further=True
+    
+    collection=state['collection']
+    collection.append(question)
+
+    log_message(f"Parent question:{question}\n Decomposed questions: {decomposed_questions}")
+
+    return {"subquestions": decomposed_questions,"decompose_further":decompose_further,"counter":counter,"collection":collection}
+'''
+
+### GENERATOR CRITIC SYSTEM
+
+"""
+
+
+
+I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.
+
+
+Aim for a clear flow in each group, allowing the solution to build progressively from start to finish.
+Don't create questions which are asking for definitions or meanings.
+
+It is not necessary to decompose a question if it is simple.
+Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
+Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
+
+"""
+
+
+_decomposer_system_prompt_v4 = """
+You are a highly skilled financial data expert and an advanced language model agent tasked with decomposing a complex financial question into subquestions. Your goal is to split the original question into **parallel subquestions**, and each parallel subquestion into **sequential subquestions**, to be used in a Retrieval-Augmented Generation (RAG) pipeline.
+
+### Context:
+1. The decomposition process works as follows:
+   - A **complex question** is split into groups of sequential subquestions, which are independent of each other.
+   - Each group should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question.
+   - Within each group, arrange the questions in a sequence such that each question logically depends on the answers from the previous questions.
+   - Each **parallel subquestion** is further broken down into **sequential subquestions** that need to be answered in order.
+2. The answers to the **sequential subquestions** for each parallel subquestion will be used along with the original question to get the final answer. **DO NOT create a new parallel subquestion to compare or summarize answers from other parallel subquestions.** Comparisons will be handled in a later stage.
+3. Finally, the answers to all **parallel subquestions** are used to answer the **original question**.
+
+### Task Instructions:
+1. Analyze the **original question** to understand its intent and scope.
+2. If **suggestions** are provided, incorporate them into the decomposition process.
+3. Generate the decomposition as a nested list:
+   - The outer list contains **parallel subquestions**.
+   - Each inner list contains the **sequential subquestions** for one parallel subquestion.
+4. If the question is too simple, don't split it.
+5. Avoid creating questions that ask for definitions or meanings.
+
+### Input:
+**Original Question:** {question}
+**Previous Subquestions:** {prev_subquestions}
+**Suggestions:** {suggestion}
+
+### Expected Output:
+Produce a nested list of subquestions. For example:
+- If no suggestions are provided, generate the decomposition based on your understanding of the question.
+- If suggestions are provided, incorporate them into the decomposition and mention the changes in your output.
+
+---
+
+### Examples:
+
+#### **Example 1:**
+**Original Question:**
+"In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?"
+
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
+""
+
+**Output:**
+[["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], 
+ ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]
+
+---
+
+#### **Example 2:**
+**Original Question:**
+"How have Tesla and Ford expanded their operations internationally in the last decade?"
+
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
+1. For Tesla:
+   - Replace "What are Tesla's international operations?" with "What specific strategies has Tesla used to expand internationally in the last decade?"
+2. For Ford:
+   - Add "What specific strategies has Ford used to expand internationally in the last decade?"
+
+**Output:**
+[["How has Tesla expanded internationally?", "What specific strategies has Tesla used to expand internationally in the last decade?"], 
+ ["How has Ford expanded internationally?", "What specific strategies has Ford used to expand internationally in the last decade?"]]
+
+---
+
+#### **Example 3:**
+**Original Question:**
+"What is Apple's current stock price?"
+
+**Previous Subquestions:**
+[[]]
+
+**Suggestions:**
+""
+
+**Output:**
+["What is Apple's current stock price?"]
+
+---
+
+#### **Example 4:**
+**Original Question:**
+"What are the total research and development revenues in absolute values for Apple and Google for the years 2022 and 2023, including a comparison between the two companies for each year?"
+
+**Previous Subquestions:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
+
+**Suggestions:**
+""
+
+**Output:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
+
+"""
+
+
+question_decomposition_prompt_v4 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v4),
+        (
+            "human",
+            " Original Question: {question} \n Previous Subquestions: {prev_subquestions} Suggestion: {suggestion} \n Output: \n",
+        ),
+    ]
+)
+question_decomposer_v4 = question_decomposition_prompt_v4 | llm.with_structured_output(
+    DecomposedQuestionGroups
+)
+
+
+def decompose_question_v4(state: state.OverallState):
+    """
+    Decompose the user question into a series of subquestions to optimize document retrieval, but taking in suggestions from a critic
+    """
+    log_message("---DECOMPOSING QUESTION IN SERIES AND PARALLEL---")
+
+    question = state["question"]
+    suggestion = state.get("critic_suggestion", "")
+    prev_subquestions = state.get("decomposed_question_groups", [[]])
+
+    decomposed_questions_groups = question_decomposer_v4.invoke(
+        {
+            "question": question,
+            "suggestion": suggestion,
+            "prev_subquestions": prev_subquestions,
+        }
+    )
+    decomposed_questions_groups = decomposed_questions_groups.decomposed_question_groups
+
+    log_message(f"------Decomposed question groups: {decomposed_questions_groups}")
+
+    return {"decomposed_question_groups": decomposed_questions_groups}
+
+
+_generator_critic_system = """
+You are a highly skilled financial data expert and an advanced language model agent tasked with reviewing the decomposition of a complex financial question into subquestions. Your goal is to evaluate whether the provided subquestions effectively address the original question and provide actionable feedback if any changes are needed.
+
+### Context:
+1. The decomposition process works as follows:
+   - A **complex question** is split into **parallel subquestions**, which are independent of each other.
+   - Each **parallel subquestion** is further broken down into **sequential subquestions** that need to be answered in order.
+2. The answers to the **sequential subquestions** for each parallel subquestion will collectively provide the answer to the corresponding parallel subquestion.
+3. Finally, the answers to all **parallel subquestions** are used to answer the **original question**.
+4. The questions should be as simple and direct as possible so that more documents can be retreived during RAG retrieval
+
+### Task Instructions:
+1. Evaluate whether the provided **parallel subquestions** comprehensively address the original question.
+2. Assess whether the **sequential subquestions** under each parallel subquestion are well-structured, specific, and logically ordered to fully address their respective parallel subquestion.
+3. **DO NOT suggest comparisons or summarizations across parallel subquestions.** Comparisons or summaries will be handled separately after all subquestions are answered.
+4. If subquestions are simple but effective and follow a structured sequence, **DONT SUGGEST COMBINING THEM**
+5. If a single question deals with multiple years, suggest to split them into single years.
+6. Suggest improvements if necessary, or confirm the decomposition is effective by replying "No changes."
+
+### Input:
+**Original Question:** 
+**Proposed Subquestions:** 
+
+### Expected Output:
+Provide clear feedback on whether the subquestions should be changed. For example:
+- If no changes are needed:
+  "No changes."
+- If changes are needed:
+  - Specify which subquestions should be modified, added, or removed.
+  - Justify your suggestions with a brief explanation.
+
+---
+
+### Examples:
+
+#### **Example 1:**
+**Original Question:**
+"In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?"
+
+**Proposed Subquestions:**
+[["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], 
+ ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]
+
+**Output:**
+No changes.
+
+---
+
+#### **Example 2:**
+**Original Question:**
+"What are the total research and development revenues in absolute values for Apple and Google for the years 2022 and 2023, including a comparison between the two companies for each year?"
+
+**Proposed Subquestions:**
+[
+ ["What were Apple's total research and development revenues in absolute values for the year 2022?", 
+  "What were Apple's total research and development revenues in absolute values for the year 2023?"],
+ ["What were Google's total research and development revenues in absolute values for the year 2022?", 
+  "What were Google's total research and development revenues in absolute values for the year 2023?"]
+]
+
+**Output:**
+No changes.
+
+---
+
+#### **Example 3:**
+**Original Question:**
+"How do Tesla and Ford allocate their R&D budgets, and what impact does it have on their electric vehicle sales?"
+
+**Proposed Subquestions:**
+[["How does Tesla allocate its R&D budget?", "What is Tesla's impact on electric vehicle sales?"], 
+ ["How does Ford allocate its R&D budget?", "What is Ford's electric vehicle market share?"]]
+
+**Output:**
+Suggested Changes:
+1. For Tesla:
+   - Revise "What is Tesla's impact on electric vehicle sales?" to "How has Tesla's R&D budget impacted its electric vehicle sales?"
+2. For Ford:
+   - Revise "What is Ford's electric vehicle market share?" to "How has Ford's R&D budget impacted its electric vehicle sales?"
+
+---
+
+#### **Example 4:**
+**Original Question:**
+"What is Apple's current stock price?"
+
+**Proposed Subquestions:**
+["What is Apple's current stock price?"]
+
+**Output:**
+No changes.
+
+###Example 5:
+**Original Question:**
+"What are the total R&D revenues in absolute dollar amounts for Google and Apple for the years 2022 and 2023? Please provide the data without any additional context or factors influencing the revenues."
+
+**Proposed Subquestions:**
+"decomposed_question_groups": [
+    [
+      "What were Apple's total R&D revenues in absolute dollar amounts for the years 2022 and 2023?"
+    ],
+    [
+      "What were Google's total R&D revenues in absolute dollar amounts for the years 2022 and 2023?"
+    ]
+  ]
+
+
+**Output:**
+Suggested Changes:
+1. Split the questions in each parallel subquestion to make them year-wise for a sequential flow of answering:
+   - Revised Subquestions:
+     [
+       ["What were Apple's total R&D revenues in absolute dollar amounts for the year 2022?", 
+        "What were Apple's total R&D revenues in absolute dollar amounts for the year 2023?"],
+       ["What were Google's total R&D revenues in absolute dollar amounts for the year 2022?", 
+        "What were Google's total R&D revenues in absolute dollar amounts for the year 2023?"]
+     ]
+"""
+
+generator_critic_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", _generator_critic_system),
+        (
+            "human",
+            " Original Question: {question} , Proposed Subquestions: {question_groups}",
+        ),
+    ]
+)
+
+
+class Critic_Suggestion(BaseModel):
+    """The structure for suggestion given by the critic after seeing the questions split from the original query."""
+
+    critic_suggestion: str = Field(
+        description="The combined question generated from the given question and answer of the previous question."
+    )
+
+
+##Building this for the group of questions, so we need it for that output
+generator_critic = generator_critic_prompt | llm.with_structured_output(
+    Critic_Suggestion
+)
+
+
+def critic_node(state: state.OverallState):
+    """
+    Provides a suggestion from the critic based on the split of the
+    """
+    log_message("---Generator Critic---")
+
+    question = state["question"]
+    question_groups = state["decomposed_question_groups"]
+
+    state["critic_counter"] = state.get("critic_counter", 0)
+    state["critic_counter"] += 1
+
+    question_groups = "\n".join([str(sublist) for sublist in question_groups])
+
+    suggestion = generator_critic.invoke(
+        {"question": question, "question_groups": question_groups}
+    )
+    suggestion = suggestion.critic_suggestion
+
+    state["critic_suggestion"] = suggestion
+
+    log_message(
+        f"------Critic Suggestion: {suggestion}  \n Critic Count: {state['critic_counter']}"
+    )
+
+    return state
+
+
+## QUESTION COMBINED V1
+
 class CombinedQuestion(BaseModel):
     """The structure for combined question generated by the combining the question and answer of the previous question."""
 
@@ -103,7 +672,8 @@ class CombinedQuestion(BaseModel):
     )
 
 
-_question_combiner_system_prompt = """Combine the follow-up question with the previous answer to generate a new question that includes all the necessary information to fully answer the follow-up.
+_question_combiner_system_prompt = """Combine the follow-up question with the previous answer to generate a new question which is concise that includes all the necessary information to fully answer the follow-up.
+Return only the follouw-up or improved question and not the remaining context
 Ensure the new question is clear, complete, and captures both the context and details needed to respond effectively.
 """
 
@@ -119,9 +689,93 @@ Here is the follow up question question: {next_question}""",
         ),
     ]
 )
-
 question_combiner = question_combination_prompt | llm.with_structured_output(
     CombinedQuestion
+)
+# System prompt for combining questions
+_question_combiner_system_prompt = """
+Combine the follow-up question with the answers to the child questions to generate a new question that is concise but includes all the necessary information to fully answer the follow-up.
+Return only the follow-up or improved question, and not the remaining context.
+Ensure the new question is clear, complete, and captures both the context and details needed to respond effectively.
+"""
+
+# Modified human prompt to include child questions and answers
+question_combination_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", _question_combiner_system_prompt),
+        (
+            "human",
+            """Here are the child questions and their respective answers:
+{child_questions_and_answers}
+
+Here is the next question to address:
+{next_question}""",
+        ),
+    ]
+)
+
+
+# Define the `child_questions_and_answers` format in the input
+def format_child_questions_and_answers(child_questions, child_answers):
+    """
+    Formats child questions and answers into a single string.
+
+    :param child_questions: List of child questions.
+    :param child_answers: List of corresponding child answers.
+    :return: A formatted string combining the questions and answers.
+    """
+    return "\n".join(
+        f"{i+1}. {question}: {answer}"
+        for i, (question, answer) in enumerate(zip(child_questions, child_answers))
+    )
+
+
+# Example function to combine questions
+def combine_questions(child_questions, child_answers, next_question):
+    """
+    Combines child questions, answers, and a follow-up question into a new concise question.
+
+    :param child_questions: List of child questions.
+    :param child_answers: List of answers corresponding to the child questions.
+    :param next_question: The follow-up question for the next step.
+    :return: The combined question.
+    """
+    # Format child questions and answers
+    child_qa_formatted = format_child_questions_and_answers(
+        child_questions, child_answers
+    )
+
+    # Generate the new question
+    combined_question_input = {
+        "child_questions_and_answers": child_qa_formatted,
+        "next_question": next_question,
+    }
+    combined_question = question_combination_prompt | llm.with_structured_output(
+        CombinedQuestion
+    )
+    return combined_question.invoke(combined_question_input).combined_question
+
+
+# System prompt for combining answers
+_answer_combiner_system_prompt = """
+Combine the answers to the child questions with the next question to generate a clear and concise answer.
+Ensure the response addresses the next question effectively by synthesizing the provided information.
+Return only the combined answer, without additional context or the original child answers.
+"""
+
+# Modified human prompt to include child questions, answers, and the follow-up question
+answer_combination_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", _answer_combiner_system_prompt),
+        (
+            "human",
+            """Here are the child questions and their respective answers:
+{child_questions_and_answers}
+
+Here is the next question to address:
+{next_question}""",
+        ),
+    ]
 )
 
 
@@ -133,13 +787,66 @@ class CombinedAnswer(BaseModel):
     )
 
 
-_answer_combiner_system_prompt = """
+# Function to combine answers
+def combine_answers_v3(child_questions, child_answers, next_question):
+    """
+    Combines child answers into a single answer that addresses the follow-up question.
 
+    :param child_questions: List of child questions.
+    :param child_answers: List of answers corresponding to the child questions.
+    :param next_question: The follow-up question for the next step.
+    :return: A combined answer.
+    """
+    # Format child questions and answers
+    child_qa_formatted = format_child_questions_and_answers(
+        child_questions, child_answers
+    )
+
+    # Prepare the input for the prompt
+    combined_answer_input = {
+        "child_questions_and_answers": child_qa_formatted,
+        "next_question": next_question,
+    }
+
+    # Invoke the prompt to generate the combined answer
+    combined_answer = answer_combination_prompt | llm.with_structured_output(
+        CombinedAnswer  # Define this schema as needed
+    )
+    return combined_answer.invoke(combined_answer_input).combined_answer
+
+
+_question_combiner_system_prompt_v2 = """Combine the follow-up question and their answers along with the original question to generate a new question that includes all the necessary information to fully answer the follow-up.
+Ensure the new question is clear, complete, and captures both the context and details needed to respond effectively.
+"""
+
+question_combination_prompt_v2 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _question_combiner_system_prompt),
+        (
+            "human",
+            """Here are the child questions and their answers:
+{child_questions_answers}
+
+Here is the follow-up question:{original_question}""",
+        ),
+    ]
+)
+question_combiner_v2 = question_combination_prompt_v2 | llm.with_structured_output(
+    CombinedQuestion
+)
+
+
+_answer_combiner_system_prompt = """
+You are provided with:
+
+- The original query.
+- A set of decomposed subquestions and their respective answers.
+You need to perform the following tasks : 
 1.⁠ ⁠The key task here is to summarize information from multiple answers that each address a specific aspect of the original question.
 2.⁠ ⁠The goal is to combine these answers into a cohesive and comprehensive response that captures the full essence of the original question.
 3.⁠ ⁠This requires providing a synthesized response that integrates the collective information while maintaining clarity and coherence.
 4.⁠ ⁠Additionally, it is important to highlight any connections or overarching themes that emerge from the combined knowledge.
-5.⁠ ⁠Crucially, all relevant citations from the decomposed answers must be consolidated and included in the final combined response.
+5.⁠ ⁠Crucially, all relevant citations and sourced mentioned in the decomposed answers must be consolidated and included in the final combined response sequentially along with inline citations.
 6.⁠ ⁠The outcome should be a thorough, well-rounded answer that addresses the full scope of the original question, drawing insights from the collective knowledge provided in the decomposed responses.
 7.⁠ ⁠The final answer should be structured in a logical flow to provide a complete picture for the user.
 """
@@ -158,6 +865,216 @@ Here is the original question: {original_question}""",
 answers_combiner = answers_combination_prompt | llm.with_structured_output(
     CombinedAnswer
 )
+
+### REPEATER WORKFLOW
+
+##QUESTION COMBINER FOR REPEATER WORKFLOW (V2)
+'''
+class CombinedQuestion2(BaseModel):
+    """The structure for combined question generated by the combining the question and answer of the previous question."""
+
+    combined_question: str = Field(
+        description="The combined question generated from the given question and answer of the previous question."
+    )
+    sufficient: str =Field(
+        description="Yes or No based on if the question is sufficiently answered"
+    )
+'''
+
+#TODO - Put in good few shot examples to diregard questions of that sort
+# System prompt for combining questions
+_question_combiner_system_prompt_v3 = """
+You are tasked with generating an improved follow-up question that consolidates the provided follow-up question with the answers to its associated child questions. Follow these rules:
+1. Combine the follow-up question with the provided answers from the child questions into a single, concise question that incorporates all necessary details.
+2. If any child answer contains phrases like "I don’t know," "unsure," or similar indications of uncertainty, exclude the related part of the question from the final improved question.
+3. Do not include any context, commentary, or explanation in the response. Return only the improved or revised follow-up question.
+4. Ensure the resulting question is clear, complete, and sufficiently detailed to elicit an effective and comprehensive answer.
+
+
+Example 1
+
+##INPUT:
+Here are the child questions and their respective answers:
+1. What is the average efficiency rate of solar panels?: The average efficiency of solar panels is 15–20%.
+2. What is the efficiency rate of wind turbines?: The efficiency of wind turbines typically ranges from 35–45%.
+3. How do environmental factors influence their efficiency?: Solar panels are heavily influenced by sunlight availability, while wind turbines depend on consistent wind speeds.
+
+Here is the next question to address:
+What are the key differences in energy efficiency between solar panels and wind turbines?
+
+##OUTPUT:
+What are the key differences in energy efficiency between solar panels (15–20%) and wind turbines (35–45%), and how do environmental factors like sunlight availability and wind speed affect their performance?
+
+Example 2 (Uncertainty)
+
+##INPUT:
+Here are the child questions and their respective answers:
+1. What is the primary impact of urban development on local wildlife habitats?: Urban development leads to significant habitat loss.
+2. How does it affect migration patterns?: I don’t know.
+3. Are there specific species that are most affected?:Birds and small mammals are among the most affected.
+
+Here is the next question to address:
+How does urban development affect local wildlife populations, specifically in terms of habitat loss and migration patterns?
+
+##OUTPUT:
+How does urban development affect local wildlife populations, specifically in terms of habitat loss and its impact on species like birds and small mammals?
+
+
+Now do it for this input
+"""
+
+# Modified human prompt to include child questions and answers
+question_combination_prompt_v3 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _question_combiner_system_prompt_v3),
+        (
+            "human",
+            """##INPUT
+            Here are the child questions and their respective answers:
+{child_questions_and_answers}
+
+Here is the next question to address:
+{next_question}
+
+##OUTPUT:
+""",
+        ),
+    ]
+)
+
+def combine_questions_v3(child_questions, child_answers, next_question):
+    """
+    Combines child questions, answers, and a follow-up question into a new concise question.
+    
+    :param child_questions: List of child questions.
+    :param child_answers: List of answers corresponding to the child questions.
+    :param next_question: The follow-up question for the next step.
+    :return: The combined question.
+    """
+    # Format child questions and answers
+    child_qa_formatted = format_child_questions_and_answers(child_questions, child_answers)
+    
+    # Generate the new question
+    combined_question_input = {
+        "child_questions_and_answers": child_qa_formatted,
+        "next_question": next_question,
+    }
+    combined_question = question_combination_prompt_v3 | llm.with_structured_output(
+        CombinedQuestion
+    )
+    return combined_question.invoke(combined_question_input).combined_question
+
+
+## MAKING ANSWER COMBNINER FOR THE REPEATER WORKFLOW
+
+_answer_combiner_system_prompt2 = """
+
+You are an answering agent tasked with synthesizing a comprehensive and coherent answer to an original question. You will be provided with the original question and a list of subquestions along with their corresponding answers. Your task is to:
+1.Use the answers to the subquestions to construct a single, complete, and well-structured answer to the original question.
+2.Ensure the final answer is clear, concise, and incorporates all relevant details from the subquestions.
+3.If any subquestion's answer is uncertain or incomplete (e.g., "I don’t know"), exclude those parts from the final answer while maintaining coherence.
+4.Return only the final synthesized answer to the original question.
+
+Here are some examples
+
+Example 1
+##INPUT:
+Original Question:  What were the R&D expenditures for Google and Amazon in 2021 and 2022, and how do they compare in terms of percentage growth?
+
+Question Answer Pairs
+
+What were Google’s R&D expenditures in 2021 and 2022?: Google spent $31 billion in 2021 and $35 billion in 2022.
+What were Amazon’s R&D expenditures in 2021 and 2022?: Amazon spent $56 billion in 2021 and $64 billion in 2022.
+How do their percentage growth rates compare?:Google’s R&D expenditures grew by 12.9%, while Amazon’s grew by 14.3%.
+
+##OUTPUT: In 2021 and 2022, Google’s R&D expenditures grew from $31 billion to $35 billion, representing a 12.9% growth rate. Amazon’s R&D expenditures grew from $56 billion to $64 billion, a 14.3% growth rate. Amazon consistently spent more on R&D than Google during this period.
+
+Example 2 
+##INPUT:
+Original Question: What are the main contributors to urban air pollution, and how do they vary between developed and developing countries?
+
+Question Answer Pairs
+
+What are the primary sources of air pollution in urban areas?: The primary sources are vehicle emissions, industrial activities, and construction dust.
+Do these sources differ between developed and developing countries?: Yes, industrial activities are more prominent in developing countries, while vehicle emissions dominate in developed countries.
+What measures are being taken to reduce air pollution globally?: I don’t know.
+
+##OUTPUT: The main contributors to urban air pollution include vehicle emissions, industrial activities, and construction dust. In developing countries, industrial activities are a more prominent source of pollution, while vehicle emissions dominate in developed countries.
+
+Example 3 
+##INPUT:
+Original Question: How does the debt-to-equity ratio of IBM compare to Oracle over the last five years?
+
+Question Answer Pairs
+
+What is IBM’s debt-to-equity ratio over the last five years?: IBM’s debt-to-equity ratio averaged 3.1 over the last five years.
+What is Oracle’s debt-to-equity ratio over the last five years?: Oracle’s debt-to-equity ratio averaged 5.4 over the last five years.
+Have their trends been stable or fluctuating?: IBM’s ratio has been stable, while Oracle’s ratio has fluctuated significantly, peaking at 6.2 in 2022.
+
+##OUTPUT: Over the last five years, IBM’s debt-to-equity ratio averaged 3.1 and remained stable, while Oracle’s averaged 5.4 but fluctuated significantly, peaking at 6.2 in 2022.
+
+Example 4 
+##INPUT:
+Original Question: How do the operating expenses and profitability of Netflix and Disney compare in 2022?
+
+Question Answer Pairs
+
+What were Netflix’s operating expenses in 2022?: Netflix reported operating expenses of $25 billion in 2022.
+What were Disney’s operating expenses in 2022?: I don’t know.
+How do Netflix and Disney compare in terms of profitability in 2022?: Netflix had a net profit margin of 16%, while Disney had a net profit margin of 12%.
+
+##OUTPUT: In 2022, Netflix reported operating expenses of $25 billion. In terms of profitability, Netflix had a net profit margin of 16%, compared to Disney’s 12%. No data was available for Disney’s operating expenses.
+
+
+Do it for this input now
+
+
+"""
+
+answers_combination_prompt2 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _answer_combiner_system_prompt2),
+        (
+            "human",
+            """##INPUT:\nOriginal Question: {original_question}
+
+Question Answer Pairs:\n{decomposed_qa_pairs}
+
+##OUTPUT: """,
+        ),
+    ]
+)
+answers_combiner2 = answers_combination_prompt2 | llm.with_structured_output(
+    CombinedAnswer
+)
+
+
+
+from state import OverallState
+
+
+def reset_state_except_final_and_messages(state: OverallState):
+    """
+    Resets all keys in the `OverallState` dictionary except for `final_answer` and `messages`.
+
+    Args:
+        state (OverallState): The state dictionary to be modified.
+    """
+    for key in state.keys():
+        if key not in {"final_answer", "messages"}:
+            # Reset lists and strings appropriately
+            if isinstance(state[key], list):
+                state[key] = []
+            elif isinstance(state[key], str):
+                state[key] = ""
+
+
+def delete_messages(state):
+    messages = state["messages"]
+    if len(messages) > NUM_PREV_MESSAGES:
+        return {
+            "messages": [RemoveMessage(id=m.id) for m in messages[:-NUM_PREV_MESSAGES]]
+        }
 
 
 def combine_answers(state: state.OverallState):
@@ -184,5 +1101,69 @@ def combine_answers(state: state.OverallState):
     combined_answer = combined_answer.combined_answer
 
     log_message(f"Combined answer: {combined_answer}")
+    delete_messages(state)
+    reset_state_except_final_and_messages(state)
 
-    return {"final_answer": combined_answer}
+    return {
+        "final_answer": combined_answer,
+        "messages": [AIMessage(role="Chatbot", content=combined_answer)],
+        "clarifying_questions": [],
+    }
+
+
+def combine_answer_v2(state: state.OverallState):
+    log_message("---COMBINING ALL THE DECOMPOSED ANSWERS---")
+
+    original_question = state["question"]
+    question_tree = state["question_tree"]
+    decomposed_qa_pairs = get_questions_and_answers_by_layer(question_tree, 1)
+    combined_answer = answers_combiner.invoke(
+        {
+            "original_question": original_question,
+            "decomposed_qa_pairs": decomposed_qa_pairs,
+        }
+    )
+    combined_answer = combined_answer.combined_answer
+
+    log_message(f"Combined answer: {combined_answer}")
+    delete_messages(state)
+    reset_state_except_final_and_messages(state)
+    
+
+    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+            ,"clarifying_questions":[]}
+
+def combine_answer_v3(state:state.OverallState):
+    log_message("---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---")
+
+    '''
+    if(state['final_answer']):
+        log_message(f"Combined answer: {state['final_answer']}")
+        delete_messages(state)
+        reset_state_except_final_and_messages(state)
+        return {"final_answer": state['final_answer'], "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+                ,"clarifying_questions":[]}
+    '''
+
+    #question_trees=state['question_tree_store']
+    qa_pairs='\n'.join(state['qa_pairs'])
+    
+                
+    original_question = state["question"]
+    
+    combined_answer = answers_combiner2.invoke(
+        {
+            "original_question": original_question,
+            "decomposed_qa_pairs": qa_pairs,
+        }
+    )
+    combined_answer = combined_answer.combined_answer
+
+    log_message(f"Combined answer: {combined_answer}")
+    delete_messages(state)
+    reset_state_except_final_and_messages(state)
+    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+            ,"clarifying_questions":[]}
+
+
+

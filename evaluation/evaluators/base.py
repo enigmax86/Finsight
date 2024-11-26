@@ -12,5 +12,5 @@ class BaseEvaluator:
         return {"name": self.__class__.__name__}
 
     def evaluate(self, run: Run, example: Example) -> EvaluationResult:
-        """Default evaluation method, can be overridden by subclasses."""
-        pass
+        """Default evaluation method, should be overridden by subclasses."""
+        raise NotImplementedError

@@ -4,7 +4,7 @@ import uuid
 import state, nodes, edges
 from utils import log_message
 from nodes.question_decomposer import question_combiner
-from .retriever_without_hallucination import with_doc_relevance
+from .rag_e2e import rag_e2e
 
 
 def rag1_to_rag2(state: state.InternalRAGState):
@@ -23,37 +23,12 @@ def rag2_to_rag3(state: state.InternalRAGState):
         return rag3.__name__
 
 
-# def _rag_subgraph(state: state.InternalRAGState):
-#     prev_question = None
-#     prev_answer = None
-#     question_group_id=str(uuid.uuid4())
-#     for question in state["question_group"]:
-#         # question_group_id=state["question_group_id"]
-#         if prev_answer:
-#             question = question_combiner.invoke(
-#                 {
-#                     "next_question": question,
-#                     "prev_question": prev_question,
-#                     "prev_answer": prev_answer,
-#                 }
-#             ).combined_question
-#             log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-
-#         prev_question = question
-#         prev_answer = with_doc_relevance.invoke({"question": question,"question_group_id":question_group_id})["answer"]
-
-#     return {
-#         "decomposed_questions": [prev_question],
-#         "decomposed_answers": [prev_answer],
-#     }
-
-
 def rag1(state: state.InternalRAGState):
     # prev_question = None
     # prev_answer = None
     question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-    # question_group_id=state["question_group_id"]
+    # question_group_id=state.get("question_group_id", 1)
     # if prev_answer:
     #     question = question_combiner.invoke(
     #         {
@@ -65,16 +40,18 @@ def rag1(state: state.InternalRAGState):
     #     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
 
     # prev_question = question
-    answer1 = with_doc_relevance.invoke(
+    res = rag_e2e.invoke(
         {
             "question": state["question_group"][-1][0],
             "question_group_id": question_group_id,
         }
-    )["answer"]
-
+    )
+    answer = res["answer"]
+    citations = res["citations"]
     return {
         # "decomposed_questions": [prev_question],
-        "decomposed_answers": [answer1],
+        "decomposed_answers": [answer],
+        "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
     }
@@ -85,7 +62,7 @@ def rag2(state: state.InternalRAGState):
     # prev_answer = None
     question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-    #     # question_group_id=state["question_group_id"]
+    #     # question_group_id=state.get("question_group_id", 1)
     #     if prev_answer:
     question = question_combiner.invoke(
         {
@@ -95,15 +72,16 @@ def rag2(state: state.InternalRAGState):
         }
     ).combined_question
     log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
-    answer = with_doc_relevance.invoke(
-        {"question": question, "question_group_id": question_group_id}
-    )["answer"]
+    res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
+    answer = res["answer"]
+    citations = res["citations"]
 
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
     }
@@ -114,7 +92,7 @@ def rag3(state: state.InternalRAGState):
     # prev_answer = None
     question_group_id = str(uuid.uuid4())
     # for question in state["question_group"]:
-    #     # question_group_id=state["question_group_id"]
+    #     # question_group_id=state.get("question_group_id", 1)
     #     if prev_answer:
     question = question_combiner.invoke(
         {
@@ -124,15 +102,16 @@ def rag3(state: state.InternalRAGState):
         }
     ).combined_question
     log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
-    answer = with_doc_relevance.invoke(
-        {"question": question, "question_group_id": question_group_id}
-    )["answer"]
+    res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
+    answer = res["answer"]
+    citations = res["citations"]
 
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_citations": [citations],
         # "number_of_question" : [len(state["question_group"])]
         "question_group": [state["question_group"]],
     }
@@ -140,20 +119,32 @@ def rag3(state: state.InternalRAGState):
 
 # fmt: off
 graph = StateGraph(state.OverallState)
+graph.add_node(nodes.process_query.__name__,nodes.process_query)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
+graph.add_node(nodes.expand_question.__name__ , nodes.expand_question)
 graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
+graph.add_node(nodes.ask_follow_up_questions.__name__,nodes.ask_follow_up_questions)
 graph.add_edge(START, nodes.check_safety.__name__)
+graph.add_edge(nodes.check_safety.__name__,nodes.process_query.__name__)
+graph.add_conditional_edges(
+    nodes.process_query.__name__,
+    edges.route_initial_query,
+    {
+        nodes.ask_clarifying_questions.__name__ : nodes.ask_clarifying_questions.__name__,
+        "end_workflow": END
+    }
+)
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
     edges.query_modified_or_not,
     {
-        nodes.ask_clarifying_questions.__name__:nodes.ask_clarifying_questions.__name__,
+        nodes.process_query.__name__:nodes.process_query.__name__,
         END:END
     }
 )
@@ -165,7 +156,8 @@ graph.add_conditional_edges(
             nodes.refine_query.__name__:nodes.refine_query.__name__
         }
 )
-graph.add_edge(nodes.refine_query.__name__,nodes.decompose_question_v2.__name__)
+graph.add_edge(nodes.refine_query.__name__,nodes.expand_question.__name__ )
+graph.add_edge(nodes.expand_question.__name__ , nodes.decompose_question_v2.__name__)
 graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__]) # type: ignore
 
 
@@ -180,7 +172,8 @@ graph.add_conditional_edges(rag2.__name__, rag2_to_rag3,
                                rag3.__name__
                                 ])
 graph.add_edge(rag3.__name__, nodes.combine_answers.__name__)
-graph.add_edge(nodes.combine_answers.__name__, END)
+graph.add_edge(nodes.combine_answers.__name__,nodes.ask_follow_up_questions.__name__)
+graph.add_edge(nodes.ask_follow_up_questions.__name__,END)
 # fmt: on
 # Set up memory
 from langgraph.checkpoint.memory import MemorySaver

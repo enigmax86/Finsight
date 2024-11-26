@@ -1,11 +1,12 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
 
 import state
 from llm import llm
+from utils import log_message
 
+from KPIs import possible_KPIs
 
 class ClarifyingQuestion(BaseModel):
     """Generates clarifying questions based on the initial user query to help guide retrieval more effectively."""
@@ -16,52 +17,145 @@ class ClarifyingQuestion(BaseModel):
     )
 
 
+class AnalysisQuestion(BaseModel):
+    analysis_question: Optional[str] = Field(
+        default=None,
+        description="Suggest specific analysis to be done for answering the query and ask/confirm with the user",
+    )
+
+
 # System prompt for generating clarifying questions based on the initial query
-_system_prompt_for_clarify = """You are a query evaluator tasked with identifying potential ambiguities or incomplete aspects in the user query.\n
-    If the query is clear, respond with no clarifying questions.\n
-    If there are ambiguities or if additional context could improve retrieval, suggest specific clarifying questions for the user.\n
-    Aim to make the query as clear and specific as possible for effective information retrieval.\n
+_system_prompt_for_clarify = """You are a query evaluator tasked with analyzing user queries related to 10-K reports for financial analysis. Your role is to identify potential ambiguities, incomplete aspects, or areas where additional clarification could improve the quality of information retrieval.  
+
+If the user query is clear and specific, respond with an empty list indicating no clarifying questions.
+
+If the query is ambiguous or lacks necessary detail for effective information retrieval, respond with insightful and relevant clarifying questions, adhering to the following guidelines:  
+1. Suggest a **maximum of three clarifying questions**.  
+2. Ensure the questions are **specific, non-redundant, and add value** to the query.  
+3. Avoid generic or unnecessary questions that might annoy the user.  
+
+Your goal is to refine the query to ensure precise and actionable information retrieval while maintaining user satisfaction.  
+
     
     Here are a few examples:
 
-    1. User Query:
-        "What are the primary risks each company has highlighted in recent years, and how have they addressed them?"
+**Example 1:**
+**User Query:** *"What were the major risks highlighted in Tesla's 10-K filing?"*  
+**Response:** No clarifying questions
 
-        Generated Clarifying Questions:
-        1. Which specific company or companies should the analysis focus on?
-        2. For which year or time period are you comparing the revenues?
-        3. Is there a particular type of risk you're interested in, such as regulatory, operational, or market-related risks?
+---
 
-    2. User Query:
-        "What have been the key drivers of revenue growth for Google over recent years?"
+**Example 2:**
+**User Query:** *"Can you provide insights on Apple's revenue trends?"*  
+**Response:**  
+1. "Would you like the revenue trends to be analyzed for a specific time frame (e.g., year-on-year, quarterly)?"  
+2. "Are you interested in segment-wise revenue (e.g., product categories like iPhone, Mac, services)?"  
+3. "Do you want a comparison of Apple's revenue trends with its competitors or the industry average?"
 
-        Generated Clarifying Questions:
-        1. What time frame do you want to consider for the revenue growth analysis?
-        2. Are you looking for qualitative factors, quantitative data, or both regarding the drivers of revenue growth?
-        3. Should external factors (e.g., economic trends, competitive landscape) be included in identifying growth drivers?
+---
 
-    3. User Query:
-        "How did capital expenditures in 2022 of Google and Apple compare to their depreciation expense?"
+**Example 3:**
+**User Query:** *"How has Amazon's operating margin evolved over time?"*  
+**Response:**  
+1. "Over what time frame should the analysis focus (e.g., past 3 years, 5 years, or specific fiscal periods)?"  
+2. "Would you like the analysis segmented by business unit, such as AWS versus retail operations?"
 
-        Generated Clarifying Questions:
-        1. Would you like the comparison to be made as a percentage of revenue or absolute values?
-        2. Are you asking for capital expenditures related to specific business units or the company as a whole?
-        3. Should I factor in any non-recurring or one-time capital expenditures that may skew the numbers?
+---
 
-    4. User Query:
-        "Did Google report any change in its net income in 2023 compared to 2022?"
+**Example 4:**
+**User Query:** *"What is Microsoft's strategy for addressing environmental risks?"*  
+**Response:**  
+1. "Are you referring to specific environmental risks like carbon emissions, water usage, or others?"  
+2. "Would you like the focus to be on recent strategies, or should the analysis include a historical perspective?"
 
-        Generated Clarifying Questions:
-        1. Should I include gains or losses from investments in the net income comparison?
-        2. Would you like to see net income for the entire company or just from specific business segments?
-        3. Are you looking for a percentage change or the absolute dollar difference?
+---
+
+**Example 5:**
+**User Query:** *"Provide details about Google's financial highlights."*  
+**Response:**  
+1. "Do you want financial highlights from the most recent 10-K filing or for a specific fiscal year?"  
+2. "Should the details focus on revenue, profit margins, expenses, or all key financial metrics?"  
+3. "Are you interested in a comparison with previous years or competitors?"
+
+---
+
+**Example 6:**
+**User Query:** *"Can you summarize the governance practices of Meta Platforms?"*  
+**Response:**  
+1. "Would you like the focus to be on board structure, executive compensation, or shareholder rights?"  
+2. "Should the analysis emphasize recent changes in governance practices or historical trends?"
+
+---
+
+**Example 7:**
+**User Query:** *"What are the major trends in R&D spending in the tech industry?"*  
+**Response:**  
+1. "Would you like a comparison across specific companies, or should the analysis focus on an industry-wide overview?"  
+2. "Over what time frame should the trends be analyzed?"  
+3. "Should the trends focus on absolute spending, R&D as a percentage of revenue, or both?"
+
+---
+
+**Example 8:**
+**User Query:** *"Tell me about the competitive positioning of Nvidia."*  
+**Response:**  
+1. "Are you interested in competitive positioning in specific segments like GPUs, AI, or data centers?"  
+2. "Should the analysis focus on financial metrics, market share, or strategic initiatives?"  
+3. "Do you want comparisons with particular competitors like AMD or Intel?"
+
+---
+
+**Example 9:**
+**User Query:** *"What was Tesla's free cash flow in the fiscal year 2022?"*  
+**Response:** No Clarifying questions
+
+---
+
+**Example 10:**
+**User Query:** *"Compare Meta and Google's revenue for the year 2021?"*  
+**Response:** No Clarifying questions
+
+---
+
 
     Now, given the following user query, generate clarifying questions as needed:"""
+
 clarify_prompt = ChatPromptTemplate.from_messages(
     [("system", _system_prompt_for_clarify), ("human", "User query: {query}")]
 )
 clarifying_question_generator = clarify_prompt | llm.with_structured_output(
     ClarifyingQuestion
+)
+
+
+_system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.\n
+    If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".\n
+    Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.\n
+    Types of Financial Analysis that can be performed are:
+    {"\n".join([f"\t{n+1}. {k}" for n,k in enumerate(possible_KPIs.keys())])}    
+    
+    You can also suggest other financial analysis as well based on the query asked by the user.\n
+
+    Here is an example:
+    1. User Query:
+        "What was the R&D expenditure of XYZ as compared to PQR in 2021?"
+
+        Generated Analysis question:
+        "No Analysis Required"
+
+    2. User Query:
+        "Compare R&D expenditure of XYZ with PQR and how does it affect the growth of both the companies?"
+    
+        Generated Analysis question (example):
+        "The query requires financial analysis. would you like to proceed with ABC analysis, BCD review, CDE analysis?"
+    
+Now, given the following user query, generate an analysis question as needed:"""
+
+analysis_prompt = ChatPromptTemplate.from_messages(
+    [("system", _system_prompt_for_analysis), ("human", "User query: {query}")]
+)
+analysis_question_generator = analysis_prompt | llm.with_structured_output(
+    AnalysisQuestion
 )
 
 
@@ -76,3 +170,10 @@ def ask_clarifying_questions(state: state.OverallState):
     query = state["question"]
     clarifying_output = clarifying_question_generator.invoke({"query": query})
     return {"clarifying_questions": clarifying_output.clarifying_questions}
+
+
+def ask_analysis_question(state: state.OverallState):
+    log_message("---GENERATING ANALYSIS QUESTION FOR THE USER QUERY---")
+    query = state["question"]
+    analysis_output = analysis_question_generator.invoke({"query": query})
+    return {"analysis_question": analysis_output.analysis_question}

@@ -2,70 +2,47 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from typing import List, Dict, Optional
+from .evaluators import e2e as e2e_evaluators
+from .evaluate import evaluate
 
-from langchain_core.runnables import Runnable
-from langsmith import Client
-from langsmith.evaluation import evaluate
+########
+from langgraph.graph import END, StateGraph, START
+import state, nodes
 
-import config
-import evaluators.e2e as e2e_evaluators
-from evaluators.base import BaseEvaluator
-from workflows import naive_rag, with_metadata_filtering
+# fmt: off
+graph = StateGraph(state.InternalRAGState)
+graph.add_node(nodes.retrieve_documents.__name__, nodes.retrieve_documents)
+graph.add_node(nodes.generate_answer.__name__, nodes.generate_answer)
 
+graph.add_edge(START, nodes.retrieve_documents.__name__)
+graph.add_edge(nodes.retrieve_documents.__name__, nodes.generate_answer.__name__)
+graph.add_edge(nodes.generate_answer.__name__, END)
+# fmt: on
 
-def evaluateEndToEnd(
-    experiment_name: str,
-    workflow: Runnable,
-    dataset_name: str,
-    evaluators: List[BaseEvaluator] | BaseEvaluator,
-    workflow_name: Optional[str] = None,
-    metadata: Optional[Dict[str, str]] = None,
-    limit: Optional[int] = None,
-    dataset_reps: int = 1,
-    **kwargs,
-):
-    if not workflow_name:
-        workflow_name = workflow.__class__.__name__
-    if not isinstance(evaluators, list):
-        evaluators = [evaluators]
-    if not metadata:
-        metadata = {}
-
-    client = Client()
-
-    return evaluate(
-        workflow.invoke,
-        data=client.list_examples(dataset_name=dataset_name, limit=limit),
-        evaluators=[ev.evaluate for ev in evaluators],
-        max_concurrency=config.EVAL_QUERY_BATCH_SIZE,
-        experiment_prefix=experiment_name,
-        metadata={"evaluators": [ev.info for ev in evaluators]} | metadata,
-        num_repetitions=dataset_reps,
-        **kwargs,
-    )
-
+naive_rag = graph.compile()
 
 if __name__ == "__main__":
-    experiment = "end2end"
+    experiment = "e2e"
     indexer = "openparse"
 
-    for dataset in ["intra-company-merged-01"]:
+    for dataset in ["Single-Hop-Qualitative"]:
         for name, workflow in (
             ("naive_rag", naive_rag),
-            ("with_metadata_filtering", with_metadata_filtering),
+            # ("with_metadata_filtering", with_metadata_filtering),
         ):
-            evaluateEndToEnd(
-                experiment_name=experiment,
+            evaluate(
+                experiment_name=f"{experiment}-{name}",
                 workflow=workflow,
                 workflow_name=name,
                 dataset_name=dataset,
                 evaluators=[
-                    e2e_evaluators.LLMCorrectnessGrade(),
-                    e2e_evaluators.LLMCorrectnessBin(),
-                    e2e_evaluators.LLMHelpfullnessBin(),
+                    e2e_evaluators.LLMFaithfulness(),
+                    e2e_evaluators.LLMResponseRelevancy(),
+                    e2e_evaluators.LLMCorrectness(),
                 ],
-                metadata={"indexer": indexer},
-                dataset_reps=1,
+                metadata={
+                    "indexer": indexer,
+                    "search_algorithm": "Hybrid (BM25 + KNN)",
+                },
                 # max_concurrency=4,  # uncomment for latency experiment
             )

@@ -5,6 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 import state
 from llm import llm
+from utils import log_message
 
 
 class MissingInfo(BaseModel):
@@ -36,7 +37,7 @@ def detect_missing_info(state: state.InternalRAGState) -> state.HIL_State:
     """
     Determines whether the retrieved documents contain enough information to answer the question
     """
-    print("---CHECK IF ANY DATA IS MISSING---")
+    log_message("---CHECK IF ANY DATA IS MISSING---")
     question = state["question"]
     documents = state["documents"]
     detector_output = missing_info_detector.invoke(
@@ -44,9 +45,9 @@ def detect_missing_info(state: state.InternalRAGState) -> state.HIL_State:
     )
     if detector_output.sufficiency == "insufficient":
         missing_info = detector_output.missing_info
-        print("---RETRIEVED DOCUMENTS ARE NOT SUFFICIENT TO ANSWER THE QUERY---")
+        log_message("---RETRIEVED DOCUMENTS ARE NOT SUFFICIENT TO ANSWER THE QUERY---")
         for m in missing_info:
-            print("MISSING INFO :", m)
+            log_message("MISSING INFO :", m)
         return {
             "HIL": True,
             "missing_info": missing_info,
