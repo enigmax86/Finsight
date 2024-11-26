@@ -171,7 +171,7 @@ if __name__ == "__main__":
 
     doc_store = DocumentStore(
         *sources,
-        retriever_factory=knn_index, 
+        retriever_factory=knn_index,
         splitter=None,  # OpenParse parser handles the chunking
         parser=parser,
     )

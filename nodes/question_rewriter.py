@@ -173,7 +173,7 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     better_question = "".join(
         ["~" if char in not_with_black_s_list else char for char in better_question]
     )
-    print("<<<<" + better_question + ">>>>>>")
+    # print("<<<<" + better_question + ">>>>>>")
 
     return {
         "documents": documents,
