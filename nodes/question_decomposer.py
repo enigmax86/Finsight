@@ -755,6 +755,8 @@ def combine_answer_v2(state:state.OverallState):
     log_message(f"Combined answer: {combined_answer}")
     delete_messages(state)
     reset_state_except_final_and_messages(state)
+    
+
     return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
             ,"clarifying_questions":[]}
 
