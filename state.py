@@ -1,34 +1,10 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional,Dict
+from typing import List, TypedDict, Annotated, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
+from langchain_core.messages import AnyMessage
+from langgraph.graph import add_messages
 
-
-class Analyst(BaseModel):
-    affiliation: str = Field(
-        description="Primary affiliation of the analyst.",
-    )
-    role: str = Field(
-        description="Role of the analyst in the context of the question.",
-    )
-    description: str = Field(
-        description="Description of the analyst focus, concerns, and motives.",
-    )
-
-    @property
-    def persona(self) -> str:
-        return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
-
-## Todo: Add to this class to cover persona usage
-class Tool(BaseModel):
-    tool_name: str = Field(description="The name that can be used to access the tool.")
-    description: str = Field(description="Description of the tool.")
-    input_format_instructions: str = Field(description="Instructions for the tool input format.")
-    
-    @property
-    def tool_info(self) -> str:
-        return f"Tool Name: {self.tool_name}\nDescription: {self.description}\nInput Format Instructions: {self.input_format_instructions}\n"
-    
 
 class QuestionNode:
     def __init__(self, parent_question: Optional[str], question: str, layer: int):
@@ -96,59 +72,36 @@ def merge_question_nodes(
 class OverallState(TypedDict):
     messages: Annotated[List[str], operator.add]
     question: str
+    follow_up_questions: List[str]
+    combined_citations: Annotated[List[dict], operator.add]
+    final_answer: str
+    final_answer_with_citations: str
+
+    db_state: List[dict]
+
+    personas: List[dict[str, str]]
+    persona_specific_questions: List[str]
+    persona_specific_answers: Annotated[list[str], operator.add]
+
+    path_decided: str
+
     decomposed_questions: Annotated[List[str], operator.add]
     decomposed_question_groups: List[str]
     critic_suggestion: str
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
-    final_answer: str
+
+    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
+    qa_pairs: Annotated[List[str], operator.add]
+    question_store: Annotated[List[str], operator.add]
+    # MIGHT REMOVE SOON
+    question_tree_store: Annotated[List[QuestionNode], operator.add]
+
     clarifying_questions: List[str]
-    analysis_question: str
-    user_response_for_analysis: str
     clarifications: List[str]
-    follow_up_questions: List[str]
-    combined_citations: Annotated[List[dict], operator.add]
-    max_analysts: int
-    num_discussion: int
-    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-    
-    db_state: List[dict]
-    
-    ## As required by personas
-    analysts: List[
-        Analyst
-    ]  # TODO: maybe make a separate State class for analyst related stuff
-    current_analyst: (
-        Analyst  # TODO: Have to check type of this, somewhere it is being used as str
-    )
-    current_task:str
-    
-    analysis_retrieved_context: str
-    
-    tools : List[Tool]
-    tool_query: str
-    tool_response: str
-    path_decided: str
-    next_step: str
-    subtasks: Dict[str,str]
-
-    
-    num_discussion: int
-    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-    #question_tree_single:QuestionNode
-    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
-    qa_pairs:Annotated[List[str],operator.add]
-    
-
-    question_store: Annotated[List[str],operator.add]
-    #MIGHT REMOVE SOON
-    question_tree_store:Annotated[List[QuestionNode],operator.add]  
-    path_decided: str
-    db_state : List[dict]
-
-    final_answer_with_citations : str
 
 
 class InternalRAGState(TypedDict):
@@ -158,9 +111,9 @@ class InternalRAGState(TypedDict):
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     answer: str
     documents: List[str]
@@ -251,8 +204,8 @@ class VisualizerState(TypedDict):
     final_output: str
 
 
-class GenerateAnalystsState(TypedDict):
-    question: str  # question asked
-    max_analysts: int  # Number of analysts
-    human_analyst_feedback: str  # Human feedback
-    analysts: List[Analyst]  # Analyst asking questions
+class PersonaState(TypedDict):
+    persona_messages: Annotated[list[AnyMessage], add_messages]
+    persona: dict[str, str]
+    persona_question: str
+    persona_specific_answers: Annotated[list[str], operator.add]

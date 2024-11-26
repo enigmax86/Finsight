@@ -1,11 +1,9 @@
-from typing import List, Optional
+from typing import List
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.messages import HumanMessage, SystemMessage
 import state
 from llm import llm
 
-from KPIs import possible_KPIs
 
 ### Nodes for analysis functionalities
 class ARQuestions(BaseModel):
@@ -15,11 +13,13 @@ class ARQuestions(BaseModel):
         description="Generated questions about Analysis required by Analysts to solve the original question."
     )
 
+
 ## TODO ##
 def generate_KPI_based_questions(state: state.OverallState):
     """
-    Generates questions based on the KPIs for the user to answer. How much should this be LLM dependent? 
+    Generates questions based on the KPIs for the user to answer. How much should this be LLM dependent?
     """
+
 
 _ar_questions_prompt = """
 You are an expert assistant that specialises in interacting with a retreival system over financial reports. 
@@ -35,6 +35,8 @@ You may walk through your reasoning for the type of questions chosen before givi
 Your questions must be direct enough that it can be directly picked up from the financial report.
 
 """
+
+
 def get_relevant_questions(state: state.OverallState) -> state.InternalRAGState:
     """
     Generates questions serially for the user to answer.
@@ -52,6 +54,7 @@ def get_relevant_questions(state: state.OverallState) -> state.InternalRAGState:
     # state["analysis_question_groups"] = query_list
     # return {"decomposed_questions":query_list}
     return {"analysis_question_groups": query_list}
+
 
 _ar_v2_questions_prompt = """
 You are an expert assistant that specialises in interacting with a retreival system over financial reports. 
@@ -83,6 +86,8 @@ class FinalAnswer(BaseModel):
     answer: str = Field(
         description="Final answer based on individual analyses of the personas."
     )
+
+
 _conclusion_prompt = """You are an expert agent tasked with combining the results of multiple financial analysts to answer the following question:
 {question}
 
@@ -90,6 +95,7 @@ Your team of analysts has gathered their own data and analyses. You are tasked w
 
 .
 """
+
 
 ### TODO: @Geet How to combine citations?
 ## This may be redundant wrt the combiner in persona.py
@@ -109,8 +115,7 @@ def combine_analysis_questions(state: state.InternalRAGState) -> state.OverallSt
     answer_generator = structured_prompt | llm.with_structured_output(FinalAnswer)
     answer = answer_generator.invoke({"context": qa_pairs})
     return {"final_answer": answer.answer}
-       
-    
+
 
 ## OLD CODE ###
 def append_analysis_questions(state: state.InternalRAGState) -> state.OverallState:

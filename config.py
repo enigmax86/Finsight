@@ -18,10 +18,15 @@ DOCS_RELEVANCE_THRESHOLD = 1
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
+# Max retries for different nodes
 MAX_DOC_GRADING_RETRIES = 3
 MAX_METADATA_FILTERING_RETRIES = 3
 MAX_HALLUCINATION_RETRIES = 3
 MAX_ANSWER_GENERATION_RETRIES = 1
+
+# Max number of personas to create
+MAX_PERSONAS_GENERATED = 4
+MAX_QUESTIONS_GENERATED_BY_EACH_PERSONA = 3
 
 TOKENIZER_CACHE_DIR = "hub/"
 
@@ -30,7 +35,7 @@ CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 EVAL_QUERY_BATCH_SIZE = 10
 
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
-LOG_FILE_NAME = "stdout"
+LOG_FILE_NAME = "temp.txt"
 
 WORKFLOW_SETTINGS = {
     "query_expansion": True,
