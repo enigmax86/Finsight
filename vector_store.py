@@ -109,7 +109,7 @@ class CustomOpenParse(OpenParse):
 
 
 folder = pw.io.fs.read(
-    path="./data/",
+    path="./New/",
     format="binary",
     with_metadata=True,
 )
