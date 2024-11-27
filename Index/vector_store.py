@@ -209,7 +209,7 @@ class CustomOpenParse(OpenParse):
             'year': year, 
             'quarter': quarter, 
             'type': type,
-            'topics': None
+            'topics': set_of_topics
         }
         try:
             db.insert_report(report)
