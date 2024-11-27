@@ -50,10 +50,10 @@ def critic_check(state: state.OverallState):
     question_groups = state["decomposed_question_groups"]
 
     if critic_suggestions.strip() == "No changes." or critic_count == 3:
-        # return [Send("rag1", {"question_group": [group]}) for group in question_groups]
-        return END
+        return "rag"
+        # return 
     else:
-        return nodes.decompose_question_v4.__name__
+        return "decompose"
 
 
 # TODO - Delete this function

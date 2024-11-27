@@ -24,3 +24,5 @@ cohere
 gradio
 numexpr
 e2b_code_interpreter
+anthropic
+instructor

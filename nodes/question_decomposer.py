@@ -49,8 +49,6 @@ question_decomposer = question_decomposition_prompt | llm.with_structured_output
 )
 
 
-
-
 def decompose_question(state: state.OverallState):
     """
     Decompose the user question into a series of subquestions to optimize document retrieval.
@@ -75,6 +73,47 @@ class DecomposedQuestionGroups(BaseModel):
     )
 
 
+# Prompt for generator critic
+"""
+I'm going to ask you a question. I want you to break it down into groups of **mutually exclusive and independent sub-questions**.
+
+### Key Requirements:
+1. **Mutual Exclusivity**: Ensure each sub-question focuses on a single company and a single year.
+2. **Independence**: Sub-questions within the same group should build progressively and logically on earlier answers, but avoid dependencies across different groups.
+3. **Self-Containment**: Each group should focus on one specific subtopic or step required to solve the larger question. Avoid overlapping scope between groups or questions.
+
+### Additional Guidelines:
+- **Simplicity and Necessity**: Decompose the query only if it is complex or involves multiple companies, years, or subtopics. If the query is simple, return it as is.
+- **Avoid Redundancy**: Do not create trivial or overlapping sub-questions.
+- **Avoid Definitions**: Do not ask for the meanings of terms or definitions.
+- **Single-Year Rule**: If the question spans multiple years or ranges, decompose it into questions such that each sub-question focuses on only one year.
+
+### Examples of Expected Behavior:
+1. **Example Query 1:** "What is Apple Inc.'s fiscal year-end date?"
+   - **Decomposed Result:** [["What is Apple Inc.'s fiscal year-end date?"]]
+
+2. **Example Query 2:** "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales in 2021 and 2022?"
+   - **Decomposed Result:** 
+     [["Which segments did Alphabet generate significant revenue in during 2021?", "Which of these were outside hardware sales?"],
+      ["Which segments did Alphabet generate significant revenue in during 2022?", "Which of these were outside hardware sales?"],
+      ["Which segments did Apple generate significant revenue in during 2021?", "Which of these were outside hardware sales?"],
+      ["Which segments did Apple generate significant revenue in during 2022?", "Which of these were outside hardware sales?"]]
+
+3. **Example Query 3:** "What were Tesla's and GM's operating margins for the years 2020 and 2021, and how do they compare?"
+   - **Decomposed Result:**
+     [["What was Tesla's operating margin in 2020?"],
+      ["What was Tesla's operating margin in 2021?"],
+      ["What was GM's operating margin in 2020?"],
+      ["What was GM's operating margin in 2021?"],
+      ["How do Tesla's and GM's operating margins compare in 2020?"],
+      ["How do Tesla's and GM's operating margins compare in 2021?"]]
+
+### Goals:
+- Ensure sub-questions are concise, focused, and actionable.
+- Decompositions should allow the solution to be built progressively, without unnecessary complexity.
+- Make sure each sub-question corresponds to a single company and a single year, as required.
+"""
+
 _decomposer_system_prompt_v2 = """I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.
 Each group should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question.
 Within each group, arrange the questions in a sequence such that each question logically depends on the answers from the previous questions.
@@ -86,7 +125,8 @@ Make sure not to decompose more than necessary or have any trivial subquestions 
 Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
 Here are some examples:
 1. "What is Apple Inc.'s fiscal year-end date?" => [["What is Apple Inc.'s fiscal year-end date?"]]
-2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => [["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]"""
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => [["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]
+"""
 
 question_decomposition_prompt_v2 = ChatPromptTemplate.from_messages(
     [
@@ -117,22 +157,28 @@ def decompose_question_v2(state: state.OverallState):
 
 ###CONTREGEN IMPLEMENTATION
 
-_decomposer_system_prompt_v3 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
-If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
-**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
-Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.
-Don't create questions which are asking for definitions or meanings.
+_decomposer_system_prompt_v3 = """
+I'm going to ask you a question. I want you to break it down into sequential sub-questions.  
+If it is a very complex question, break the question into at most **three broad sub-questions** that work independently to answer the complex question.  
 
-If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording**
-Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
-Here are some examples:
-1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]
-2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?","Which segments does Apple generate significant revenue in, other than hardware sales?"]
-3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"] 
-4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022',"What is Microsoft's growth in revenue over 2019,2020,2021 and 2022"]
-5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Microsoft's revenue in 2019","What is Microsoft's revenue in 2020","What is Microsoft's revenue in 2021","What is Microsoft's revenue in 2022"]
-6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]
+**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary.**  
+Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.  
+
+If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording.**  
+Do not decompose more than necessary or create trivial subquestions. Avoid questions that only ask for definitions or meanings.  
+
+Ensure the decomposition is simple, concise, and correct. You will be evaluated on these aspects.  
+
+Here are some examples:  
+1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]  
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?", "Which segments does Apple generate significant revenue in, other than hardware sales?"]  
+3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"]  
+4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022?", "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022?"]  
+5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022?" => ["What is Microsoft's revenue in 2019?", "What is Microsoft's revenue in 2020?", "What is Microsoft's revenue in 2021?", "What is Microsoft's revenue in 2022?"]  
+   *Note: If splitting like this results in more than three subquestions, aim to combine or broaden the questions to reduce the count while preserving clarity.*  
+6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]  
 """
+
 
 question_decomposition_prompt_v3 = ChatPromptTemplate.from_messages(
     [
@@ -189,14 +235,15 @@ question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_
     DecomposedQuestions
 )
 
+
 class SufficientAnswer(BaseModel):
     """Yes or No if the original question based on qa pairs"""
-    justification: str=Field(
-        description="Reasoning for why the output was so"
-    )
+
+    justification: str = Field(description="Reasoning for why the output was so")
     sufficient_answer: str = Field(
         description="Yes or No if the original question based on qa pairs"
     )
+
 
 sufficient_answer_prompt_system = """
 You are an answer auditing agent. Your task is to assess whether the subquestions and their answers provide information which fully answer the original question
@@ -704,6 +751,7 @@ def critic_node(state: state.OverallState):
 
 ## QUESTION COMBINED V1
 
+
 class CombinedQuestion(BaseModel):
     """The structure for combined question generated by the combining the question and answer of the previous question."""
 
@@ -922,7 +970,7 @@ class CombinedQuestion2(BaseModel):
     )
 '''
 
-#TODO - Put in good few shot examples to diregard questions of that sort
+# TODO - Put in good few shot examples to diregard questions of that sort
 # System prompt for combining questions
 _question_combiner_system_prompt_v3 = """
 You are an information aggregation agent. Your task is to create one new question based on an original question and a set of subquestions with their answers. This question should target missing information needed to fully answer the original question.
@@ -1001,7 +1049,7 @@ Original Question:{question}
 def combine_questions_v3(qa_pairs, question):
     """
     Combines child questions, answers, and a follow-up question into a new concise question.
-    
+
     :param child_questions: List of child questions.
     :param child_answers: List of answers corresponding to the child questions.
     :param next_question: The follow-up question for the next step.
@@ -1105,7 +1153,6 @@ answers_combiner2 = answers_combination_prompt2 | llm.with_structured_output(
 )
 
 
-
 from state import OverallState
 
 
@@ -1184,29 +1231,33 @@ def combine_answer_v2(state: state.OverallState):
     log_message(f"Combined answer: {combined_answer}")
     delete_messages(state)
     reset_state_except_final_and_messages(state)
-    
 
-    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
-            ,"clarifying_questions":[]}
+    return {
+        "final_answer": combined_answer,
+        "messages": [AIMessage(role="Chatbot", content=combined_answer)],
+        "clarifying_questions": [],
+    }
 
-def combine_answer_v3(state:state.OverallState):
-    log_message("---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---")
 
-    '''
+def combine_answer_v3(state: state.OverallState):
+    log_message(
+        "---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---"
+    )
+
+    """
     if(state['final_answer']):
         log_message(f"Combined answer: {state['final_answer']}")
         delete_messages(state)
         reset_state_except_final_and_messages(state)
         return {"final_answer": state['final_answer'], "messages": [AIMessage(role="Chatbot",content=combined_answer)]
                 ,"clarifying_questions":[]}
-    '''
+    """
 
-    #question_trees=state['question_tree_store']
-    qa_pairs='\n'.join(state['qa_pairs'])
-    
-                
+    # question_trees=state['question_tree_store']
+    qa_pairs = "\n".join(state["qa_pairs"])
+
     original_question = state["question"]
-    
+
     combined_answer = answers_combiner2.invoke(
         {
             "original_question": original_question,
@@ -1218,8 +1269,8 @@ def combine_answer_v3(state:state.OverallState):
     log_message(f"Combined answer: {combined_answer}")
     delete_messages(state)
     reset_state_except_final_and_messages(state)
-    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
-            ,"clarifying_questions":[]}
-
-
-
+    return {
+        "final_answer": combined_answer,
+        "messages": [AIMessage(role="Chatbot", content=combined_answer)],
+        "clarifying_questions": [],
+    }

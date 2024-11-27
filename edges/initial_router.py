@@ -5,8 +5,8 @@ from langgraph.graph import END
 
 def route_initial_query(state: state.OverallState):
     if state["final_answer"] != "none":
-        answer = state["final_answer"]
-        log_message(f"ANSWER : {answer}")
-        return "end_workflow"
+        log_message("Querying the LLM for a direct answer.")
+        return nodes.general_llm.__name__
     else:
-        return nodes.ask_clarifying_questions.__name__
+        log_message("Querying the RAG pipeline for an answer.")
+        return nodes.path_decider.__name__

@@ -1,9 +1,8 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional
+from typing import List, TypedDict, Annotated, Optional, Dict
 
 from pydantic import BaseModel
-from langchain_core.messages import AnyMessage
-from langgraph.graph import add_messages
+from langchain_core.documents import Document
 
 
 class QuestionNode:
@@ -76,6 +75,7 @@ class OverallState(TypedDict):
     combined_citations: Annotated[List[dict], operator.add]
     final_answer: str
     final_answer_with_citations: str
+    combined_documents: Annotated[List[Document], operator.add]
 
     db_state: List[dict]
 
@@ -86,7 +86,7 @@ class OverallState(TypedDict):
     path_decided: str
 
     decomposed_questions: Annotated[List[str], operator.add]
-    decomposed_question_groups: List[str]
+    decomposed_question_groups: List[List[str]]
     critic_suggestion: str
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
@@ -100,9 +100,18 @@ class OverallState(TypedDict):
     subquestion_store: Annotated[List[str],operator.add]
     # MIGHT REMOVE SOON
     question_tree_store: Annotated[List[QuestionNode], operator.add]
+    analysis_required: str # yes or no
+    
 
-    clarifying_questions: List[str]
+    clarifying_questions: List[Dict[str,str]]
     clarifications: List[str]
+    
+    # Supervisor for the task decomposing supervisor
+    ## either fix circular imports
+    # supervisor_messages: Annotated[List[SupervisorOutput], operator.add] ## might not be needed yet
+    supervisor_scratchpad: str ## scratchpad for the supervisor. We could also make it annotated list?
+    last_supervisor_decision: Optional[str]
+    next_agent: Optional[str]
 
 
 class InternalRAGState(TypedDict):
@@ -117,8 +126,11 @@ class InternalRAGState(TypedDict):
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     answer: str
-    documents: List[str]
-    documents_after_metadata_filter: List[str]
+    documents: List[Document]
+    documents_after_metadata_filter: List[Document]
+    combined_documents: Annotated[
+        List[Document], operator.add
+    ]  # for combining all the documents in overall state
     no_of_retrievals: int
     metadata: dict
     doc_grading_retries: int
@@ -137,7 +149,7 @@ class InternalRAGState(TypedDict):
     analysis_subresponses: Annotated[
         List[str], operator.add
     ]  # responses from prefetched retreiver responses
-
+    
 
 class QuestionDecomposer(TypedDict):
     subquestions: Annotated[List[str], operator.add]
@@ -206,7 +218,9 @@ class VisualizerState(TypedDict):
 
 
 class PersonaState(TypedDict):
-    persona_messages: Annotated[list[AnyMessage], add_messages]
     persona: dict[str, str]
     persona_question: str
+    persona_generated_questions: Annotated[List[str], operator.add]
+    persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[list[str], operator.add]
+   
