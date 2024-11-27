@@ -1,23 +1,8 @@
 import operator
 from typing import List, TypedDict, Annotated, Optional
 
-from pydantic import BaseModel, Field
-
-
-class Analyst(BaseModel):
-    affiliation: str = Field(
-        description="Primary affiliation of the analyst.",
-    )
-    role: str = Field(
-        description="Role of the analyst in the context of the question.",
-    )
-    description: str = Field(
-        description="Description of the analyst focus, concerns, and motives.",
-    )
-
-    @property
-    def persona(self) -> str:
-        return f"Role: {self.role}\nAffiliation: {self.affiliation}\nDescription: {self.description}\n"
+from pydantic import BaseModel
+from langchain_core.documents import Document
 
 
 class QuestionNode:
@@ -86,46 +71,37 @@ def merge_question_nodes(
 class OverallState(TypedDict):
     messages: Annotated[List[str], operator.add]
     question: str
+    follow_up_questions: List[str]
+    combined_citations: Annotated[List[dict], operator.add]
+    final_answer: str
+    final_answer_with_citations: str
+    combined_documents: Annotated[List[Document], operator.add]
+
+    db_state: List[dict]
+
+    personas: List[dict[str, str]]
+    persona_specific_questions: List[str]
+    persona_specific_answers: Annotated[list[str], operator.add]
+
+    path_decided: str
+
     decomposed_questions: Annotated[List[str], operator.add]
     decomposed_question_groups: List[str]
     critic_suggestion: str
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
-    final_answer: str
-    clarifying_questions: List[str]
-    analysis_question: str
-    user_response_for_analysis: str
-    clarifications: List[str]
-    follow_up_questions: List[str]
-    combined_citations: Annotated[List[dict], operator.add]
-    max_analysts: int
-    analysts: List[
-        Analyst
-    ]  # TODO: maybe make a separate State class for analyst related stuff
-    analyst: (
-        Analyst  # TODO: Have to check type of this, somewhere it is being used as str
-    )
-    num_discussion: int
+
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-    #question_tree_single:QuestionNode
-    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
-    qa_pairs:Annotated[List[str],operator.add]
-    
-    analysis_retrieved_context: str
-    question_store: Annotated[List[str],operator.add]
-    #MIGHT REMOVE SOON
-    question_tree_store:Annotated[List[QuestionNode],operator.add]
-    tool_query:str
-    tool_response:str
-    path_decided: str
-    db_state : List[dict]
-    tool_query: str
-    tool_response: str
-    path_decided: str
-    db_state: List[dict]
-    final_answer_with_citations : str
+    question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
+    qa_pairs: Annotated[List[str], operator.add]
+    question_store: Annotated[List[str], operator.add]
+    # MIGHT REMOVE SOON
+    question_tree_store: Annotated[List[QuestionNode], operator.add]
+
+    clarifying_questions: List[str]
+    clarifications: List[str]
 
 
 class InternalRAGState(TypedDict):
@@ -135,13 +111,16 @@ class InternalRAGState(TypedDict):
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_1:Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_2:Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_3:Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     answer: str
-    documents: List[str]
-    documents_after_metadata_filter: List[str]
+    documents: List[Document]
+    documents_after_metadata_filter: List[Document]
+    combined_documents: Annotated[
+        List[Document], operator.add
+    ]  # for combining all the documents in overall state
     no_of_retrievals: int
     metadata: dict
     formatted_metadata : str
@@ -230,8 +209,9 @@ class VisualizerState(TypedDict):
     final_output: str
 
 
-class GenerateAnalystsState(TypedDict):
-    question: str  # question asked
-    max_analysts: int  # Number of analysts
-    human_analyst_feedback: str  # Human feedback
-    analysts: List[Analyst]  # Analyst asking questions
+class PersonaState(TypedDict):
+    persona: dict[str, str]
+    persona_question: str
+    persona_generated_questions: Annotated[List[str], operator.add]
+    persona_generated_answers: Annotated[List[str], operator.add]
+    persona_specific_answers: Annotated[list[str], operator.add]

@@ -68,7 +68,6 @@ def check_hallucination(state: state.InternalRAGState):
     )
     answer = state["answer"]
     try:
-        print(state["documents"])
         supporting_documents = " ".join(
             [doc.page_content for doc in state["documents"]]
         )

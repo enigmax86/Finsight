@@ -19,24 +19,33 @@ from langgraph.checkpoint.memory import MemorySaver
 # Function to build the question tree
 def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
     if depth > max_depth:
+        print(f"Max depth reached for question: {question}")
         return None  # Stop building beyond max depth
 
     # Create a node for the current question
+    print(f"Creating node at depth {depth}: {question}")
     current_node = QuestionNode(
         parent_question=parent_question, question=question, layer=depth
     )
 
     # Decompose the question to find subquestions
-    subquestions = question_decomposer_v3.invoke(
-        {"question": question}
-    ).decomposed_questions
+    try:
+        subquestions = question_decomposer_v3.invoke({"question": question}).decomposed_questions
+        print(f"Decomposing '{question}' -> {subquestions}")
+    except Exception as e:
+        print(f"Error during decomposition: {e}")
+        return current_node  # Return the current node if decomposition fails
 
-    # If no subquestions or if the decomposition fails to produce new questions
-    if not subquestions or subquestions[0] == question:
+    # If no subquestions or decomposition returns the same question
+    if not subquestions or all(sub == question for sub in subquestions):
+        print(f"Terminating at depth {depth}: No further decomposition for '{question}'")
         return current_node  # Leaf node: no further decomposition
 
     # Recursively build child nodes for each subquestion
     for subquestion in subquestions:
+        if subquestion == question:  # Skip duplicate decomposition
+            print(f"Skipping duplicate subquestion: '{subquestion}'")
+            continue
         child_node = build_question_tree(
             subquestion, depth + 1, max_depth, parent_question=question
         )
@@ -44,6 +53,7 @@ def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
             current_node.add_child(child_node)
 
     return current_node
+
 
 
 def search_question_in_tree(

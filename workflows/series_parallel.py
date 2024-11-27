@@ -24,22 +24,7 @@ def rag2_to_rag3(state: state.InternalRAGState):
 
 
 def rag1(state: state.InternalRAGState):
-    # prev_question = None
-    # prev_answer = None
     question_group_id = str(uuid.uuid4())
-    # for question in state["question_group"]:
-    # question_group_id=state.get("question_group_id", 1)
-    # if prev_answer:
-    #     question = question_combiner.invoke(
-    #         {
-    #             "next_question": question,
-    #             "prev_question": prev_question,
-    #             "prev_answer": prev_answer,
-    #         }
-    #     ).combined_question
-    #     log_message(f"Combined question:  {question}",f"question_group{question_group_id}")
-
-    # prev_question = question
     res = rag_e2e.invoke(
         {
             "question": state["question_group"][-1][0],
@@ -48,11 +33,11 @@ def rag1(state: state.InternalRAGState):
     )
     print(f"\n\n {res} \n\n")
     answer = res["answer"]
-    citations = res["citations"]
+    # citations = res["citations"]
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_citations": [citations],
+        # "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
     }
@@ -76,14 +61,14 @@ def rag2(state: state.InternalRAGState):
     res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
     print(f"\n\n {res} \n\n")
     answer = res["answer"]
-    citations = res["citations"]
+    # citations = res["citations"]
 
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_citations": [citations],
+        # "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
     }
@@ -107,14 +92,14 @@ def rag3(state: state.InternalRAGState):
     res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
     print(f"\n\n {res} \n\n")
     answer = res["answer"]
-    citations = res["citations"]
+    # citations = res["citations"]
 
     # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_citations": [citations],
+        # "combined_citations": [citations],
         # "number_of_question" : [len(state["question_group"])]
         "question_group": [state["question_group"]],
     }

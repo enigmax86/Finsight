@@ -2,7 +2,7 @@ from langchain.schema import Document
 from langchain_community.tools.tavily_search import TavilySearchResults
 from nodes.data_loaders import extract_clean_html_data , extract_pdf_content , get_responses
 from langchain_google_community import GoogleSearchAPIWrapper 
-
+from utils import log_message
 
 web_search_tool = TavilySearchResults(max_results=3)
 
@@ -17,12 +17,12 @@ def search_web(state):
         state (dict): Updates documents key with appended web results
     """
 
-    print("---WEB SEARCH---")
-    question = state.get("expanded_question" , state["original_question"])
- 
+    log_message("---WEB SEARCH---")
+    question = state["original_question"]
+
     # Perform web search
     docs = web_search_tool.invoke({"query": question})
-    print("docs:", docs)  # Debugging line to inspect docs structure
+    # print("docs:", docs)  # Debugging line to inspect docs structure
 
     documents = []
     # Process docs based on its actual structure

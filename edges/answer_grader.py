@@ -28,7 +28,7 @@ def assess_answer(state: state.InternalRAGState):
     _retries = state.get("answer_generation_retries", 0)
     # log_message(f"---ANSWER INSUFFICIENT: RETRY {_retries}---",f"question_group{question_group_id}")
 
-    if _retries >= config.MAX_ANSWER_GENERATION_RETRIES:
+    if _retries > config.MAX_ANSWER_GENERATION_RETRIES:
         log_message(
             "------ANSWER INSUFFICIENT: MAXIMUM ANSWER_GENERATION_RETRIES REACHED: ENDING WORKFLOW------",
             f"question_group{question_group_id}",

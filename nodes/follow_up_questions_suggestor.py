@@ -5,6 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 import state
 from llm import llm
+from utils import log_message
 
 
 class FollowUpQuestion(BaseModel):
@@ -40,7 +41,7 @@ def ask_follow_up_questions(state: state.OverallState):
     2. Generates follow-up questions based on these inputs.
     3. Interacts with the user by suggesting potential follow-up questions for further exploration.
     """
-    print("---GENERATING FOLLOW-UP QUESTIONS BASED ON FINAL ANSWER AND HISTORY---")
+    log_message("---GENERATING FOLLOW-UP QUESTIONS BASED ON FINAL ANSWER AND HISTORY---")
     query = state.get("question", "")
     messages = state.get("messages", [])
     decomposed_answers = state.get("decomposed_answers", [])
