@@ -1,7 +1,7 @@
 from langgraph.graph import END, StateGraph, START
 import uuid
 from langgraph.checkpoint.memory import MemorySaver
-from langgraph.message import AIMessage
+from langchain_core.messages import AIMessage
 
 import state, nodes, edges
 from utils import log_message
@@ -65,7 +65,8 @@ graph.add_node("naive_rag", _naive_rag_subgraph)
 graph.add_node(nodes.search_web.__name__, nodes.search_web)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
 graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
-graph.add_node("analyst", nodes.generate_answer)
+graph.add_node("KPI_analyst", nodes.generate_answer)
+graph.add_node("persona_rag", nodes.generate_answer)
 
 
 
@@ -90,7 +91,6 @@ graph.add_conditional_edges(
     nodes.path_decider.__name__,
     edges.path_decided,
     {
-        "analysis": "analyst",
         nodes.ask_clarifying_questions.__name__:nodes.ask_clarifying_questions.__name__,
         nodes.search_web.__name__:nodes.search_web.__name__,
         nodes.general_llm.__name__:nodes.general_llm.__name__,
@@ -108,6 +108,8 @@ graph.add_conditional_edges(
     nodes.refine_query.__name__,
     edges.naive_or_complex,
     {
+        "analysis": "KPI_analyst",
+        "persona_rag": "persona_rag",
         "naive_rag": "naive_rag",
         nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
     }
@@ -126,5 +128,5 @@ from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
 final_workflow_with_path_decider = graph.compile(
-    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
+    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__, nodes.check_safety.__name__]
 )
