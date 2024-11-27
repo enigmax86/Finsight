@@ -201,10 +201,7 @@ def generate_web_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
-    try:
-        question_group_id = state.get("question_group_id", 1)
-    except:
-        question_group_id = 1
+    question_group_id = state.get("question_group_id", 1)
         
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["question"]
@@ -216,14 +213,5 @@ def generate_web_answer(state: state.InternalRAGState):
         f"-------FINAL ANSWER GENERATION--------\n------ {answer}",
         f"question_group{question_group_id}",
     )
-    
-    if (state["path_decided"] == "web"):
-        
-        return {
-            "documents": documents,
-            "question": question,
-            "final_answer": answer,
-            "messages": [AIMessage(role="Chatbot", content=answer)],
-            }
     
     return {"documents": documents, "question": question, "answer": answer}

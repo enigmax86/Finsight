@@ -10,7 +10,7 @@ def path_decided(state: state.OverallState):
         return nodes.general_llm.__name__
     if path_decided == "web":
         log_message("---SENDING QUERY TO WEB SEARCH MODULE---")
-        return nodes.search_web.__name__
+        return "web_path"
     elif path_decided == "general":
         log_message("---SENDING QUERY TO QUESTION-ANSWERING MODULE---")
         return nodes.general_llm.__name__

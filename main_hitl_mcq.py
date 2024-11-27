@@ -5,12 +5,15 @@ load_dotenv()
 
 from utils import log_message
 import config
-from workflows.final_workflow_without_hallucinator import final_workflow as app
+# from workflows.final_workflow_without_hallucinator import final_workflow as app
+from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
 
-ques = "Compare the RnD activities of Apple and Google, and how do these affect the future outlook of the companies."
+ques = input("User: ")
+# ques = "Compare the RnD activities of Apple and Google, and how do these affect the future outlook of the companies."
 initial_input = {
     "question": ques,
     "max_analysts": 3,
+    "analysis_required": "no"
 }  # "Compare the Research and Development expenses of Apple and Google"}
 
 # Thread
@@ -18,7 +21,8 @@ thread = {"configurable": {"thread_id": "1"}}
 
 # Run the graph until the first interruption
 for event in app.stream(initial_input, thread, stream_mode="values"):
-    print(event)
+    # print(event)
+    print(event.get("path_decided",None))
 
 log_message("---ASKING USER FOR CLARIFICATION---")
 try:
@@ -43,7 +47,11 @@ except:
     log_message("---NO CLARIFYING QUESTIONS---")
 
 for event in app.stream(None, thread, stream_mode="values"):
-    print(event)
+    # print(event)
+    if type(event) == dict:
+        print(event.get("path_decided",None))
+    else:
+        print(event)
 
 log_message("---ASKING USER FOR ANALYSIS TYPE QUERY---")
 try:
@@ -58,7 +66,12 @@ except:
     log_message("---NO ANALYSIS QUESTIONS---")
 
 for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-    print(event)
+    # print(event)
+    if type(event) == dict:
+        print(event.get("path_decided",None))
+    else:
+        print(event)
+
 
 state = app.get_state(thread).values
 for msg in state["messages"]:

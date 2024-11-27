@@ -8,9 +8,8 @@ from utils import log_message
 from datetime import datetime
 import config
 from langchain_core.messages import HumanMessage, AIMessage
-from workflows.contregen_v2 import final_workflow_with_contregen_v2 as app
-
-initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
+# from workflows.contregen_v2 import final_workflow_with_contregen_v2 as app
+from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
 
 thread = {"configurable": {"thread_id": "1"}}
 

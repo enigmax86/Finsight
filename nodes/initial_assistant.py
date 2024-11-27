@@ -84,7 +84,7 @@ def process_query(state: state.OverallState):
     else:
         log_message("RAG pipeline will NOT be triggered. Generating direct answer.")
         
-        new_question = """
+        new_question = f"""
         Given the conversation history and the refined query, directly answer the user's query.
         Conversation history: \n\n {conversation_history} \n\n User: {new_query}
         """

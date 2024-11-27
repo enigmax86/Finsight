@@ -4,7 +4,7 @@ import state, nodes
 def refine_query_or_not(state: state.OverallState):
     clarifying_questions = state["clarifying_questions"]
     if not clarifying_questions:
-        return nodes.ask_analysis_question.__name__
+        return nodes.decompose_question_v2.__name__
     else:
         return nodes.refine_query.__name__
 
@@ -17,3 +17,4 @@ def check_query_type(state: state.OverallState):
         return nodes.decompose_question_v2.__name__
     else:
         return nodes.create_analysts.__name__
+
