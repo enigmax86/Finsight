@@ -144,22 +144,28 @@ def decompose_question_v2(state: state.OverallState):
 
 ###CONTREGEN IMPLEMENTATION
 
-_decomposer_system_prompt_v3 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
-If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
-**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
-Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.
-Don't create questions which are asking for definitions or meanings.
+_decomposer_system_prompt_v3 = """
+I'm going to ask you a question. I want you to break it down into sequential sub-questions.  
+If it is a very complex question, break the question into at most **three broad sub-questions** that work independently to answer the complex question.  
 
-If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording**
-Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
-Here are some examples:
-1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]
-2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?","Which segments does Apple generate significant revenue in, other than hardware sales?"]
-3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"] 
-4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022',"What is Microsoft's growth in revenue over 2019,2020,2021 and 2022"]
-5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Microsoft's revenue in 2019","What is Microsoft's revenue in 2020","What is Microsoft's revenue in 2021","What is Microsoft's revenue in 2022"]
-6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]
+**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary.**  
+Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.  
+
+If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording.**  
+Do not decompose more than necessary or create trivial subquestions. Avoid questions that only ask for definitions or meanings.  
+
+Ensure the decomposition is simple, concise, and correct. You will be evaluated on these aspects.  
+
+Here are some examples:  
+1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]  
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?", "Which segments does Apple generate significant revenue in, other than hardware sales?"]  
+3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"]  
+4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022?", "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022?"]  
+5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022?" => ["What is Microsoft's revenue in 2019?", "What is Microsoft's revenue in 2020?", "What is Microsoft's revenue in 2021?", "What is Microsoft's revenue in 2022?"]  
+   *Note: If splitting like this results in more than three subquestions, aim to combine or broaden the questions to reduce the count while preserving clarity.*  
+6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]  
 """
+
 
 question_decomposition_prompt_v3 = ChatPromptTemplate.from_messages(
     [
