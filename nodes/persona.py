@@ -2,6 +2,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from state import SupervisorOutput
 
 import state, config
 from llm import llm
@@ -87,7 +88,6 @@ persona_specific_question_creator = (
     persona_specific_question_creator_prompt
     | llm.with_structured_output(PersonaSpecificQuestionGenerationOutput)
 )
-
 
 def create_persona_specific_questions(state: state.OverallState):
     question = state["question"]
@@ -221,3 +221,63 @@ def combine_persona_specific_answers(state: state.OverallState):
     return {
         "final_answer": "\n".join(persona_specific_answers),
     }
+
+## Hack to safegaurd mistakes in create_personas
+generalist = Persona(
+    role="Generalist Financial Expert",
+    affiliation="None",
+    specialisation="This agent is an expert at answering any type of financial question that cannot be answered by the other analysts. They are the last resort for the team. They are assigned tasks that are not covered by the other analysts.",
+)
+def add_generalist(state:state.OverallState)->state.OverallState:
+    current_personas = state["personas"]
+    return {"personas":current_personas+[generalist.model_dump()]}
+
+#### Supervisor for Series based Task Decomposition ####
+
+class SupervisorOutput(BaseModel):
+    next_step: Optional[str] = Field(description="Only if sufficient discussion has happened, output 'done', denoting end of conversation.")
+    query : Optional[PersonaSpecificQuestion] = Field(description="If the next step is to ask a question, the required fields here")
+
+_supervisor_system_prompt = _supervisor_prompt = """You are a an expert leading a team of expert financial analysts, tasked with answering the following question: {question}.
+Your team of analysts consists of the following members:
+{analysts}.
+
+Using your expertise with effective management, you will assign specific questions to each analyst. At each step you shall assign one analyst one specific question. Each question should be specific to the analyst's area of expertise and should be designed to help you answer the main question effectively. When your analyst gives you their reponse you decide the next step in the process.
+
+If you think that the main question is sufficiently answerable, you should end the discussion so that your team may tackle the next important question.
+You are allowed to ask the same analyst another question if required, but the question asked should be self sufficient and not dependent on the previous question.
+
+If you wish to ask a question to the next analyst, you may simply refer to them. Otherwise, if you wish to end the discussion, output your next_step as 'done'.
+
+Here are the questions and answers you have already asked: {history}
+"""
+_supervisor_prompt = ChatPromptTemplate.from_template(
+    _supervisor_system_prompt
+)
+
+
+
+def supervisor_node(state:state.OverallState)->state.OverallState:
+    supervisor = _supervisor_prompt | llm.with_structured_output(SupervisorOutput)
+    
+    response = supervisor.invoke({
+        "question":state["question"],
+        "analysts":"\n".join(
+            [
+                f"{index + 1}. {persona['role']}: {persona['description']}"
+                for index, persona in enumerate(state["personas"])
+            ]
+        ),
+        "history":"\n".join(
+            [
+                f"Q: {q}\nA: {a}" for q, a in zip(state["persona_specific_questions"], state["persona_specific_answers"])
+            ]
+        )
+    })
+    
+    if response.query:
+        return {"last_supervisor_decision":response.next_step,"persona_specific_questions":response.query.question,"next_agent":response.query.question.analyst_index}
+    
+    return {"last_supervisor_decision":response.next_step}
+
+

@@ -97,6 +97,7 @@ class OverallState(TypedDict):
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     qa_pairs: Annotated[List[str], operator.add]
     question_store: Annotated[List[str], operator.add]
+    subquestion_store: Annotated[List[str],operator.add]
     # MIGHT REMOVE SOON
     question_tree_store: Annotated[List[QuestionNode], operator.add]
     analysis_required: bool # yes or no
@@ -105,6 +106,13 @@ class OverallState(TypedDict):
 
     clarifying_questions: List[Dict[str,str]]
     clarifications: List[str]
+    
+    # Supervisor for the task decomposing supervisor
+    ## either fix circular imports
+    # supervisor_messages: Annotated[List[SupervisorOutput], operator.add] ## might not be needed yet
+    supervisor_scratchpad: str ## scratchpad for the supervisor. We could also make it annotated list?
+    last_supervisor_decision: Optional[str]
+    next_agent: Optional[str]
 
 
 class InternalRAGState(TypedDict):
@@ -142,7 +150,7 @@ class InternalRAGState(TypedDict):
     analysis_subresponses: Annotated[
         List[str], operator.add
     ]  # responses from prefetched retreiver responses
-
+    
 
 class QuestionDecomposer(TypedDict):
     subquestions: Annotated[List[str], operator.add]
@@ -216,3 +224,4 @@ class PersonaState(TypedDict):
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[list[str], operator.add]
+   

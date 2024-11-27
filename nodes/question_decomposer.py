@@ -251,8 +251,9 @@ You are an answer auditing agent. Your task is to assess whether the subquestion
 Follow these instructions
 1. If the answers fully address every independent part of the question, your output should be 'Yes' with the justification
 2. If a significant portion of the original question remains unasked, your output should be 'No' with the justification
-3. Keep a strict check when saying 'No': Only say 'No' if there is an important or significant part of the original question that has not been addressed. 
+3. Keep a strict check when saying 'No': Only say 'No' if there is an important or significant part of the original question that has not been addressed, or cannot be calculated from the previous answers 
 4. If the missing information is minor or if the answers can be logically pieced together in later stages of the pipeline (such as comparison or some calculation), output 'Yes'.
+5. If the answer to some subquestion indicates lack of knowledge or context, then dont let the absence of answer for that part be the reason for saying 'No' (understand example 4)
 
 Example 1:
 
@@ -293,7 +294,7 @@ Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it cha
 What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
 What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.
 ##OUTPUT:
-"justification": "Despite the uncertainty in Oracle’s data, the available information for IBM's debt-to-equity ratio is sufficient to continue processing in later stages. The missing data for Oracle will be handled in subsequent steps."
+"justification": "Even though we dont have the ratio for the last five years, all the important questions needed to answer the original question are asked, so there is no need to split further"
 "sufficient_answer": "Yes"
 
 You will be getting the Question and Answer now
@@ -323,8 +324,8 @@ Follow these steps:
 7. Never give more than 5 questions, keep a upper bound at 5 questions, but just ask questions that you are sure will be required. 
 8. You will be penalised for extra questions which are either not relevant to the original question, or for which the information is already gotten from other questions
 
-
 Here are some examples
+
 
 EXAMPLE 1
 
@@ -343,6 +344,20 @@ What are operating margin figures for Google Cloud and Google Services in the 20
 EXAMPLE 2
 
 ##INPUT:
+#Question: What was the percentage increase in revenue for Google Cloud and Google Services in Alphabet Inc.'s 2023 financial reports compared to the previous year, and how do these increases impact specific financial metrics such as net income and operating margin, as outlined in their 2023 10-K documents? Please focus solely on Google Cloud and Google Services without comparisons to other segments of Alphabet Inc.
+#Subquestions:
+What was the revenue for Google Cloud in Alphabet Inc.'s 2022 financial report?
+What was the revenue for Google Cloud in Alphabet Inc.'s 2023 financial report?
+What was the revenue for Google Services in Alphabet Inc.'s 2022 financial report?
+What was the revenue for Google Services in Alphabet Inc.'s 2023 financial report?
+What are operating margin figures for Google Cloud and Google Services in the 2023 financial report?
+
+##OUTPUT:
+["What was the net income for Google Cloud in 2023?", "What was the net income of Google Cloud in 2022?","What were the operating margin figures for Google Cloud in 2022?","What were the operating margin figures for Google Services in 2022?"]
+
+EXAMPLE 3
+
+##INPUT:
 #Question: How do the profitability and revenue growth of Tesla and General Motors compare over the last three years?
 #Subquestions:
 What were Tesla’s annual revenues for the last three years?
@@ -353,16 +368,12 @@ What were General Motors’ net profit margins for the last three years?
 ##OUTPUT:
 ["What were Tesla’s annual operating expenses for the last three years?","What were General Motors’ annual operating expenses for the last three years?"]
 
-
 """
 
 question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
     [
         ("system", _decomposer_system_prompt_v6),
-        (
-            "human",
-            "##INPUT\n#Question: {question}\n#Subquestions: \n{qa_pairs}  ##OUTPUT",
-        ),
+        ("human", "##INPUT\n#Question: {question}\n#Subquestions: \n{sub_ques}  ##OUTPUT"),
     ]
 )
 question_decomposer_v6 = question_decomposition_prompt_v6 | llm.with_structured_output(
@@ -962,45 +973,61 @@ class CombinedQuestion2(BaseModel):
 # TODO - Put in good few shot examples to diregard questions of that sort
 # System prompt for combining questions
 _question_combiner_system_prompt_v3 = """
-You are an information aggregation agent. Your task is to create new questions based on an original question and a set of subquestions with their answers. These new questions should be designed to fetch missing information based on the provided answers.
+You are an information aggregation agent. Your task is to create one new question based on an original question and a set of subquestions with their answers. This question should target missing information needed to fully answer the original question.
 
 Follow these instructions:
-1.Review the original question and the provided subquestions with their answers.
-2. Identify missing pieces of information that need to be fetched to fully answer the original question.
-3. Create a new question that targets the missing information based on the provided answers.
-4. Do not repeat the subquestions, but ensure the new question accounts for the missing elements that were not addressed by the subquestions and their answers.
-5. If any subquestion answer is "I don’t know", or shows uncertainty, do not include that information in the new question. Skip the corresponding subquestion and continue with the remaining information.
+1. Review the original question and the provided subquestions with their answers. Identify any missing pieces of information required to fully address the original question.
+2. If a subquestion’s answer explicitly states "I don’t know," "not explicitly stated," or suggests uncertainty or missing data, do not base the new question on this unavailable information.
+3. Focus only on what can be addressed using the known or explicitly stated answers.
+4. Formulate one new question that covers all the relevant missing aspects of the original question in a concise and precise manner. The new question should encompass all remaining gaps.
+5. Ensure the new question is distinct from the provided subquestions and does not duplicate their scope.
+6. The new question must align with the original question’s focus and use terminology consistent with it.
 
 Example 1
 ##INPUT
-#Original Question: What are the revenues from Apple's sectors?
+#Original Question: What is the aggregate market value of both Class A and Class B common stock held by non-affiliates for Nike, Inc. (NKE) as of November 30, 2022, calculated using the average stock price over the past year? Additionally, what is the total number of outstanding shares of both Class A and Class B common stock as of July 12, 2023, including any recent stock splits or corporate actions?
 #Subquestions and Answers:
-What are Apple's sectors?: Apple's sectors include R&D, advertising, hardware, software, and services.
+What was the average stock price of Nike, Inc. (NKE) over the year leading up to November 30, 2022?: The average stock price of Nike, Inc. (NKE) over the year leading up to November 30, 2022, was $91.39.
+What is the number of Class A common shares held by non-affiliates for Nike, Inc. as of November 30, 2022?: As of November 30, 2022, the number of Class A common shares held by non-affiliates is not explicitly stated.
+What is the number of Class B common shares held by non-affiliates for Nike, Inc. as of November 30, 2022?: 170,815,547,402 shares.
+What is the total number of outstanding Class A and Class B common shares for Nike, Inc. as of July 12, 2023?: 1.50 billion shares combined.
+Were there any stock splits or corporate actions affecting Nike, Inc.'s shares between November 30, 2022, and July 12, 2023?: No significant stock splits or corporate actions occurred during this period.
 
-##OUTPUT: What is the revenue of Apple's R&D, advertising, hardware, software, and services?
+##OUTPUT: What is the aggregate market value of Class B common shares held by non-affiliates for Nike, Inc. as of November 30, 2022, based on the average stock price of $91.39?
 
 Example 2
-##INPUT
-#Original Question: How do the revenues and net profits of Tesla and General Motors compare over the last three years?
-#Subquestions and Answers:
-What were Tesla’s revenues for the last three years?: Tesla’s revenues were $53 billion in 2022, $70 billion in 2021, and $80 billion in 2020.
-What were General Motors’ revenues for the last three years?: General Motors’ revenues were $122 billion in 2022, $130 billion in 2021, and $135 billion in 2020.
-What were Tesla’s net profits for the last three years?: Tesla’s net profits were $10 billion in 2022, $8 billion in 2021, and $6 billion in 2020.
-What were General Motors’ net profits for the last three years?: General Motors’ net profits were $5 billion in 2022, $6 billion in 2021, and $7 billion in 2020.
-
-##OUTPUT: What is the year-over-year growth rate in revenue and net profits for Tesla and General Motors for the last three years?
-
-Example 3
 ##INPUT
 #Original Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
 #Subquestions and Answers:
 What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
-What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.   
+What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.
 
-##OUTPUT: What were Oracle's debt and equity figures over the last five years?
+##OUTPUT: What are the key factors influencing changes in IBM’s debt-to-equity ratio over the last five years, and how might similar factors have impacted Oracle during the same period?
+
+Example 3
+##INPUT
+#Original Question: How do Tesla's and General Motors' R&D expenditures and net profits compare over the past three years?
+#Subquestions and Answers:
+What were Tesla’s R&D expenditures over the past three years?: $2.5 billion in 2022, $2.0 billion in 2021, and $1.5 billion in 2020.
+What were General Motors’ R&D expenditures over the past three years?: Not context provided.
+What were Tesla’s net profits over the past three years?: $12 billion in 2022, $10 billion in 2021, and $8 billion in 2020.
+What were General Motors’ net profits over the past three years?: $6 billion in 2022, $5 billion in 2021, and $4 billion in 2020.
+
+##OUTPUT: How do Tesla’s R&D expenditures relate to its net profits over the past three years?
+
+Example 4
+##INPUT
+#Original Question: What are the total sales figures and profit margins for Amazon’s North America and International segments for the year 2022, and how do they compare to the figures for 2021?
+#Subquestions and Answers:
+What were the total sales figures for Amazon’s North America segment in 2022?: $316 billion.
+What were the total sales figures for Amazon’s North America segment in 2021?: $280 billion.
+What were the total sales figures for Amazon’s International segment in 2022?: $118 billion.
+What were the total sales figures for Amazon’s International segment in 2021?: Not explicitly available.
+What were the profit margins for Amazon’s North America and International segments in 2022?: North America: 7%; International: -2%.
+
+##OUTPUT: What were the year-over-year growth rates in total sales for Amazon’s North America segment, and what were the profit margins for its International segment in 2021?
 
 Do it for these now
-
 """
 
 # Modified human prompt to include child questions and answers
@@ -1019,8 +1046,7 @@ Original Question:{question}
     ]
 )
 
-
-def combine_questions_v3(child_questions, child_answers, question):
+def combine_questions_v3(qa_pairs, question):
     """
     Combines child questions, answers, and a follow-up question into a new concise question.
 
@@ -1030,14 +1056,12 @@ def combine_questions_v3(child_questions, child_answers, question):
     :return: The combined question.
     """
     # Format child questions and answers
-    child_qa_formatted = format_child_questions_and_answers(
-        child_questions, child_answers
-    )
-
+    
+    
     # Generate the new question
     combined_question_input = {
         "question": question,
-        "child_questions_and_answers": child_qa_formatted,
+        "child_questions_and_answers": qa_pairs,
     }
     combined_question = question_combination_prompt_v3 | llm.with_structured_output(
         CombinedQuestion
