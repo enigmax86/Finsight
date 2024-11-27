@@ -49,6 +49,8 @@ question_decomposer = question_decomposition_prompt | llm.with_structured_output
 )
 
 
+
+
 def decompose_question(state: state.OverallState):
     """
     Decompose the user question into a series of subquestions to optimize document retrieval.
@@ -73,18 +75,45 @@ class DecomposedQuestionGroups(BaseModel):
     )
 
 
-_decomposer_system_prompt_v2 = """I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.
-Each group should be self-contained, focusing on a specific subtopic or step-by-step component necessary for solving the larger question.
-Within each group, arrange the questions in a sequence such that each question logically depends on the answers from the previous questions.
-Aim for a clear flow in each group, allowing the solution to build progressively from start to finish.
-Don't create questions which are asking for definitions or meanings.
+_decomposer_system_prompt_v2 = """
+I'm going to ask you a question. I want you to break it down into groups of **mutually exclusive and independent sub-questions**.
 
-It is not necessary to decompose a question if it is simple.
-Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
-Each of the decomposed question should be dealing in only a single year, if a question is dealing with different years or ranges, decompose it so that every parallel decomposed question has only a single year.
-Here are some examples:
-1. "What is Apple Inc.'s fiscal year-end date?" => [["What is Apple Inc.'s fiscal year-end date?"]]
-2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => [["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"], ["Which segments does Apple generate significant revenue in?", "Which of these is other than hardware sales?"]]"""
+### Key Requirements:
+1. **Mutual Exclusivity**: Ensure each sub-question focuses on a single company and a single year.
+2. **Independence**: Sub-questions within the same group should build progressively and logically on earlier answers, but avoid dependencies across different groups.
+3. **Self-Containment**: Each group should focus on one specific subtopic or step required to solve the larger question. Avoid overlapping scope between groups or questions.
+
+### Additional Guidelines:
+- **Simplicity and Necessity**: Decompose the query only if it is complex or involves multiple companies, years, or subtopics. If the query is simple, return it as is.
+- **Avoid Redundancy**: Do not create trivial or overlapping sub-questions.
+- **Avoid Definitions**: Do not ask for the meanings of terms or definitions.
+- **Single-Year Rule**: If the question spans multiple years or ranges, decompose it into questions such that each sub-question focuses on only one year.
+
+### Examples of Expected Behavior:
+1. **Example Query 1:** "What is Apple Inc.'s fiscal year-end date?"
+   - **Decomposed Result:** [["What is Apple Inc.'s fiscal year-end date?"]]
+
+2. **Example Query 2:** "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales in 2021 and 2022?"
+   - **Decomposed Result:** 
+     [["Which segments did Alphabet generate significant revenue in during 2021?", "Which of these were outside hardware sales?"],
+      ["Which segments did Alphabet generate significant revenue in during 2022?", "Which of these were outside hardware sales?"],
+      ["Which segments did Apple generate significant revenue in during 2021?", "Which of these were outside hardware sales?"],
+      ["Which segments did Apple generate significant revenue in during 2022?", "Which of these were outside hardware sales?"]]
+
+3. **Example Query 3:** "What were Tesla's and GM's operating margins for the years 2020 and 2021, and how do they compare?"
+   - **Decomposed Result:**
+     [["What was Tesla's operating margin in 2020?"],
+      ["What was Tesla's operating margin in 2021?"],
+      ["What was GM's operating margin in 2020?"],
+      ["What was GM's operating margin in 2021?"],
+      ["How do Tesla's and GM's operating margins compare in 2020?"],
+      ["How do Tesla's and GM's operating margins compare in 2021?"]]
+
+### Goals:
+- Ensure sub-questions are concise, focused, and actionable.
+- Decompositions should allow the solution to be built progressively, without unnecessary complexity.
+- Make sure each sub-question corresponds to a single company and a single year, as required.
+"""
 
 question_decomposition_prompt_v2 = ChatPromptTemplate.from_messages(
     [
@@ -115,22 +144,28 @@ def decompose_question_v2(state: state.OverallState):
 
 ###CONTREGEN IMPLEMENTATION
 
-_decomposer_system_prompt_v3 = """I'm going to ask you a question. I want you to break it down into sequential sub-questions.
-If it is a very complex question, break the question into very broad sub-questions which work independently to answer the complex questions.
-**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary**
-Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.
-Don't create questions which are asking for definitions or meanings.
+_decomposer_system_prompt_v3 = """
+I'm going to ask you a question. I want you to break it down into sequential sub-questions.  
+If it is a very complex question, break the question into at most **three broad sub-questions** that work independently to answer the complex question.  
 
-If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording**
-Make sure not to decompose more than necessary or have any trivial subquestions - you'll be evaluated on the simplicity, conciseness, and correctness of your decompositions.
-Here are some examples:
-1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]
-2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?","Which segments does Apple generate significant revenue in, other than hardware sales?"]
-3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"] 
-4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022',"What is Microsoft's growth in revenue over 2019,2020,2021 and 2022"]
-5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Microsoft's revenue in 2019","What is Microsoft's revenue in 2020","What is Microsoft's revenue in 2021","What is Microsoft's revenue in 2022"]
-6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]
+**Split it so that we can further split the new questions in further iterations, unless absolutely not necessary.**  
+Aim for a clear flow while breaking the query down, allowing the solution to build progressively from start to finish.  
+
+If the question is simple to answer and does not need more splitting, just return a list with that question in the **exact same wording.**  
+Do not decompose more than necessary or create trivial subquestions. Avoid questions that only ask for definitions or meanings.  
+
+Ensure the decomposition is simple, concise, and correct. You will be evaluated on these aspects.  
+
+Here are some examples:  
+1. "What is Apple Inc.'s fiscal year-end date?" => ["What is Apple Inc.'s fiscal year-end date?"]  
+2. "In which segments do both Alphabet and Apple generate significant revenue outside of hardware sales?" => ["Which segments does Alphabet generate significant revenue in, other than hardware sales?", "Which segments does Apple generate significant revenue in, other than hardware sales?"]  
+3. "Which segments does Alphabet generate significant revenue in, other than hardware sales?" => ["Which segments does Alphabet generate significant revenue in?", "Which of these is other than hardware sales?"]  
+4. "Compare Apple and Microsoft's growth in revenue over 2019,2020,2021 and 2022" => ["What is Apple's growth in revenue over 2019,2020,2021 and 2022?", "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022?"]  
+5. "What is Microsoft's growth in revenue over 2019,2020,2021 and 2022?" => ["What is Microsoft's revenue in 2019?", "What is Microsoft's revenue in 2020?", "What is Microsoft's revenue in 2021?", "What is Microsoft's revenue in 2022?"]  
+   *Note: If splitting like this results in more than three subquestions, aim to combine or broaden the questions to reduce the count while preserving clarity.*  
+6. "What are Apple's absolute Research and Development expenses for the year 2020?" => ["What are Apple's absolute Research and Development expenses for the year 2020?"]  
 """
+
 
 question_decomposition_prompt_v3 = ChatPromptTemplate.from_messages(
     [
@@ -139,6 +174,181 @@ question_decomposition_prompt_v3 = ChatPromptTemplate.from_messages(
     ]
 )
 question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
+## PROMPT FOR THE REPEATER WORFLOW
+
+_decomposer_system_prompt_v5 = """
+You are a question decomposition agent. Your task is to take a complex financial question and break it into a list of simpler questions that can be quickly answered. These simpler questions should focus on gathering the preliminary information required to address the original question or establish the foundational steps for solving it.
+
+Guidelines:
+
+1. Break the original question into manageable parts that are easy to answer. Focus on extracting straightforward facts or basic data.
+2. The list of simpler questions does not need to fully address the original question. That can be handled in subsequent steps.
+3. If the original question is inherently simple and can be solved in one iteration, break it into the necessary questions to directly answer it.
+4. If the original question is complex, focus only on gathering the necessary foundational data or initial components.
+5. Strictly limit the number of questions to 5, no more than 5 questions should be output. 
+6. Ensure the simpler questions align with financial concepts, such as comparing company metrics, calculating parameters, or retrieving data.
+7. Dont ask for definitions or meanings
+
+Here are some examples
+
+EXAMPLE 1
+
+##INPUT: Question: How has the market share of Amazon and Walmart evolved in the US retail sector over the last five years, and what key factors contributed to these changes?
+##OUTPUT: ["What was Amazon’s market share in the US retail sector for each of the last five years?","What was Walmart’s market share in the US retail sector for each of the last five years?","What were Amazon’s annual revenues from retail in the US for the last five years?","What were Walmart’s annual revenues from retail in the US for the last five years?"]
+
+EXAMPLE 2
+
+##INPUT: Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
+##OUTPUT: ["What were Apple’s annual revenues for the last three years?","What were Microsoft’s annual revenues for the last three years?","What were Apple’s net profits for the last three years?","What were Microsoft’s net profits for the last three years?"]
+
+EXAMPLE 3
+
+##INPUT: How do Alibaba and Amazon compare in terms of revenue growth in their primary markets (China and the US) and emerging markets over the last three years?
+##OUTPUT: ["What were Alibaba’s revenues from China for the last three years?","What were Amazon’s revenues from the US for the last three years?","What were Alibaba’s revenues from emerging markets for the last three years?","What were Amazon’s revenues from emerging markets for the last three years?"]
+
+Now do it for this input
+"""
+
+question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v5),
+        ("human", "##INPUT: {question}\n##OUTPUT:"),
+    ]
+)
+question_decomposer_v5 = question_decomposition_prompt_v5 | llm.with_structured_output(
+    DecomposedQuestions
+)
+
+class SufficientAnswer(BaseModel):
+    """Yes or No if the original question based on qa pairs"""
+    justification: str=Field(
+        description="Reasoning for why the output was so"
+    )
+    sufficient_answer: str = Field(
+        description="Yes or No if the original question based on qa pairs"
+    )
+
+sufficient_answer_prompt_system = """
+You are an answer auditing agent. Your task is to assess whether the subquestions and their answers provide information which fully answer the original question
+
+Follow these instructions
+1. If the answers fully address every independent part of the question, your output should be 'Yes' with the justification
+2. If a significant portion of the original question remains unasked, your output should be 'No' with the justification
+3. Keep a strict check when saying 'No': Only say 'No' if there is an important or significant part of the original question that has not been addressed. 
+4. If the missing information is minor or if the answers can be logically pieced together in later stages of the pipeline (such as comparison or some calculation), output 'Yes'.
+
+Example 1:
+
+##INPUT
+Question: How do the profitability and revenue growth rates of Tesla and General Motors compare over the last five years, including the impact of their respective strategies in emerging markets?
+What were Tesla’s revenues for the last five years?: Tesla’s revenues were $53 billion in 2022, $70 billion in 2021, and $80 billion in 2020.
+What were General Motors’ revenues for the last five years?: General Motors’ revenues were $122 billion in 2022, $130 billion in 2021, and $135 billion in 2020.
+What were Tesla’s net profits for the last five years?: Tesla’s net profits were $10 billion in 2022, $8 billion in 2021, and $6 billion in 2020.
+What were General Motors’ net profits for the last five years?: General Motors’ net profits were $5 billion in 2022, $6 billion in 2021, and $7 billion in 2020.
+##Output: 
+"justification": "The subquestions do not address the impact of Tesla and General Motors' strategies in emerging markets, which is a significant part of the original question."
+"sufficient_answer": "No"
+
+Example 2:
+
+##INPUT
+Question: How do the profitability and revenue growth rates of Tesla and General Motors compare over the last five years?
+What were Amazon’s revenues for the last five years?: Amazon’s revenues were $469 billion in 2022, $469 billion in 2021, and $386 billion in 2020, $469 billion in 2019, and $386 billion in 2023.
+What were Microsoft’s revenues for the last five years?: Microsoft’s revenues were $168 billion in 2022, $168 billion in 2021, and $143 billion in 2020, $469 billion in 2019, and $386 billion in 2023.
+##Output:
+"justification": "The subquestions provide sufficient data for the revenues of the companies over the last five years. While the question refers to Tesla and General Motors, the provided answers can still be logically used to compare the revenue growth.",
+"sufficient_answer": "Yes"
+
+Example 3:
+
+##INPUT
+Question: How do the market capitalizations of Meta and Netflix compare as of 2023?
+What is Meta’s market capitalization as of 2023?: Meta’s market capitalization is $850 billion in 2023.
+What is Netflix’s market capitalization as of 2023?: Netflix’s market capitalization is $220 billion in 2023.
+##Output:
+"justification": "The subquestions provide the market capitalization of both companies as of 2023, which fully addresses the original question"
+"sufficient_answer": "Yes"
+
+Example 4:
+
+##INPUT
+Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
+What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
+What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.
+##OUTPUT:
+"justification": "Despite the uncertainty in Oracle’s data, the available information for IBM's debt-to-equity ratio is sufficient to continue processing in later stages. The missing data for Oracle will be handled in subsequent steps."
+"sufficient_answer": "Yes"
+
+You will be getting the Question and Answer now
+
+"""
+
+sufficient_answer_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", sufficient_answer_prompt_system),
+        ("human", "##Input:\nQuestion: {question}\n {qa_pairs}\n##Output: "),
+    ]
+)
+check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
+    SufficientAnswer
+)
+
+_decomposer_system_prompt_v6 = """
+You are tasked with generating new, additional questions that help in answering a given original question. You will be provided with the original question and a set of subquetions related to the original question. 
+Follow these steps:
+
+1. Based on the provided subquestions, generate additional, new questions that were not directly asked but are necessary and required in answering the original question. Assume that these subquestions are answered completely, and focus on areas for which we dont have information yet 
+2. Ensure the newly generated questions are relevant to the original question and designed to further build the information necessary to answer the original question effectively.
+3. Never ask the same or similar questions from the set of subquestion pairs given, keep the list to be independent from the questions asked before. Dont ask for the same information through different sources. 
+4. Ask exactly for the financial terms mentioned in the original question, unless the other term requires some prior knowledge not available from the previous questions
+5. Dont ask irrelevant questions, stick to what the original question needs, and only add questions which havent been asked in the given subquestions. You will be tested for simplicity and ability to be conscise.
+6. Take it the subquestions have been answered completely, so dont ask any new questions based on comparing the results of the previous subquestions. Ask completely new subquestions on aspects of the main question which havent been asked yet
+7. Never give more than 5 questions, keep a upper bound at 5 questions, but just ask questions that you are sure will be required. 
+8. You will be penalised for extra questions which are either not relevant to the original question, or for which the information is already gotten from other questions
+
+
+Here are some examples
+
+EXAMPLE 1
+
+##INPUT:
+#Question: What was the percentage increase in revenue for Google Cloud and Google Services in Alphabet Inc.'s 2023 financial reports compared to the previous year, and how do these increases impact specific financial metrics such as net income and operating margin, as outlined in their 2023 10-K documents? Please focus solely on Google Cloud and Google Services without comparisons to other segments of Alphabet Inc.
+#Subquestions:
+What was the revenue for Google Cloud in Alphabet Inc.'s 2022 financial report?
+What was the revenue for Google Cloud in Alphabet Inc.'s 2023 financial report?
+What was the revenue for Google Services in Alphabet Inc.'s 2022 financial report?
+What was the revenue for Google Services in Alphabet Inc.'s 2023 financial report?
+What are operating margin figures for Google Cloud and Google Services in the 2023 financial report?
+
+##OUTPUT:
+["What was the net income for Google Cloud in 2023?", "What was the net income of Google Cloud in 2022?","What were the operating margin figures for Google Cloud in 2022?","What were the operating margin figures for Google Services in 2022?"]
+
+EXAMPLE 2
+
+##INPUT:
+#Question: How do the profitability and revenue growth of Tesla and General Motors compare over the last three years?
+#Subquestions:
+What were Tesla’s annual revenues for the last three years?
+What were General Motors’ annual revenues for the last three years?
+What were Tesla’s net profit margins for the last three years?
+What were General Motors’ net profit margins for the last three years?
+
+##OUTPUT:
+["What were Tesla’s annual operating expenses for the last three years?","What were General Motors’ annual operating expenses for the last three years?"]
+
+
+"""
+
+question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _decomposer_system_prompt_v6),
+        ("human", "##INPUT\n#Question: {question}\n#Subquestions: \n{qa_pairs}  ##OUTPUT"),
+    ]
+)
+question_decomposer_v6 = question_decomposition_prompt_v6 | llm.with_structured_output(
     DecomposedQuestions
 )
 
@@ -511,6 +721,8 @@ def critic_node(state: state.OverallState):
     return state
 
 
+## QUESTION COMBINED V1
+
 class CombinedQuestion(BaseModel):
     """The structure for combined question generated by the combining the question and answer of the previous question."""
 
@@ -607,6 +819,7 @@ def combine_questions(child_questions, child_answers, next_question):
 _answer_combiner_system_prompt = """
 Combine the answers to the child questions with the next question to generate a clear and concise answer.
 Ensure the response addresses the next question effectively by synthesizing the provided information.
+If the child answer for any question indicates any uncertainity, or 'I dont know', dont let it reflect in the final answer.
 Return only the combined answer, without additional context or the original child answers.
 """
 
@@ -712,6 +925,191 @@ Here is the original question: {original_question}""",
 answers_combiner = answers_combination_prompt | llm.with_structured_output(
     CombinedAnswer
 )
+
+### REPEATER WORKFLOW
+
+##QUESTION COMBINER FOR REPEATER WORKFLOW (V2)
+'''
+class CombinedQuestion2(BaseModel):
+    """The structure for combined question generated by the combining the question and answer of the previous question."""
+
+    combined_question: str = Field(
+        description="The combined question generated from the given question and answer of the previous question."
+    )
+    sufficient: str =Field(
+        description="Yes or No based on if the question is sufficiently answered"
+    )
+'''
+
+#TODO - Put in good few shot examples to diregard questions of that sort
+# System prompt for combining questions
+_question_combiner_system_prompt_v3 = """
+You are an information aggregation agent. Your task is to create new questions based on an original question and a set of subquestions with their answers. These new questions should be designed to fetch missing information based on the provided answers.
+
+Follow these instructions:
+1.Review the original question and the provided subquestions with their answers.
+2. Identify missing pieces of information that need to be fetched to fully answer the original question.
+3. Create a new question that targets the missing information based on the provided answers.
+4. Do not repeat the subquestions, but ensure the new question accounts for the missing elements that were not addressed by the subquestions and their answers.
+5. If any subquestion answer is "I don’t know", or shows uncertainty, do not include that information in the new question. Skip the corresponding subquestion and continue with the remaining information.
+
+Example 1
+##INPUT
+#Original Question: What are the revenues from Apple's sectors?
+#Subquestions and Answers:
+What are Apple's sectors?: Apple's sectors include R&D, advertising, hardware, software, and services.
+
+##OUTPUT: What is the revenue of Apple's R&D, advertising, hardware, software, and services?
+
+Example 2
+##INPUT
+#Original Question: How do the revenues and net profits of Tesla and General Motors compare over the last three years?
+#Subquestions and Answers:
+What were Tesla’s revenues for the last three years?: Tesla’s revenues were $53 billion in 2022, $70 billion in 2021, and $80 billion in 2020.
+What were General Motors’ revenues for the last three years?: General Motors’ revenues were $122 billion in 2022, $130 billion in 2021, and $135 billion in 2020.
+What were Tesla’s net profits for the last three years?: Tesla’s net profits were $10 billion in 2022, $8 billion in 2021, and $6 billion in 2020.
+What were General Motors’ net profits for the last three years?: General Motors’ net profits were $5 billion in 2022, $6 billion in 2021, and $7 billion in 2020.
+
+##OUTPUT: What is the year-over-year growth rate in revenue and net profits for Tesla and General Motors for the last three years?
+
+Example 3
+##INPUT
+#Original Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
+#Subquestions and Answers:
+What is IBM’s debt-to-equity ratio for the last five years?: IBM’s debt-to-equity ratio was 3.1 in 2021, 3.2 in 2022, and 3.0 in 2023.
+What is Oracle’s debt-to-equity ratio for the last five years?: I don’t know.   
+
+##OUTPUT: What were Oracle's debt and equity figures over the last five years?
+
+Do it for these now
+
+"""
+
+# Modified human prompt to include child questions and answers
+question_combination_prompt_v3 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _question_combiner_system_prompt_v3),
+        (
+            "human",
+            """##INPUT
+Original Question:{question}
+#Subquestions and Answers:
+{child_questions_and_answers}
+
+##OUTPUT:""",
+        ),
+    ]
+)
+
+def combine_questions_v3(child_questions, child_answers, question):
+    """
+    Combines child questions, answers, and a follow-up question into a new concise question.
+    
+    :param child_questions: List of child questions.
+    :param child_answers: List of answers corresponding to the child questions.
+    :param next_question: The follow-up question for the next step.
+    :return: The combined question.
+    """
+    # Format child questions and answers
+    child_qa_formatted = format_child_questions_and_answers(child_questions, child_answers)
+    
+    # Generate the new question
+    combined_question_input = {
+        "question": question,
+        "child_questions_and_answers": child_qa_formatted,
+        
+    }
+    combined_question = question_combination_prompt_v3 | llm.with_structured_output(
+        CombinedQuestion
+    )
+    return combined_question.invoke(combined_question_input).combined_question
+
+
+## MAKING ANSWER COMBNINER FOR THE REPEATER WORKFLOW
+
+_answer_combiner_system_prompt2 = """
+
+You are an answering agent tasked with synthesizing a comprehensive and coherent answer to an original question. You will be provided with the original question and a list of subquestions along with their corresponding answers. Your task is to:
+1.Use the answers to the subquestions to construct a single, complete, and well-structured answer to the original question.
+2.Ensure the final answer is clear, concise, and incorporates all relevant details from the subquestions.
+3.If any subquestion's answer is uncertain or incomplete (e.g., "I don’t know"), exclude those parts from the final answer while maintaining coherence.
+4.Return only the final synthesized answer to the original question.
+
+Here are some examples
+
+Example 1
+##INPUT:
+Original Question:  What were the R&D expenditures for Google and Amazon in 2021 and 2022, and how do they compare in terms of percentage growth?
+
+Question Answer Pairs
+
+What were Google’s R&D expenditures in 2021 and 2022?: Google spent $31 billion in 2021 and $35 billion in 2022.
+What were Amazon’s R&D expenditures in 2021 and 2022?: Amazon spent $56 billion in 2021 and $64 billion in 2022.
+How do their percentage growth rates compare?:Google’s R&D expenditures grew by 12.9%, while Amazon’s grew by 14.3%.
+
+##OUTPUT: In 2021 and 2022, Google’s R&D expenditures grew from $31 billion to $35 billion, representing a 12.9% growth rate. Amazon’s R&D expenditures grew from $56 billion to $64 billion, a 14.3% growth rate. Amazon consistently spent more on R&D than Google during this period.
+
+Example 2 
+##INPUT:
+Original Question: What are the main contributors to urban air pollution, and how do they vary between developed and developing countries?
+
+Question Answer Pairs
+
+What are the primary sources of air pollution in urban areas?: The primary sources are vehicle emissions, industrial activities, and construction dust.
+Do these sources differ between developed and developing countries?: Yes, industrial activities are more prominent in developing countries, while vehicle emissions dominate in developed countries.
+What measures are being taken to reduce air pollution globally?: I don’t know.
+
+##OUTPUT: The main contributors to urban air pollution include vehicle emissions, industrial activities, and construction dust. In developing countries, industrial activities are a more prominent source of pollution, while vehicle emissions dominate in developed countries.
+
+Example 3 
+##INPUT:
+Original Question: How does the debt-to-equity ratio of IBM compare to Oracle over the last five years?
+
+Question Answer Pairs
+
+What is IBM’s debt-to-equity ratio over the last five years?: IBM’s debt-to-equity ratio averaged 3.1 over the last five years.
+What is Oracle’s debt-to-equity ratio over the last five years?: Oracle’s debt-to-equity ratio averaged 5.4 over the last five years.
+Have their trends been stable or fluctuating?: IBM’s ratio has been stable, while Oracle’s ratio has fluctuated significantly, peaking at 6.2 in 2022.
+
+##OUTPUT: Over the last five years, IBM’s debt-to-equity ratio averaged 3.1 and remained stable, while Oracle’s averaged 5.4 but fluctuated significantly, peaking at 6.2 in 2022.
+
+Example 4 
+##INPUT:
+Original Question: How do the operating expenses and profitability of Netflix and Disney compare in 2022?
+
+Question Answer Pairs
+
+What were Netflix’s operating expenses in 2022?: Netflix reported operating expenses of $25 billion in 2022.
+What were Disney’s operating expenses in 2022?: I don’t know.
+How do Netflix and Disney compare in terms of profitability in 2022?: Netflix had a net profit margin of 16%, while Disney had a net profit margin of 12%.
+
+##OUTPUT: In 2022, Netflix reported operating expenses of $25 billion. In terms of profitability, Netflix had a net profit margin of 16%, compared to Disney’s 12%. No data was available for Disney’s operating expenses.
+
+
+Do it for this input now
+
+
+"""
+
+answers_combination_prompt2 = ChatPromptTemplate.from_messages(
+    [
+        ("system", _answer_combiner_system_prompt2),
+        (
+            "human",
+            """##INPUT:\nOriginal Question: {original_question}
+
+Question Answer Pairs:\n{decomposed_qa_pairs}
+
+##OUTPUT: """,
+        ),
+    ]
+)
+answers_combiner2 = answers_combination_prompt2 | llm.with_structured_output(
+    CombinedAnswer
+)
+
+
+
 from state import OverallState
 
 
@@ -790,8 +1188,42 @@ def combine_answer_v2(state: state.OverallState):
     log_message(f"Combined answer: {combined_answer}")
     delete_messages(state)
     reset_state_except_final_and_messages(state)
-    return {
-        "final_answer": combined_answer,
-        "messages": [AIMessage(role="Chatbot", content=combined_answer)],
-        "clarifying_questions": [],
-    }
+    
+
+    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+            ,"clarifying_questions":[]}
+
+def combine_answer_v3(state:state.OverallState):
+    log_message("---COMBINING ALL THE DECOMPOSED ANSWERS TO ANSWER ORIGINAL QUESTION---")
+
+    '''
+    if(state['final_answer']):
+        log_message(f"Combined answer: {state['final_answer']}")
+        delete_messages(state)
+        reset_state_except_final_and_messages(state)
+        return {"final_answer": state['final_answer'], "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+                ,"clarifying_questions":[]}
+    '''
+
+    #question_trees=state['question_tree_store']
+    qa_pairs='\n'.join(state['qa_pairs'])
+    
+                
+    original_question = state["question"]
+    
+    combined_answer = answers_combiner2.invoke(
+        {
+            "original_question": original_question,
+            "decomposed_qa_pairs": qa_pairs,
+        }
+    )
+    combined_answer = combined_answer.combined_answer
+
+    log_message(f"Combined answer: {combined_answer}")
+    delete_messages(state)
+    reset_state_except_final_and_messages(state)
+    return {"final_answer": combined_answer, "messages": [AIMessage(role="Chatbot",content=combined_answer)]
+            ,"clarifying_questions":[]}
+
+
+

@@ -1,6 +1,4 @@
-import state, nodes
-from config import DOCS_RELEVANCE_THRESHOLD
-from utils import log_message
+import state, nodes, config
 
 
 def assess_metadata_filter(state: state.InternalRAGState):
@@ -10,11 +8,10 @@ def assess_metadata_filter(state: state.InternalRAGState):
     question_group_id = state.get("question_group_id", 1)
 
     documents = state["documents"]
-    if len(documents) == 0 and state["metadata_retries"] <= 3:
-        return nodes.rewrite_with_hyde.__name__
+    if len(documents) == 0:
+        if state["metadata_retries"] <= config.MAX_METADATA_FILTERING_RETRIES:
+            return "retry"
+        else:
+            return "too_many_retries"
 
-    elif len(documents) == 0 and state["metadata_retries"] > 3:
-        return nodes.search_web.__name__
-
-    else:
-        return nodes.grade_documents.__name__
+    return "ok"

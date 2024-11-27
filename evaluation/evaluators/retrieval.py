@@ -8,7 +8,7 @@ from ..metrics import BaseMetric, ContainsString
 
 
 class NonLLMContextPrecision(BaseEvaluator):
-    def __init__(self, metric: BaseMetric = ContainsString(), threshold: float = 0.5):
+    def __init__(self, metric: BaseMetric = ContainsString(), threshold: float = 0.9):
         self.metric = metric
         self.threshold = threshold
 

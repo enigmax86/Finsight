@@ -10,7 +10,7 @@ from nodes.question_decomposer import (
     question_combiner,
     combine_questions,
 )
-from ._10_with_doc_relevance_and_answer_grader import with_doc_relevance
+from .rag_e2e import rag_e2e
 from nodes.question_decomposer import question_combiner_v2
 from state import QuestionNode
 from langgraph.checkpoint.memory import MemorySaver
@@ -19,24 +19,33 @@ from langgraph.checkpoint.memory import MemorySaver
 # Function to build the question tree
 def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
     if depth > max_depth:
+        print(f"Max depth reached for question: {question}")
         return None  # Stop building beyond max depth
 
     # Create a node for the current question
+    print(f"Creating node at depth {depth}: {question}")
     current_node = QuestionNode(
         parent_question=parent_question, question=question, layer=depth
     )
 
     # Decompose the question to find subquestions
-    subquestions = question_decomposer_v3.invoke(
-        {"question": question}
-    ).decomposed_questions
+    try:
+        subquestions = question_decomposer_v3.invoke({"question": question}).decomposed_questions
+        print(f"Decomposing '{question}' -> {subquestions}")
+    except Exception as e:
+        print(f"Error during decomposition: {e}")
+        return current_node  # Return the current node if decomposition fails
 
-    # If no subquestions or if the decomposition fails to produce new questions
-    if not subquestions or subquestions[0] == question:
+    # If no subquestions or decomposition returns the same question
+    if not subquestions or all(sub == question for sub in subquestions):
+        print(f"Terminating at depth {depth}: No further decomposition for '{question}'")
         return current_node  # Leaf node: no further decomposition
 
     # Recursively build child nodes for each subquestion
     for subquestion in subquestions:
+        if subquestion == question:  # Skip duplicate decomposition
+            print(f"Skipping duplicate subquestion: '{subquestion}'")
+            continue
         child_node = build_question_tree(
             subquestion, depth + 1, max_depth, parent_question=question
         )
@@ -44,6 +53,7 @@ def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
             current_node.add_child(child_node)
 
     return current_node
+
 
 
 def search_question_in_tree(
@@ -83,7 +93,7 @@ def decomposer_node(state: state.OverallState):
 def rag_3_layer(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    answer = with_doc_relevance.invoke(
+    answer = rag_e2e.invoke(
         {
             "question": question,
             "question_group_id": question_group_id,
@@ -111,7 +121,7 @@ def rag_2_layer(state: state.InternalRAGState):
     log_message(
         f"Combined question:  {new_question}", f"question_group{question_group_id}"
     )
-    question_node.answer = with_doc_relevance.invoke(
+    question_node.answer = rag_e2e.invoke(
         {"question": question, "question_group_id": question_group_id}
     )["answer"]
     return {"question_tree": question_tree}
@@ -133,7 +143,7 @@ def rag_1_layer(state: state.InternalRAGState):
     log_message(
         f"Combined question:  {new_question}", f"question_group{question_group_id}"
     )
-    question_node.answer = with_doc_relevance.invoke(
+    question_node.answer = rag_e2e.invoke(
         {"question": question, "question_group_id": question_group_id}
     )["answer"]
     return {"question_tree": question_tree}

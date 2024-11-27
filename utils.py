@@ -46,5 +46,28 @@ def log_message(message, component="main"):
         finally:
             loop.close()
     else:
-        with open(f"logs/{config.LOG_FILE_NAME}.txt", "a") as log_file:
+        with open(f"logs/{config.LOG_FILE_NAME}", "a") as log_file:
             log_file.write(message + "\n")
+
+from functools import lru_cache
+
+####
+# Internal facing functions for exact 
+
+@lru_cache
+def get_from_analysts(name,lst):
+    for analyst in lst:
+        if analyst.role == name:
+            return analyst
+    return None
+@lru_cache
+def get_from_tools(name,lst):
+    for tool in lst:
+        if tool.tool_name == name:
+            return tool
+    return None
+
+## check semantic similarity with roles
+def get_closest_from_analysts(name, lst):
+    """TODO: perhaps just do a soft search over roles"""
+    return 
