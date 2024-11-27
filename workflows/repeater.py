@@ -255,6 +255,8 @@ graph.add_node(rag_3_time.__name__, rag_3_time)
 
 graph.add_node(nodes.combine_answer_v3.__name__, nodes.combine_answer_v3)
 
+graph.add_node(nodes.append_citations.__name__ , nodes.append_citations)
+
 graph.add_edge(START, nodes.check_safety.__name__)
 graph.add_edge(nodes.check_safety.__name__,nodes.process_query.__name__)
 graph.add_conditional_edges(

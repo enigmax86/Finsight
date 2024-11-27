@@ -82,40 +82,61 @@ def convert_metadata_to_jmespath_llm(metadata: Dict) -> list[str]:
 #     metadata["company_name"] = parent.content
 #     return metadata
 
-
 def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]], metadata_filters: list[str] = None) -> str:
-    # metadata = company_to_parent(metadata)
     jmespath_parts = []
 
-    # Default to all keys if no filters are provided
-    if metadata_filters is None:
-        metadata_filters = metadata.keys()
+
+    # if metadata_filters is None:
+    #     metadata_filters = metadata.keys()
 
     for key, value in metadata.items():
         if key not in metadata_filters:
             continue  # Skip keys not in the metadata_filters list
 
-        if value is None:
+        if value is None :
             continue
-        elif isinstance(value, list):
-            if key == "company_name":
+
+        if isinstance(value, list): 
+            if key == "company_name": # Not being used currently : company_name is a string 
                 for item in value:
                     item = item.lower()
-                    if item.endswith(" inc."):
-                        item = item[:-5]
-                    elif item.endswith(" inc"):
-                        item = item[:-4]
+                    if item.endswith(" inc.") or item.endswith(" inc"):
+                        item = item[:-4]  # Remove "inc." or "inc"
                     jmespath_parts.append(f"contains({key}, `{item.lower()}`)")
+
+            elif key == "topics": # Being used for topics
+                if value:
+                    topic_conditions = []
+                    for topic in value:
+                        topic_conditions.append(f"topics == `{topic}`")
+                    # Combine topics using '||' for OR conditions
+                    jmespath_parts.append(f"({' || '.join(topic_conditions)})")
+
             else:
                 for item in value:
-                    jmespath_parts.append(f"contains({key}, `{item.lower()}`)")
-        else:
+                    if item is None or item.lower() == "none" or item.lower() == "unknown":
+                        continue
+                    jmespath_parts.append(f"contains({key}, `{item}`)")
+
+        # Handle non-list values (company_name, year, etc.)
+        else: # Being used for company_name , year 
             value = value.lower()
             if key == "company_name":
-                if value.endswith("inc."):
-                    value = value[:-5]
-                elif value.endswith("inc"):
-                    value = value[:-4]
+                if value.endswith("inc.") or value.endswith("inc"):
+                    value = value[:-4]  # Remove "inc." or "inc"
             jmespath_parts.append(f"{key} == `{value}`")
 
+    # Join all the parts with '&&' to form the final query
     return " && ".join(jmespath_parts)
+
+
+# Input 
+# metadata = {
+#     "company_name": ["Tesla Inc", "Tesla Motors"],
+#     "year": "2023",
+#     "topics": ["revenue", "profits", "growth"]
+# }
+
+# Output string format 
+#  "contains(company_name, `tesla`) && contains(company_name, `motors`) && year == `2023` && (contains(topics, `revenue`) || contains(topics, `profits`) || contains(topics, `growth`))"
+

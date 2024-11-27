@@ -9,3 +9,15 @@ for i in enumerate(event[1]['decomposed_answers']):
     print(i)
 # print(f"decomposed_questions : {event[1]['decomposed_questions']}")
 # print(f"decomposed_questions : {event[1]['decomposed_answers']}")
+
+
+final = """
+In 2021, Google (Alphabet Inc.) reported total revenues of approximately $257.6 billion[[1/goog-10-k-2021.pdf/60]] while Apple generated about $365.8 billion. This indicates that Apple had higher revenues than Google in that year. The year-over-year revenue growth for Google in 2021 was around 41.2%, compared to Apple's growth of approximately 33.3%.\n\n
+
+For 2022, Google's revenues increased to about $282.8 billion, reflecting a year-over-year growth of approximately 9.8%. In contrast, Apple’s revenues for 2022 were around $394.3 billion, which represents a year-over-year increase of about 7.8%. Again, Apple maintained its lead over Google in terms of total revenue.\n\n
+
+When comparing the two companies across these years, it is evident that while both companies experienced growth, Google had a significantly higher growth rate in 2021 compared to Apple. However, in 2022, both companies saw a slowdown in growth, with Google still outpacing Apple in percentage terms. Overall, Apple consistently reported higher absolute revenues than Google in both years.\n\n
+Sources:\n
+1. goog-10-k-2021.pdf, Page 60, data/goog-10-k-2021.pdf\n
+2. goog-10-k-2021.pdf, Page 33, data/goog-10-k-2021.pdf
+"""

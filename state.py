@@ -144,6 +144,7 @@ class InternalRAGState(TypedDict):
     documents_after_metadata_filter: List[str]
     no_of_retrievals: int
     metadata: dict
+    formatted_metadata : str
     doc_grading_retries: int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
@@ -160,6 +161,7 @@ class InternalRAGState(TypedDict):
     analysis_subresponses: Annotated[
         List[str], operator.add
     ]  # responses from prefetched retreiver responses
+    topics_union_set = List[str]
 
 
 class QuestionDecomposer(TypedDict):

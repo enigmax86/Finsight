@@ -233,6 +233,76 @@ class FinancialDatabase:
         finally:
             conn.close()
 
+    def get_union_of_topics(db, metadata, global_set):
+        """
+        Get the union of all topics from the database based on the provided metadata filters.
+        
+        Args:
+        - db: A list of reports, where each report is a dictionary containing information like 'company_name', 'year', 'topics', etc.
+        - metadata: A dictionary containing 'company_name' and 'year' for filtering.
+        - global_set: A global set of topics to return if no filters are applied.
+        
+        Returns:
+        - A set of unique topics based on the applied filters.
+        """
+        # If both company_name and year are None in metadata, return the global set of topics
+        if not metadata.get('company_name') and not metadata.get('year'):
+            return global_set
+        
+        # Initialize an empty set to collect the topics
+        topics_set = set()
+        
+        # Loop through the reports in the db
+        for report in db:
+            # Check if the report matches the filters (company_name and year)
+            matches_company = not metadata.get('company_name') or report['company_name'] == metadata['company_name']
+            matches_year = not metadata.get('year') or report['year'] == metadata['year']
+            
+            if matches_company and matches_year:
+                # If both conditions are satisfied, add the report's topics to the set
+                topics_set.update(report['topics'])
+        
+        # Return the set of topics
+        return topics_set
+    
+    def get_union_of_topics(self, metadata: Dict, global_set: Set[str]) -> Set[str]:
+        """
+        Get the union of all topics from the database based on the provided metadata filters.
+
+        Args:
+            metadata (dict): A dictionary containing 'company_name' and 'year' for filtering.
+            global_set (set): A global set of topics to return if no filters are applied.
+
+        Returns:
+            set: A set of unique topics based on the applied filters.
+        """
+        # If both company_name and year are None in metadata, return the global set of topics
+        if not metadata.get('company_name') and not metadata.get('year'):
+            return global_set
+
+        # Initialize an empty set to collect topics
+        topics_set = set()
+
+        # If company_name is provided, filter by company_name
+        if metadata.get('company_name'):
+            reports = self.get_reports_by_company(metadata['company_name'])
+        # If year is provided, filter by year
+        elif metadata.get('year'):
+            reports = self.get_reports_by_year(metadata['year'])
+        else:
+            # Retrieve all reports if no filters are applied
+            reports = self.get_all_reports()
+
+        # Loop through the reports and collect topics
+        for report in reports:
+            if report.get('topics'):
+                # Add topics from the current report to the topics set
+                topics_set.update(report['topics']) 
+
+        return topics_set
+
+  
+
 
 # Initialize the database
 # db = FinancialDatabase()

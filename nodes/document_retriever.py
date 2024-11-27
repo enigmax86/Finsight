@@ -2,6 +2,7 @@ import state, config, nodes
 from retriever import retriever
 from utils import log_message
 from .quant_qual import qq_converter
+from config import METADATA_FILTER_INIT
 
 def metadata_fallback(metadata_filters , documents , metadata_retries , doc_grading_retries): 
 
@@ -13,9 +14,9 @@ def metadata_fallback(metadata_filters , documents , metadata_retries , doc_grad
             pass
         elif metadata_retries != 0:
             metadata_filters.pop()
-        elif doc_grading_retries == 2:
+        elif doc_grading_retries == 1:
             metadata_filters.pop()
-        elif doc_grading_retries == 3:
+        elif doc_grading_retries == 2:
             metadata_filters = []
         else:
             pass
@@ -82,7 +83,7 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     question = state["question"]
     metadata = state["metadata"]
     documents = state.get("documents", ["None"])
-    metadata_filters = state.get("metadata_filters", ["company_name", "year", "intra"])
+    metadata_filters = state.get("metadata_filters", METADATA_FILTER_INIT)
     metadata_retries = state.get("metadata_retries", 0)
     doc_grading_retries = state.get("doc_grading_retries", 0)
     metadata_filters = metadata_fallback(
@@ -124,6 +125,8 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
         )
+        state["formatted_metadata"] = formatted_metadata
+        print(f"\n\nformatted metadata :\n\n {formatted_metadata} \n\n")
         for question in questions:
             docs = retriever.similarity_search(
                 question,
