@@ -9,7 +9,6 @@ from .rag_e2e import rag_e2e
 
 
 def rag1_to_rag2(state: state.InternalRAGState):
-    print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 1:
         return nodes.combine_answers.__name__
     else:
@@ -17,7 +16,6 @@ def rag1_to_rag2(state: state.InternalRAGState):
 
 
 def rag2_to_rag3(state: state.InternalRAGState):
-    print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 2:
         return nodes.combine_answers.__name__
     else:
