@@ -102,7 +102,7 @@ class OverallState(TypedDict):
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
     final_answer: str
-    clarifying_questions: List[str]
+    clarifying_questions: List[Dict[str,str]]
     analysis_question: str
     user_response_for_analysis: str
     clarifications: List[str]
