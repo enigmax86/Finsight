@@ -83,35 +83,15 @@ def process_query(state: state.OverallState):
         }
     else:
         log_message("RAG pipeline will NOT be triggered. Generating direct answer.")
+        
+        new_question = """
+        Given the conversation history and the refined query, directly answer the user's query.
+        Conversation history: \n\n {conversation_history} \n\n User: {new_query}
+        """
 
-        # Generate direct answer using conversation history and the refined query
-        answer_prompt = ChatPromptTemplate.from_messages(
-            [
-                (
-                    "system",
-                    "You are a helpful assistant. Use the provided conversation history and refined query to directly answer the query.",
-                ),
-                (
-                    "human",
-                    "Conversation history: \n\n {conversation_history} \n\n Refined query: {refined_question}",
-                ),
-            ]
-        )
-
-        answer_generator = answer_prompt | llm  # Use LLM to generate an answer
-        direct_answer = answer_generator.invoke(
-            {
-                "conversation_history": conversation_history,
-                "refined_question": new_query,
-            }
-        )
-
-        # Store the generated answer in the state
-        # state["final_answer"] = direct_answer.text
-        log_message(f"Direct Answer Generated: {direct_answer.content}")
 
         return {
-            "question": new_query,
+            "question": new_question,
             "messages": [new_message],
-            "final_answer": direct_answer.content,
+            "final_answer": "Generate from context",
         }
