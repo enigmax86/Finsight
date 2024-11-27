@@ -1,9 +1,32 @@
 from langchain_core.runnables import RunnableConfig
 from langchain.callbacks.tracers import ConsoleCallbackHandler
 
+BASE_DATA_DIRECTORY = "MultiData/base_data"
+
 VECTOR_STORE_HOST = "127.0.0.1"
-VECTOR_STORE_PORT = 6000
+VECTOR_STORE_PORT = 7000
 VECTOR_STORE_TIMEOUT = 10
+
+FAST_VECTOR_STORE_HOST = "127.0.0.1"
+FAST_VECTOR_STORE_PORT = 7000
+FAST_VECTOR_STORE_TIMEOUT = 10
+FAST_VECTOR_STORE_DATA_DIR = "MultiData/fast_data"
+FAST_VECTOR_STORE_CACHE_DIR = "MultiCache/fast_cache"
+
+SLOW1_VECTOR_STORE_HOST = "127.0.0.1"
+SLOW1_VECTOR_STORE_PORT = 7001
+SLOW1_VECTOR_STORE_TIMEOUT = 10
+SLOW1_VECTOR_STORE_DATA_DIR = "MultiData/server1_data"
+SLOW1_VECTOR_STORE_CACHE_DIR = "MultiCache/server1_cache"
+
+SLOW2_VECTOR_STORE_HOST = "127.0.0.1"
+SLOW2_VECTOR_STORE_PORT = 7002
+SLOW2_VECTOR_STORE_TIMEOUT = 10
+SLOW2_VECTOR_STORE_DATA_DIR = "MultiData/server2_data"
+SLOW2_VECTOR_STORE_CACHE_DIR = "MultiCache/server2_cache"
+
+MULTI_SERVER_HOST = "127.0.0.1"
+MULTI_SERVER_PORT = 8080
 
 # Number of documents to retrieve from the vector store
 NUM_DOCS_TO_RETRIEVE = 5
@@ -22,10 +45,10 @@ NUM_METRICS = 3
 NUM_CHARTS = 5
 
 # Max retries for different nodes
-MAX_DOC_GRADING_RETRIES = 3
-MAX_METADATA_FILTERING_RETRIES = 3
-MAX_HALLUCINATION_RETRIES = 3
-MAX_ANSWER_GENERATION_RETRIES = 1
+MAX_DOC_GRADING_RETRIES = 2
+MAX_METADATA_FILTERING_RETRIES = 2
+MAX_HALLUCINATION_RETRIES = 1
+MAX_ANSWER_GENERATION_RETRIES = 2
 
 # Max number of personas to create
 MAX_PERSONAS_GENERATED = 4
@@ -90,8 +113,7 @@ GLOBAL_SET_OF_FINANCE_TERMS = {
     "strategic_finance_and_swot_analysis",
     "big_data_and_analytics_in_finance",
     "customer_and_employee_analysis",
-    "emerging_markets_and_global_finance"
-    "Other"
+    "emerging_markets_and_global_finance" "Other",
 }
 
 GLOBAL_SET_OF_10K_ITEMS = {
@@ -115,6 +137,5 @@ GLOBAL_SET_OF_10K_ITEMS = {
     "item_13_certain_relationships_and_related_transactions_and_director_independence",
     "item_14_principal_accountant_fees_and_services",
     "item_15_exhibits_financial_statement_schedules",
-    "item_16_form_10k_summary"
-    "Other"
+    "item_16_form_10k_summary" "Other",
 }

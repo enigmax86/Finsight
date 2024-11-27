@@ -1,5 +1,5 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional
+from typing import List, TypedDict, Annotated, Optional, Dict
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
@@ -86,7 +86,7 @@ class OverallState(TypedDict):
     path_decided: str
 
     decomposed_questions: Annotated[List[str], operator.add]
-    decomposed_question_groups: List[str]
+    decomposed_question_groups: List[List[str]]
     critic_suggestion: str
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
@@ -102,7 +102,7 @@ class OverallState(TypedDict):
     analysis_required: str # yes or no
     
 
-    clarifying_questions: List[str]
+    clarifying_questions: List[Dict[str,str]]
     clarifications: List[str]
 
 

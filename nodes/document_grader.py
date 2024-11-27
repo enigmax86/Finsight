@@ -73,7 +73,6 @@ def grade_documents(state: state.InternalRAGState):
     concatenated_reasons = " | ".join(reasons)
     return {
         "documents": filtered_docs,
-        "question": question,
         "irrelevancy_reason": concatenated_reasons,
         "prev_node": nodes.grade_documents.__name__,
         "doc_grading_retries": doc_grading_retries + 1,

@@ -46,7 +46,11 @@ def _naive_rag_subgraph(state: state.InternalRAGState):
         ]
     )
 
-    return {"final_answer": answer, "messages":[AIMessage(role="Chatbot", content=answer)], "clarifying_questions":[]}
+    return {
+        "final_answer": answer,
+        "messages": [AIMessage(role="Chatbot", content=answer)],
+        "clarifying_questions": [],
+    }
 
 
 # fmt: off
@@ -68,14 +72,12 @@ graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
 graph.add_node("KPI_analyst", nodes.generate_answer)
 graph.add_node("persona_rag", nodes.generate_answer)
 
-
-
 graph.add_edge(START, nodes.check_safety.__name__)
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
     edges.query_modified_or_not,
     {
-        nodes.process_query.__name__:nodes.process_query.__name__,
+        nodes.process_query.__name__: nodes.process_query.__name__,
         END:END
     }
 )
@@ -83,8 +85,8 @@ graph.add_conditional_edges(
     nodes.process_query.__name__,
     edges.route_initial_query,
     {
-        nodes.general_llm.__name__:nodes.general_llm.__name__,
-        nodes.path_decider.__name__:nodes.path_decider.__name__
+        nodes.general_llm.__name__: nodes.general_llm.__name__,
+        nodes.path_decider.__name__: nodes.path_decider.__name__
     }
 )
 graph.add_conditional_edges(
@@ -100,8 +102,8 @@ graph.add_conditional_edges(
         nodes.ask_clarifying_questions.__name__,
         edges.refine_query_or_not,
         {
-            nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
-            nodes.refine_query.__name__:nodes.refine_query.__name__
+            nodes.decompose_question_v2.__name__: nodes.decompose_question_v2.__name__,
+            nodes.refine_query.__name__: nodes.refine_query.__name__
         }
 )
 graph.add_conditional_edges(

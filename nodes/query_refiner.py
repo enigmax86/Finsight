@@ -26,9 +26,12 @@ def refine_query(state: state.OverallState):
 
     # Combine clarifying questions and responses for LLM refinement
     combined_clarifications = " | ".join(
-        f"Q: {q} A: {a}" for q, a in zip(clarifying_questions, clarifications)
+        f"Q: {q} A: {a}" for q, a in zip(clarifying_questions, clarifications)  if type(q) == str
+    ) 
+    combined_clarifications += " | "
+    combined_clarifications += " | ".join(
+        f"Q: {q['question']} A: {a}" for q, a in zip(clarifying_questions, clarifications) if type(q) != str
     )
-
     # Generate the final refined query using the original query and the combined clarifications
     final_query = final_query_generator.invoke(
         {"original_query": query, "clarifications": combined_clarifications}
