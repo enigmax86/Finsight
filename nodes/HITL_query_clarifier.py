@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Dict
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -8,13 +8,19 @@ from utils import log_message
 
 from .KPIs import possible_KPIs
 
-
 class ClarifyingQuestion(BaseModel):
     """Generates clarifying questions based on the initial user query to help guide retrieval more effectively."""
 
     clarifying_questions: Optional[List[str]] = Field(
         default=None,
         description="Suggest specific clarifying questions to ask the user to refine the query before retrieval.",
+    )
+
+class ClarifyingMCQ(BaseModel):
+    """Generates clarifying MCQ based on the initial user query to help guide retrieval more effectively."""
+    clarifying_mcq: Optional[List[Dict[str, str | List[str]]]] = Field(
+        default=[],
+        description="Suggest specific clarifying multiple correct answer type questions with options to ask the user to refine the query before retrieval.",
     )
 
 
@@ -24,7 +30,7 @@ _system_prompt_for_clarify = """You are a query evaluator tasked with analyzing 
 If the user query is clear and specific, respond with an empty list indicating no clarifying questions.
 
 If the query is ambiguous or lacks necessary detail for effective information retrieval, respond with insightful and relevant clarifying questions, adhering to the following guidelines:  
-1. Suggest a **maximum of three clarifying questions**.  
+1. Suggest a **maximum of two clarifying questions**.  
 2. Ensure the questions are **specific, non-redundant, and add value** to the query.  
 3. Avoid generic or unnecessary questions that might annoy the user.  
 
@@ -114,11 +120,156 @@ Your goal is to refine the query to ensure precise and actionable information re
 
 Now, given the following user query, generate clarifying questions as needed:"""
 
+# System prompt for generating clarifying questions based on the initial query
+_system_prompt_for_clarify_mcq = """You are a query evaluator tasked with analyzing user queries related to 10-K reports for financial analysis. Your role is to identify potential ambiguities, incomplete aspects, or areas where additional clarification could improve the quality of information retrieval.  
+
+If the user query is clear and specific, respond with an empty list indicating no clarifying questions.
+
+If the query is ambiguous or lacks necessary detail for effective information retrieval, respond with insightful and relevant clarifying **multiple choice questions**, adhering to the following guidelines:  
+1. Suggest a **maximum of three clarifying questions**.  
+3. Ensure the questions are **specific, non-redundant, and add value** to the query.  
+4. Avoid generic or unnecessary questions that might annoy the user.  
+
+The clarifying questions should be **multiple choice questions along with options** so that user can choose from a set of options provided.
+
+Your goal is to refine the query to ensure precise and actionable information retrieval while maintaining user satisfaction.  
+
+    
+    Here are a few examples:
+
+**Example 1:**
+**User Query:** *"Can you provide insights on Apple's revenue trends?"*  
+**Response:**  
+1. *question*: "Are you interested in segment-wise revenue?"
+   *options*: 
+        1. "Geographical segmentation (e.g., North America, Europe, Asia-Pacific)"
+        2. "Product segmentation (e.g., iPhones, Macs, Services)"
+        3. "Time-based trends (e.g., Quarterly, Annual)"
+2. *question*: "Do you want a comparison of Apple's revenue trends with its competitors or the industry average?"
+   *options*:
+        1. "Yes, compare with competitors"
+        2. "Yes, compare with the industry average"
+        3. "No comparison, just Apple's trends"
+
+---
+
+**Example 2:**
+**User Query:** *"Explain the risk factors in latest financial report of Meta."*  
+**Response:**  
+1. *question*: "Which type of risks are you most interested in?"
+   *options*: 
+        1. "Financial risks (e.g., revenue volatility)"
+        2. "Technological risks (e.g., innovation or data security)"
+        3. "Legal and regulatory risks (e.g., antitrust or privacy laws)"
+        4. "Market competition risks (e.g., new entrants, competitors)"
+2. *question*: "Do you need the risks analyzed with additional context?"
+   *options*: 
+        1. "Historical trends of similar risks"
+        2. "Comparison with risks faced by other tech companies"
+        3. "Mitigation strategies outlined by Meta"
+        4. "No additional context, just the risks as presented"
+
+---
+
+**Example 3:**
+**User Query:** *"Provide details about Google's financial highlights."*  
+**Response:**  
+1. *question*: "Should the details focus on revenue, profit margins, expenses, or all key financial metrics?"
+   *options*: 
+        1. "Revenue"
+        2. "Profit margins"
+        3. "Expenses"
+        4. "All key financial metrics"
+2. *question*: "Are you interested in a comparison with previous years or competitors?"
+   *options*: 
+        1. "Comparison with previous years"
+        2. "Comparison with competitors"
+        3. "Both"
+        4. "Neither"
+
+---
+
+**Example 4:**
+**User Query:** *"Can you summarize the governance practices of Meta Platforms?"*  
+**Response:**  
+1. *question*: "Would you like the focus to be on board structure, executive compensation, or shareholder rights?"
+   *options*: 
+        1. "Board structure"
+        2. "Executive compensation"
+        3. "Shareholder rights"
+        4. "All of the above"
+2. *question*: "Should the analysis emphasize recent changes in governance practices or historical trends?"
+   *options*: 
+        1. "Recent changes"
+        2. "Historical trends"
+        3. "Both"
+
+---
+
+**Example 5:**
+**User Query:** *"Tell me about the competitive positioning of Nvidia."*  
+**Response:**  
+1. *question*: "Are you interested in competitive positioning in specific segments like GPUs, AI, or data centers?"
+   *options*: 
+        1. "GPU"
+        2. "AI"
+        3. "Data centers"
+        4. "All segments"
+2. *question*: "Do you want comparisons with particular competitors like AMD or Intel?"
+   *options*: 
+        1. "AMD"
+        2. "Intel"
+        3. "Both AMD and Intel"
+        4. "No specific competitor"
+
+---
+
+**Example 6:**
+**User Query:** *"What are Tesla's main risks in their 10-K report?"*  
+**Response:**  
+1. *question*: "Are you looking for specific categories of risks mentioned in the report?"
+   *options*: 
+        1. "Financial risks"
+        2. "Operational risks"
+        3. "Regulatory and legal risks"
+2. *question*: "Do you want an analysis of these risks over time?"
+   *options*:
+        1. "Yes, include a historical comparison"
+        2. "No, focus on the current report only"
+
+---
+
+**Example 7:**
+**User Query:** *"What are the major trends in R&D spending in the tech industry?"*  
+**Response:**  
+1. *question*: "On what should the trends focus on?"
+   *options*: 
+        1. "absolute spending"
+        2. "R&D as a percentage of revenue"
+        3. "both"
+
+---
+
+**Example 8:**
+**User Query:** *"What were the major risks highlighted in Tesla's 10-K filing?"*  
+**Response:** No clarifying questions
+
+---
+
+    Now, given the following user query, generate clarifying questions as needed:"""
+
 clarify_prompt = ChatPromptTemplate.from_messages(
     [("system", _system_prompt_for_clarify), ("human", "User query: {query}")]
 )
 clarifying_question_generator = clarify_prompt | llm.with_structured_output(
     ClarifyingQuestion
+)
+
+clarify_prompt_mcq = ChatPromptTemplate.from_messages(
+    [("system", _system_prompt_for_clarify_mcq), ("human", "User query: {query}\nNote that these questions have already been answered by the User: {questions}")]
+)
+clarifying_question_generator_mcq = clarify_prompt_mcq | llm.with_structured_output(
+    ClarifyingMCQ
 )
 
 def ask_clarifying_questions(state: state.OverallState):
@@ -130,8 +281,11 @@ def ask_clarifying_questions(state: state.OverallState):
     """
     log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
     query = state["question"]
-    clarifying_output = clarifying_question_generator.invoke({"query": query})
-    return {"clarifying_questions": clarifying_output.clarifying_questions}
+    clarifying_output = clarifying_question_generator.invoke({"query": query}).clarifying_questions
+    clarifying_mcq = clarifying_question_generator_mcq.invoke({"query": query, "questions": clarifying_output}).clarifying_mcq
+    if clarifying_mcq is not None:
+        clarifying_output += clarifying_mcq
+    return {"clarifying_questions": clarifying_output}
 
 
 class AnalysisQuestion(BaseModel):

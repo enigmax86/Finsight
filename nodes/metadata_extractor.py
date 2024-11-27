@@ -68,16 +68,18 @@ def extract_metadata(state: state.InternalRAGState):
     Extract metadata from the user query to optimize document retrieval.
     """
     question_group_id = state.get("question_group_id", 1)
-    query = state["question"]
-    log_message(f"---QUERY: {query}", f"question_group{question_group_id}")
+    question = state["question"]
+    log_message(f"---QUERY: {question}", f"question_group{question_group_id}")
 
     ## Extracting this for db state
     db = FinancialDatabase()
 
     companies_set = db.get_companies()
-    print(f"companies_set : {companies_set}")
+    # print(f"companies_set : {companies_set}")
 
-    extracted_metadata = metadata_extractor.invoke({"query": query , "company_set" : companies_set})
+    extracted_metadata = metadata_extractor.invoke(
+        {"query": question, "company_set": companies_set}
+    )
 
     # Unpack metadata for easy access
     company_name = extracted_metadata.company_name
@@ -90,7 +92,6 @@ def extract_metadata(state: state.InternalRAGState):
     )
 
     return {
-        "question": query,
         "metadata": {
             "company_name": company_name,
             "year": filing_year,
