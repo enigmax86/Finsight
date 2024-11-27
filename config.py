@@ -1,5 +1,6 @@
 from langchain_core.runnables import RunnableConfig
 from langchain.callbacks.tracers import ConsoleCallbackHandler
+from enum import Enum
 
 VECTOR_STORE_HOST = "127.0.0.1"
 VECTOR_STORE_PORT = 6000
@@ -38,11 +39,12 @@ CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 EVAL_QUERY_BATCH_SIZE = 10
 
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
-<<<<<<< HEAD
-LOG_FILE_NAME = "pipeline_logs.txt"
-=======
 LOG_FILE_NAME = "temp.txt"
->>>>>>> 35caabbc2c23e04e188c6a7cdf06a7ebddb3fbec
+
+class PersonaConfig(Enum):
+    PARALLEL = "parallel"
+    SERIES = "series"
+
 
 WORKFLOW_SETTINGS = {
     "query_expansion": True,
@@ -55,6 +57,7 @@ WORKFLOW_SETTINGS = {
     "check_hallucination": True,
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": True,
+    "persona_config": PersonaConfig.PARALLEL
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {
