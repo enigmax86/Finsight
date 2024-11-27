@@ -213,4 +213,44 @@ possible_KPIs = {
             "impact index",
         ],
     },
+    "Working Capital Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Liquidity Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Profitability Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Solvency Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Efficiency Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Break Even Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Capital Structure Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Scenario Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Customer Acquisition Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
+    "Customer Lifetime Value Analysis": {
+        "datasets":[],
+        "KPIs":[]
+    },
 }

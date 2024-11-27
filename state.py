@@ -99,8 +99,9 @@ class OverallState(TypedDict):
     question_store: Annotated[List[str], operator.add]
     # MIGHT REMOVE SOON
     question_tree_store: Annotated[List[QuestionNode], operator.add]
-    analysis_required: str # yes or no
-    
+    analysis_required: bool # yes or no
+    analysis_suggestions: List[str]     # Suggestions of Analysis types that can be done on query (to ask user)
+    analysis_type: List[str]            # analyis types to be done after being selected by user
 
     clarifying_questions: List[Dict[str,str]]
     clarifications: List[str]
