@@ -2,8 +2,7 @@ import operator
 from typing import List, TypedDict, Annotated, Optional
 
 from pydantic import BaseModel
-from langchain_core.messages import AnyMessage
-from langgraph.graph import add_messages
+from langchain_core.documents import Document
 
 
 class QuestionNode:
@@ -76,6 +75,7 @@ class OverallState(TypedDict):
     combined_citations: Annotated[List[dict], operator.add]
     final_answer: str
     final_answer_with_citations: str
+    combined_documents: Annotated[List[Document], operator.add]
 
     db_state: List[dict]
 
@@ -116,8 +116,11 @@ class InternalRAGState(TypedDict):
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     answer: str
-    documents: List[str]
-    documents_after_metadata_filter: List[str]
+    documents: List[Document]
+    documents_after_metadata_filter: List[Document]
+    combined_documents: Annotated[
+        List[Document], operator.add
+    ]  # for combining all the documents in overall state
     no_of_retrievals: int
     metadata: dict
     doc_grading_retries: int

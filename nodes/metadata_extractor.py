@@ -75,7 +75,7 @@ def extract_metadata(state: state.InternalRAGState):
     db = FinancialDatabase()
 
     companies_set = db.get_companies()
-    print(f"companies_set : {companies_set}")
+    # print(f"companies_set : {companies_set}")
 
     extracted_metadata = metadata_extractor.invoke({"query": query , "company_set" : companies_set})
 
