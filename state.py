@@ -97,6 +97,7 @@ class OverallState(TypedDict):
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     qa_pairs: Annotated[List[str], operator.add]
     question_store: Annotated[List[str], operator.add]
+    subquestion_store: Annotated[List[str],operator.add]
     # MIGHT REMOVE SOON
     question_tree_store: Annotated[List[QuestionNode], operator.add]
 

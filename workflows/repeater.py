@@ -24,7 +24,7 @@ class QuestionNode:
         self.children.append(child)
 
 # Function to build the question tree
-def build_question_tree(question, depth=0, max_depth=1, parent_question=None,sufficient=False,qa_pairs=None):
+def build_question_tree(question, depth=0, max_depth=1, parent_question=None,sufficient=False,list_subquestions=None):
     if depth > max_depth:
         return None  # Stop building beyond max depth
 
@@ -34,8 +34,8 @@ def build_question_tree(question, depth=0, max_depth=1, parent_question=None,suf
     current_node = QuestionNode(parent_question=parent_question, question=question, layer=depth)
     
     if(sufficient):
-        #questions_str='\n'.join(list_subquestions)
-        subquestions = question_decomposer_v6.invoke({"question": question,"qa_pairs":qa_pairs}).decomposed_questions
+        questions_str='\n'.join(list_subquestions)
+        subquestions = question_decomposer_v6.invoke({"question": question,"sub_ques":questions_str}).decomposed_questions
     else:
         subquestions = question_decomposer_v5.invoke({"question": question}).decomposed_questions
 
@@ -97,9 +97,9 @@ def decomposer_node_1(state: state.OverallState):
 def decomposer_node_2(state: state.OverallState):
     #question=state["question_store"][-1]
     question=state["question_store"][-1]
-    #subquestion_store=state['subquestion_store']
-    qa_pairs=state['qa_pairs']
-    tree=build_question_tree(question,0,1,None,True,qa_pairs)
+    subquestion_store=state['subquestion_store']
+    #qa_pairs=state['qa_pairs']
+    tree=build_question_tree(question,0,1,None,True,subquestion_store)
     new_subquestion_store=[i.question for i in tree.children]
     return {
         "question_tree_2":tree,
@@ -109,9 +109,9 @@ def decomposer_node_2(state: state.OverallState):
 def decomposer_node_3(state: state.OverallState):
     #question=state["question_store"][-1]
     question=state["question_store"][-1]
-    #subquestion_store=state['subquestion_store']
-    qa_pairs=state['qa_pairs']
-    tree=build_question_tree(question,0,1,None,True,qa_pairs)
+    subquestion_store=state['subquestion_store']
+    #qa_pairs=state['qa_pairs']
+    tree=build_question_tree(question,0,1,None,True,subquestion_store)
     new_subquestion_store=[i.question for i in tree.children]
     return {
         "question_tree_3":tree,
@@ -131,6 +131,7 @@ def rag_1_time(state: state.InternalRAGState):
     question_tree=state["question_tree_1"]
     question_node=search_question_in_tree(question_tree,question)
     question_node.answer=answer
+    print('NODE 1 --------------',answer)
     return {
         # "decomposed_questions": [prev_question],
         "question_tree_1":question_tree,
@@ -178,19 +179,29 @@ def rag_3_time(state: state.InternalRAGState):
     }
 
 def aggregate1(state:state.OverallState):
-    question=state['question']
+    main_question=state['question']
     question_tree=state["question_tree_1"]
     #question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
+
+    '''
     questions=[i.question for i in question_tree.children]
 
     qa_pairs=[
         f"{question}: {answer}"
         for i, (question, answer) in enumerate(zip(questions, question_tree.child_answers))
     ]
+    '''
 
-    new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
+    qa_pairs=[
+        f"{i.question}: {i.answer}"
+        for i in question_tree.children
+    ]
+
+    updated_qa_pairs=state['qa_pairs']+qa_pairs
+
+    new_question=combine_questions_v3(updated_qa_pairs,main_question)  
     answered=check_sufficient.invoke({"question": new_question,"qa_pairs":qa_pairs}).sufficient_answer
 
 
@@ -203,19 +214,28 @@ def aggregate1(state:state.OverallState):
     }
 
 def aggregate2(state:state.OverallState):
-    question=state['question_store'][-1]
+    main_question=state['question']
     question_tree=state["question_tree_2"]
     #question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
+    '''
     questions=[i.question for i in question_tree.children]
 
     qa_pairs=[
         f"{question}: {answer}"
         for i, (question, answer) in enumerate(zip(questions, question_tree.child_answers))
     ]
+    '''
 
-    new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
+    qa_pairs=[
+        f"{i.question}: {i.answer}"
+        for i in question_tree.children
+    ]
+
+    updated_qa_pairs=state['qa_pairs']+qa_pairs
+
+    new_question=combine_questions_v3(updated_qa_pairs,main_question)  
 
     answered=check_sufficient.invoke({"question": new_question,"qa_pairs":qa_pairs}).sufficient_answer
 
@@ -227,18 +247,28 @@ def aggregate2(state:state.OverallState):
     }
 
 def aggregate3(state:state.OverallState):
-    question=state['question_store'][-1]
+    main_question=state['question_store'][-1]
     question_tree=state["question_tree_3"]
     #question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
+    '''
     questions=[i.question for i in question_tree.children]
 
-    new_question=combine_questions_v3(questions,question_tree.child_answers,question_tree.question)  
     qa_pairs=[
-        f"{i+1}. {question}: {answer}"
+        f"{question}: {answer}"
         for i, (question, answer) in enumerate(zip(questions, question_tree.child_answers))
     ]
+    '''
+
+    qa_pairs=[
+        f"{i.question}: {i.answer}"
+        for i in question_tree.children
+    ]
+
+    updated_qa_pairs=state['qa_pairs']+qa_pairs
+
+    new_question=combine_questions_v3(updated_qa_pairs,main_question)      
 
     return{
         'question_store':[new_question],
