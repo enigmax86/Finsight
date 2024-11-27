@@ -86,7 +86,7 @@ class OverallState(TypedDict):
     path_decided: str
 
     decomposed_questions: Annotated[List[str], operator.add]
-    decomposed_question_groups: List[str]
+    decomposed_question_groups: List[List[str]]
     critic_suggestion: str
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
