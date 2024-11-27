@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field
 from typing import Optional
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.messages import AIMessage
 
 import state
 from llm import llm
@@ -200,7 +201,11 @@ def generate_web_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
-    question_group_id = state.get("question_group_id", 1)
+    try:
+        question_group_id = state.get("question_group_id", 1)
+    except:
+        question_group_id = 1
+        
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["question"]
     documents = state["documents"]
@@ -211,4 +216,14 @@ def generate_web_answer(state: state.InternalRAGState):
         f"-------FINAL ANSWER GENERATION--------\n------ {answer}",
         f"question_group{question_group_id}",
     )
+    
+    if (state["path_decided"] == "web"):
+        
+        return {
+            "documents": documents,
+            "question": question,
+            "final_answer": answer,
+            "messages": [AIMessage(role="Chatbot", content=answer)],
+            }
+    
     return {"documents": documents, "question": question, "answer": answer}

@@ -26,7 +26,10 @@ if WORKFLOW_SETTINGS["query_expansion"]:
 
 if WORKFLOW_SETTINGS["metadata_filtering"]:
     graph.add_node(nodes.extract_metadata.__name__, nodes.extract_metadata)
-    graph.add_node("retriever", nodes.retrieve_documents_with_metadata)
+    if WORKFLOW_SETTINGS["Quant_Qual"]:
+        graph.add_node("retriever", nodes.retrieve_documents_with_quant_qual)
+    else:
+        graph.add_node("retriever", nodes.retrieve_documents_with_metadata)
 
     if WORKFLOW_SETTINGS["query_expansion"]:
         graph.add_edge(nodes.expand_question.__name__, nodes.extract_metadata.__name__)
@@ -44,7 +47,7 @@ if WORKFLOW_SETTINGS["metadata_filtering"]:
             _ok_node = nodes.generate_answer.__name__
         graph.add_conditional_edges(
             "retriever",
-            edges.assess_metadata_filters,
+            edges.assess_metadata_filter,
             {
                 "ok": _ok_node,
                 "too_many_retries": nodes.search_web.__name__,

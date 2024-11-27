@@ -24,13 +24,6 @@ class ClarifyingMCQ(BaseModel):
     )
 
 
-class AnalysisQuestion(BaseModel):
-    analysis_question: Optional[str] = Field(
-        default=None,
-        description="Suggest specific analysis to be done for answering the query and ask/confirm with the user",
-    )
-
-
 # System prompt for generating clarifying questions based on the initial query
 _system_prompt_for_clarify = """You are a query evaluator tasked with analyzing user queries related to 10-K reports for financial analysis. Your role is to identify potential ambiguities, incomplete aspects, or areas where additional clarification could improve the quality of information retrieval.  
 
@@ -125,7 +118,7 @@ Your goal is to refine the query to ensure precise and actionable information re
 ---
 
 
-    Now, given the following user query, generate clarifying questions as needed:"""
+Now, given the following user query, generate clarifying questions as needed:"""
 
 # System prompt for generating clarifying questions based on the initial query
 _system_prompt_for_clarify_mcq = """You are a query evaluator tasked with analyzing user queries related to 10-K reports for financial analysis. Your role is to identify potential ambiguities, incomplete aspects, or areas where additional clarification could improve the quality of information retrieval.  
@@ -279,39 +272,6 @@ clarifying_question_generator_mcq = clarify_prompt_mcq | llm.with_structured_out
     ClarifyingMCQ
 )
 
-kpi_based_analysis = "\n".join([f"\t{n+1}. {k}" for n,k in enumerate(possible_KPIs.keys())])
-
-_system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.\n
-    If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".\n
-    Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.\n
-    Types of Financial Analysis that can be performed are:
-    {kpi_based_analysis}    
-    
-    You can also suggest other financial analysis as well based on the query asked by the user.\n
-
-    Here is an example:
-    1. User Query:
-        "What was the R&D expenditure of XYZ as compared to PQR in 2021?"
-
-        Generated Analysis question:
-        "No Analysis Required"
-
-    2. User Query:
-        "Compare R&D expenditure of XYZ with PQR and how does it affect the growth of both the companies?"
-    
-        Generated Analysis question (example):
-        "The query requires financial analysis. would you like to proceed with ABC analysis, BCD review, CDE analysis?"
-    
-Now, given the following user query, generate an analysis question as needed:"""
-
-analysis_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_analysis), ("human", "User query: {query}")]
-)
-analysis_question_generator = analysis_prompt | llm.with_structured_output(
-    AnalysisQuestion
-)
-
-
 def ask_clarifying_questions(state: state.OverallState):
     """
     A Human-in-the-Loop function that:
@@ -323,10 +283,42 @@ def ask_clarifying_questions(state: state.OverallState):
     query = state["question"]
     clarifying_output = clarifying_question_generator.invoke({"query": query}).clarifying_questions
     clarifying_mcq = clarifying_question_generator_mcq.invoke({"query": query, "questions": clarifying_output}).clarifying_mcq
-    print("MCQ", clarifying_mcq)
     if clarifying_mcq is not None:
         clarifying_output += clarifying_mcq
     return {"clarifying_questions": clarifying_output}
+
+
+class AnalysisQuestion(BaseModel):
+    analysis_question: Optional[str] = Field(
+        default=None,
+        description="Suggest specific analysis to be done for answering the query and ask/confirm with the user",
+    )
+
+
+KPIs = "\n".join([f"\t{n+1}. {k}" for n, k in enumerate(possible_KPIs.keys())])
+_system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.
+If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".
+Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.
+Types of Financial Analysis that can be performed are:
+{KPIs}
+
+You can also suggest other financial analysis as well based on the query asked by the user.
+
+Here is an example:
+1. Input: "What was the R&D expenditure of XYZ as compared to PQR in 2021?"
+   Output: None
+
+2. Input: "Compare R&D expenditure of XYZ with PQR and how does it affect the growth of both the companies?"
+   Output: "The query requires financial analysis. would you like to proceed with ABC analysis, BCD review, CDE analysis?"
+
+Now, given the following user query, generate an analysis question as needed:"""
+
+analysis_prompt = ChatPromptTemplate.from_messages(
+    [("system", _system_prompt_for_analysis), ("human", "User query: {query}")]
+)
+analysis_question_generator = analysis_prompt | llm.with_structured_output(
+    AnalysisQuestion
+)
 
 
 def ask_analysis_question(state: state.OverallState):

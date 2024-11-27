@@ -4,7 +4,7 @@ import os
 load_dotenv()
 from utils import log_message
 import config
-from workflows.final_workflow_without_hallucinator import final_workflow as app
+from workflows.series_parallel import final_workflow as app
 from workflows.post_processing import visual_workflow as visual_workflow_app
 
 

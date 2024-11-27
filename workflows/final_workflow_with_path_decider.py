@@ -1,5 +1,7 @@
 from langgraph.graph import END, StateGraph, START
 import uuid
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.message import AIMessage
 
 import state, nodes, edges
 from utils import log_message
@@ -44,7 +46,7 @@ def _naive_rag_subgraph(state: state.InternalRAGState):
         ]
     )
 
-    return {"final_answer": answer}
+    return {"final_answer": answer, "messages":[AIMessage(role="Chatbot", content=answer)], "clarifying_questions":[]}
 
 
 # fmt: off
@@ -53,15 +55,17 @@ def _naive_rag_subgraph(state: state.InternalRAGState):
 graph = StateGraph(state.OverallState)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.path_decider.__name__, nodes.path_decider)
+graph.add_node(nodes.process_query.__name__, nodes.process_query)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
-graph.add_node(nodes.generate_answer.__name__, nodes.generate_answer)
+graph.add_node(nodes.generate_web_answer.__name__, nodes.generate_web_answer)
 graph.add_node("rag", _rag_subgraph)
 graph.add_node("naive_rag", _naive_rag_subgraph)
 graph.add_node(nodes.search_web.__name__, nodes.search_web)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
 graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
+graph.add_node("analyst", nodes.generate_answer)
 
 
 
@@ -70,16 +74,23 @@ graph.add_conditional_edges(
     nodes.check_safety.__name__,
     edges.query_modified_or_not,
     {
-        nodes.process_query.__name__:nodes.path_decider.__name__,
-        nodes.path_decider.__name__:nodes.path_decider.__name__,
+        nodes.process_query.__name__:nodes.process_query.__name__,
         END:END
+    }
+)
+graph.add_conditional_edges(
+    nodes.process_query.__name__,
+    edges.route_initial_query,
+    {
+        nodes.general_llm.__name__:nodes.general_llm.__name__,
+        nodes.path_decider.__name__:nodes.path_decider.__name__
     }
 )
 graph.add_conditional_edges(
     nodes.path_decider.__name__,
     edges.path_decided,
     {
-        "naive_rag": "naive_rag",
+        "analysis": "analyst",
         nodes.ask_clarifying_questions.__name__:nodes.ask_clarifying_questions.__name__,
         nodes.search_web.__name__:nodes.search_web.__name__,
         nodes.general_llm.__name__:nodes.general_llm.__name__,
@@ -93,12 +104,20 @@ graph.add_conditional_edges(
             nodes.refine_query.__name__:nodes.refine_query.__name__
         }
 )
-graph.add_edge(nodes.refine_query.__name__,nodes.decompose_question_v2.__name__)
+graph.add_conditional_edges(
+    nodes.refine_query.__name__,
+    edges.naive_or_complex,
+    {
+        "naive_rag": "naive_rag",
+        nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
+    }
+)
 graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups, ["rag"]) # type: ignore
 graph.add_edge("rag", nodes.combine_answers.__name__)
 graph.add_edge("naive_rag", END)
 graph.add_edge(nodes.general_llm.__name__,END)
-graph.add_edge(nodes.search_web.__name__, nodes.generate_answer.__name__)
+graph.add_edge(nodes.search_web.__name__, nodes.generate_web_answer.__name__)
+graph.add_edge(nodes.generate_web_answer.__name__, END)
 graph.add_edge(nodes.combine_answers.__name__, END)
 # fmt: on
 
