@@ -1,7 +1,7 @@
 import state, nodes, config
 
 
-def assess_metadata_filter(state: state.InternalRAGState):
+def assess_metadata_filters(state: state.InternalRAGState):
     """
     Determines whether to generate an answer, or re-generate a question.
     """
