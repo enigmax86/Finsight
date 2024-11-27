@@ -8,7 +8,6 @@ from .rag_e2e import rag_e2e
 
 
 def rag1_to_rag2(state: state.InternalRAGState):
-    print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 1:
         return nodes.combine_answers.__name__
     else:
@@ -16,7 +15,6 @@ def rag1_to_rag2(state: state.InternalRAGState):
 
 
 def rag2_to_rag3(state: state.InternalRAGState):
-    print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 2:
         return nodes.combine_answers.__name__
     else:
@@ -36,6 +34,7 @@ def rag1(state: state.InternalRAGState):
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_documents": res["documents"],
         # "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -66,6 +65,7 @@ def rag2(state: state.InternalRAGState):
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_documents": res["documents"],
         # "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -96,6 +96,7 @@ def rag3(state: state.InternalRAGState):
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_documents": res["documents"],
         # "combined_citations": [citations],
         # "number_of_question" : [len(state["question_group"])]
         "question_group": [state["question_group"]],
@@ -104,87 +105,32 @@ def rag3(state: state.InternalRAGState):
 
 # fmt: off
 graph = StateGraph(state.OverallState)
-graph.add_node(nodes.process_query.__name__,nodes.process_query)
-graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
-graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
-graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
-graph.add_node(nodes.expand_question.__name__ , nodes.expand_question)
+graph.add_node(nodes.expand_question.__name__, nodes.expand_question)
 graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
-graph.add_node(nodes.ask_follow_up_questions.__name__,nodes.ask_follow_up_questions)
-graph.add_edge(START, nodes.check_safety.__name__)
-graph.add_edge(nodes.check_safety.__name__,nodes.process_query.__name__)
-graph.add_conditional_edges(
-    nodes.process_query.__name__,
-    edges.route_initial_query,
-    {
-        nodes.ask_clarifying_questions.__name__ : nodes.ask_clarifying_questions.__name__,
-        "end_workflow": END
-    }
-)
-graph.add_conditional_edges(
-    nodes.check_safety.__name__,
-    edges.query_modified_or_not,
-    {
-        nodes.process_query.__name__:nodes.process_query.__name__,
-        END:END
-    }
-)
-graph.add_conditional_edges(
-        nodes.ask_clarifying_questions.__name__,
-        edges.refine_query_or_not,
-        {
-            nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
-            nodes.refine_query.__name__:nodes.refine_query.__name__
-        }
-)
-graph.add_edge(nodes.refine_query.__name__,nodes.expand_question.__name__ )
-graph.add_edge(nodes.expand_question.__name__ , nodes.decompose_question_v2.__name__)
-graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__]) # type: ignore
 
-
-graph.add_conditional_edges(rag1.__name__, rag1_to_rag2,
-                                [
-                                nodes.combine_answers.__name__,
-                                rag2.__name__,
-                                ])
-graph.add_conditional_edges(rag2.__name__, rag2_to_rag3,
-                                [
-                                nodes.combine_answers.__name__,
-                               rag3.__name__
-                                ])
+graph.add_edge(START, nodes.expand_question.__name__)
+graph.add_edge(nodes.expand_question.__name__, nodes.decompose_question_v2.__name__)
+graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__])  # type: ignore
+graph.add_conditional_edges(
+    rag1.__name__, rag1_to_rag2,
+    [
+        nodes.combine_answers.__name__,
+        rag2.__name__,
+    ],
+)
+graph.add_conditional_edges(
+    rag2.__name__, rag2_to_rag3,
+    [
+        nodes.combine_answers.__name__,
+        rag3.__name__,
+    ]
+)
 graph.add_edge(rag3.__name__, nodes.combine_answers.__name__)
-graph.add_edge(nodes.combine_answers.__name__,nodes.ask_follow_up_questions.__name__)
-graph.add_edge(nodes.ask_follow_up_questions.__name__,END)
+graph.add_edge(nodes.combine_answers.__name__, END)
 # fmt: on
-# Set up memory
-from langgraph.checkpoint.memory import MemorySaver
 
-memory = MemorySaver()
-final_workflow = graph.compile(
-    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
-)
-
-# # Set up visualization workflow
-# visualization_agent = StateGraph(state.VisualizerState)
-# visualization_agent.add_node("is_visualizable_route", nodes.is_visualizable_route.__name__)
-# visualization_agent.add_node("get_metrics", nodes.get_metrics.__name__)
-# visualization_agent.add_node("get_metric_value", nodes.get_metric_value.__name__)
-# visualization_agent.add_node("get_insights", nodes.get_insights.__name__)
-# visualization_agent.add_node("get_charts_desc", nodes.get_charts_desc.__name__)
-# visualization_agent.add_node("generate_chart_code_and_save", nodes.generate_chart_code_and_save.__name__)
-# visualization_agent.add_node("charts_final_output", nodes.charts_final_output.__name__)
-# visualization_agent.add_edge(START, "is_visualizable_route")
-# visualization_agent.add_conditional_edges("is_visualizable_route", edges.YorN__parallel, {"get_metrics" : "get_metrics", "get_charts_desc" : "get_charts_desc", "END" : END})
-# visualization_agent.add_conditional_edges("get_metrics", edges.get_metrics__parallel, ["get_metric_value"])
-# visualization_agent.add_conditional_edges("get_charts_desc", edges.get_charts__parallel, ["generate_chart_code_and_save"])
-
-# visualization_agent.add_edge("get_metric_value", "get_insights")
-# visualization_agent.add_edge("generate_chart_code_and_save", "charts_final_output")
-# visualization_agent.add_edge("get_insights", END)
-# visualization_agent.add_edge("charts_final_output", END)
-
-# visual_workflow = visualization_agent.compile()
+series_parallel = graph.compile()

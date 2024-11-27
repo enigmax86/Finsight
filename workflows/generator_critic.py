@@ -33,10 +33,10 @@ def rag1(state: state.InternalRAGState):
         }
     )
     answer = res["answer"]
-    # citations = res["citations"]
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_documents": res["documents"],
         # "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -67,6 +67,7 @@ def rag2(state: state.InternalRAGState):
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_documents": res["documents"],
         # "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -97,6 +98,7 @@ def rag3(state: state.InternalRAGState):
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
+        "combined_documents": res["documents"],
         # "combined_citations": [citations],
         # "number_of_question" : [len(state["question_group"])]
         "question_group": [state["question_group"]],
@@ -106,17 +108,18 @@ def rag3(state: state.InternalRAGState):
 def start_rag(state: state.OverallState):
     return state
 
+
 graph = StateGraph(state.OverallState)
 graph.add_node(nodes.process_query.__name__, nodes.process_query)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v4.__name__, nodes.decompose_question_v4)
 graph.add_node(nodes.critic_node.__name__, nodes.critic_node)
-graph.add_node(start_rag.__name__,start_rag)
+graph.add_node(start_rag.__name__, start_rag)
 graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
-graph.add_node(nodes.ask_follow_up_questions.__name__,nodes.ask_follow_up_questions)
+graph.add_node(nodes.ask_follow_up_questions.__name__, nodes.ask_follow_up_questions)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
 
@@ -145,30 +148,31 @@ graph.add_conditional_edges(
 )
 graph.add_edge(nodes.refine_query.__name__, nodes.decompose_question_v4.__name__)
 graph.add_edge(nodes.decompose_question_v4.__name__, nodes.critic_node.__name__)
-graph.add_conditional_edges(nodes.critic_node.__name__,
-                            edges.critic_check,
-                            {"rag":start_rag.__name__,
-                             "decompose":nodes.decompose_question_v4.__name__})  # type: ignore
-graph.add_conditional_edges(start_rag.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__]) # type: ignore
+graph.add_conditional_edges(
+    nodes.critic_node.__name__,
+    edges.critic_check,
+    {"rag": start_rag.__name__, "decompose": nodes.decompose_question_v4.__name__},
+)  # type: ignore
+graph.add_conditional_edges(start_rag.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__])  # type: ignore
 
 
-graph.add_conditional_edges(rag1.__name__, rag1_to_rag2,
-                                [
-                                nodes.combine_answers.__name__,
-                                rag2.__name__,
-                                ])
-graph.add_conditional_edges(rag2.__name__, rag2_to_rag3,
-                                [
-                                nodes.combine_answers.__name__,
-                               rag3.__name__
-                                ])
+graph.add_conditional_edges(
+    rag1.__name__,
+    rag1_to_rag2,
+    [
+        nodes.combine_answers.__name__,
+        rag2.__name__,
+    ],
+)
+graph.add_conditional_edges(
+    rag2.__name__, rag2_to_rag3, [nodes.combine_answers.__name__, rag3.__name__]
+)
 graph.add_edge(rag3.__name__, nodes.combine_answers.__name__)
-graph.add_edge(nodes.combine_answers.__name__,nodes.ask_follow_up_questions.__name__)
-graph.add_edge(nodes.ask_follow_up_questions.__name__,END)
+graph.add_edge(nodes.combine_answers.__name__, nodes.ask_follow_up_questions.__name__)
+graph.add_edge(nodes.ask_follow_up_questions.__name__, END)
 from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
-generator_critic= graph.compile(
-    checkpointer=memory,
-    interrupt_before=[nodes.refine_query.__name__]
+generator_critic = graph.compile(
+    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
 )
