@@ -65,11 +65,6 @@ EVAL_QUERY_BATCH_SIZE = 10
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
 
-class PersonaConfig(Enum):
-    PARALLEL = "parallel"
-    SERIES = "series"
-
-
 WORKFLOW_SETTINGS = {
     "query_expansion": True,
     "metadata_filtering": True,
@@ -82,7 +77,6 @@ WORKFLOW_SETTINGS = {
     "check_hallucination": True,
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": True,
-    "persona_config": PersonaConfig.PARALLEL
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {
