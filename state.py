@@ -13,6 +13,7 @@ class QuestionNode:
         self.answer = None
         self.child_answers = []
         self.children = []
+        self.citations = []
 
     def add_child(self, child):
         self.children.append(child)
@@ -104,12 +105,13 @@ class OverallState(TypedDict):
     clarifications: List[str]
 
 
+
 class InternalRAGState(TypedDict):
     original_question: str
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
-    question_group_id: str
+    question_group_id: str 
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
@@ -141,6 +143,7 @@ class InternalRAGState(TypedDict):
         List[str], operator.add
     ]  # responses from prefetched retreiver responses
     topics_union_set = List[str]
+
 
 
 class QuestionDecomposer(TypedDict):

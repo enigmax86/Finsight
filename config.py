@@ -3,7 +3,7 @@ from langchain.callbacks.tracers import ConsoleCallbackHandler
 from typing import Literal
 
 VECTOR_STORE_HOST = "127.0.0.1"
-VECTOR_STORE_PORT = 6000
+VECTOR_STORE_PORT = 7000
 VECTOR_STORE_TIMEOUT = 10
 
 # Number of documents to retrieve from the vector store
@@ -54,7 +54,7 @@ WORKFLOW_SETTINGS = {
     "rewrite_with_hyde": True,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": True,
+    "grade_answer": False,
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

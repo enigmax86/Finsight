@@ -91,7 +91,7 @@ def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]], metadata_
 
     for key, value in metadata.items():
         if key not in metadata_filters:
-            continue  # Skip keys not in the metadata_filters list
+            continue  
 
         if value is None :
             continue
@@ -109,7 +109,6 @@ def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]], metadata_
                     topic_conditions = []
                     for topic in value:
                         topic_conditions.append(f"topics == `{topic}`")
-                    # Combine topics using '||' for OR conditions
                     jmespath_parts.append(f"({' || '.join(topic_conditions)})")
 
             else:
@@ -118,15 +117,15 @@ def convert_metadata_to_jmespath(metadata: dict[str, str | list[str]], metadata_
                         continue
                     jmespath_parts.append(f"contains({key}, `{item}`)")
 
-        # Handle non-list values (company_name, year, etc.)
+        # Handling non-list values (company_name, year, etc.)
         else: # Being used for company_name , year 
-            value = value.lower()
+            if value == None or value.lower() == "none" or value.lower() == "unknown":
+                continue
             if key == "company_name":
                 if value.endswith("inc.") or value.endswith("inc"):
                     value = value[:-4]  # Remove "inc." or "inc"
             jmespath_parts.append(f"{key} == `{value}`")
 
-    # Join all the parts with '&&' to form the final query
     return " && ".join(jmespath_parts)
 
 
