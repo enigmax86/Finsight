@@ -161,6 +161,24 @@ def rewrite_with_hyde(state: state.InternalRAGState):
 
     better_question = hyde_better_question + "xxxxxxxxxx" + rewriting_question
 
+    ## Escaping special character from hyde to avoid syntax error with bm25 retrieval
+    not_list = [
+        "*",
+        "+",
+        "-",
+        "<",
+        ">",
+    ]
+    not_with_black_s_list = ["(", ")", ":", "[", "]", "^", "`", "{", "}"]
+    better_question = hyde_better_question + "\n" + rewriting_question
+    better_question = "".join(
+        [f"\\{char}" if char in not_list else char for char in better_question]
+    )
+    better_question = "".join(
+        ["~" if char in not_with_black_s_list else char for char in better_question]
+    )
+    # print("<<<<" + better_question + ">>>>>>")
+
     return {
         "question": better_question,
         "metadata_retries": metadata_retries,
