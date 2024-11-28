@@ -8,6 +8,8 @@ from utils import log_message
 
 from .KPIs import possible_KPIs
 
+KPIs = "\n".join([f"\t{n+1}. {k}" for n, k in enumerate(possible_KPIs.keys())])
+
 class ClarifyingQuestion(BaseModel):
     """Generates clarifying questions based on the initial user query to help guide retrieval more effectively."""
 
@@ -30,7 +32,7 @@ _system_prompt_for_clarify = """You are a query evaluator tasked with analyzing 
 If the user query is clear and specific, respond with an empty list indicating no clarifying questions.
 
 If the query is ambiguous or lacks necessary detail for effective information retrieval, respond with insightful and relevant clarifying questions, adhering to the following guidelines:  
-1. Suggest a **maximum of two clarifying questions**.  
+1. Suggest a **maximum of 1 clarifying question**.  
 2. Ensure the questions are **specific, non-redundant, and add value** to the query.  
 3. Avoid generic or unnecessary questions that might annoy the user.  
 
@@ -126,9 +128,10 @@ _system_prompt_for_clarify_mcq = """You are a query evaluator tasked with analyz
 If the user query is clear and specific, respond with an empty list indicating no clarifying questions.
 
 If the query is ambiguous or lacks necessary detail for effective information retrieval, respond with insightful and relevant clarifying **multiple choice questions**, adhering to the following guidelines:  
-1. Suggest a **maximum of three clarifying questions**.  
+1. Suggest a **maximum of 2 clarifying questions**.  
 3. Ensure the questions are **specific, non-redundant, and add value** to the query.  
-4. Avoid generic or unnecessary questions that might annoy the user.  
+4. Avoid generic or unnecessary questions that might annoy the user. 
+5. Also provide whether the question is **SINGLE CORRECT ANSWER (scq)** or **MULTIPLE CORRECT ANSWER (mcq)** type. 
 
 The clarifying questions should be **multiple choice questions along with options** so that user can choose from a set of options provided.
 
@@ -145,11 +148,16 @@ Your goal is to refine the query to ensure precise and actionable information re
         1. "Geographical segmentation (e.g., North America, Europe, Asia-Pacific)"
         2. "Product segmentation (e.g., iPhones, Macs, Services)"
         3. "Time-based trends (e.g., Quarterly, Annual)"
+    *type*:
+        "mcq"
 2. *question*: "Do you want a comparison of Apple's revenue trends with its competitors or the industry average?"
    *options*:
         1. "Yes, compare with competitors"
         2. "Yes, compare with the industry average"
-        3. "No comparison, just Apple's trends"
+        3. "Both comparisons"
+        4. "No comparison, just Apple's trends"
+    *type*:
+        "scq"
 
 ---
 
@@ -162,13 +170,16 @@ Your goal is to refine the query to ensure precise and actionable information re
         2. "Technological risks (e.g., innovation or data security)"
         3. "Legal and regulatory risks (e.g., antitrust or privacy laws)"
         4. "Market competition risks (e.g., new entrants, competitors)"
+    *type*:
+        "mcq"
 2. *question*: "Do you need the risks analyzed with additional context?"
    *options*: 
         1. "Historical trends of similar risks"
         2. "Comparison with risks faced by other tech companies"
         3. "Mitigation strategies outlined by Meta"
         4. "No additional context, just the risks as presented"
-
+    *type*:
+        "scq"
 ---
 
 **Example 3:**
@@ -180,13 +191,16 @@ Your goal is to refine the query to ensure precise and actionable information re
         2. "Profit margins"
         3. "Expenses"
         4. "All key financial metrics"
+    *type*:
+        "mcq"
 2. *question*: "Are you interested in a comparison with previous years or competitors?"
    *options*: 
         1. "Comparison with previous years"
         2. "Comparison with competitors"
         3. "Both"
         4. "Neither"
-
+    *type*:
+        "scq"
 ---
 
 **Example 4:**
@@ -198,11 +212,15 @@ Your goal is to refine the query to ensure precise and actionable information re
         2. "Executive compensation"
         3. "Shareholder rights"
         4. "All of the above"
+    *type*:
+        "mcq"
 2. *question*: "Should the analysis emphasize recent changes in governance practices or historical trends?"
    *options*: 
         1. "Recent changes"
         2. "Historical trends"
         3. "Both"
+    *type*:
+        "scq"
 
 ---
 
@@ -215,13 +233,16 @@ Your goal is to refine the query to ensure precise and actionable information re
         2. "AI"
         3. "Data centers"
         4. "All segments"
+    *type*:
+        "mcq"
 2. *question*: "Do you want comparisons with particular competitors like AMD or Intel?"
    *options*: 
         1. "AMD"
         2. "Intel"
         3. "Both AMD and Intel"
         4. "No specific competitor"
-
+    *type*:
+        "scq"
 ---
 
 **Example 6:**
@@ -232,11 +253,14 @@ Your goal is to refine the query to ensure precise and actionable information re
         1. "Financial risks"
         2. "Operational risks"
         3. "Regulatory and legal risks"
+    *type*:
+        "mcq"
 2. *question*: "Do you want an analysis of these risks over time?"
    *options*:
         1. "Yes, include a historical comparison"
         2. "No, focus on the current report only"
-
+    *type*:
+        "scq"
 ---
 
 **Example 7:**
@@ -247,7 +271,8 @@ Your goal is to refine the query to ensure precise and actionable information re
         1. "absolute spending"
         2. "R&D as a percentage of revenue"
         3. "both"
-
+    *type*:
+        "scq"
 ---
 
 **Example 8:**
@@ -272,6 +297,134 @@ clarifying_question_generator_mcq = clarify_prompt_mcq | llm.with_structured_out
     ClarifyingMCQ
 )
 
+class AnalysisSuggestion(BaseModel):
+    analysis_suggestions: Optional[List[str]] = Field(
+        default=None,
+        description="Suggest specific types of analysis to be done for answering the query and ask/confirm with the user",
+    )
+
+_system_prompt_for_analysis_suggestion = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.
+The types of Financial Analysis that can be performed are:
+{KPIs}
+
+If the query does not need any such analysis and can be directly answered from retrieval without reasoning, respond with an **EMPTY** list.
+Otherwise, if answering the query REQUIRES any type of Financial Analysis from the above list, then output a **Ordered List** of **Financial Analysis in Order of Relevance** from the **most relevant analysis to least relevant** that can be performed on the query.
+Note that the number of elements of this list should be *16* and sorted such that *Most important Analysis* types are in the beginning.
+
+    Here are a few examples:
+
+---
+
+**Example 1:**
+**User Query:** *"What was the R&D expenditure of Google in 2021?"*  
+**Response:**  
+    No Financial Analysis Needed
+
+---
+
+**Example 2:**
+**User Query:** *"How has Tesla's debt strategy evolved over the past five years, and what impact does it have on the company's solvency and future growth?"*  
+**Response:**  
+    1. "Debt Management Analysis"
+    2. "Solvency Analysis"
+    3. "Trend Analysis"
+    4. "Scenario Analysis"
+    5. "Liquidity Analysis"
+    6. "Capital Structure Analysis"
+    7. "Risk Analysis"
+    8. "Valuation Analysis"
+    9. "Profitability Analysis"
+    10. "Balance Sheet Reviews"
+    11. "Income Statement Reviews"
+    12. "Cashflow Analysis"
+    13. "SWOT Analysis"
+    14. "Break Even Analysis"
+    15. "Efficiency Analysis"
+    16. "Customer Lifetime Value Analysis"
+
+---
+
+**Example 4:**
+**User Query:** *"What are Amazon's key drivers of profitability, and how do operating expenses contribute to or detract from its growth?"*  
+**Response:**  
+    1. "Profitability Analysis"
+    2. "Income Statement Reviews"
+    3. "Efficiency Analysis"
+    4. "Trend Analysis"
+    5. "SWOT Analysis"
+    6. "Risk Analysis"
+    7. "Valuation Analysis"
+    8. "Working Capital Analysis"
+    9. "Cashflow Analysis"
+    10. "Scenario Analysis"
+    11. "Liquidity Analysis"
+    12. "Balance Sheet Reviews"
+    13. "Capital Structure Analysis"
+    14. "Customer Lifetime Value Analysis"
+    15. "Debt Management Analysis"
+    16. "Break Even Analysis"
+
+---
+
+**Example 5:**
+**User Query:** *"How has Microsoft's working capital management supported its operational growth and market expansion?"*  
+**Response:**  
+    1. "Working Capital Analysis"
+    2. "Balance Sheet Reviews"
+    3. "Liquidity Analysis"
+    4. "Efficiency Analysis"
+    5. "Trend Analysis"
+    6. "Cashflow Analysis"
+    7. "Profitability Analysis"
+    8. "Scenario Analysis"
+    9. "SWOT Analysis"
+    10. "Risk Analysis"
+    11. "Valuation Analysis"
+    12. "Income Statement Reviews"
+    13. "Capital Structure Analysis"
+    14. "Break Even Analysis"
+    15. "Debt Management Analysis"
+    16. "Customer Lifetime Value Analysis"
+
+---
+
+**Example 6:**
+**User Query:** *"What is average net income of Google over past 3 years?"*  
+**Response:**  
+    No Financial Analysis Needed
+
+---
+
+**Example 7:**
+**User Query:** *"How does Apple's capital structure balance equity and debt, and how does it influence shareholder returns?"*  
+**Response:**  
+    1. "Capital Structure Analysis"
+    2. "Valuation Analysis"
+    3. "Debt Management Analysis"
+    4. "Profitability Analysis"
+    5. "Solvency Analysis"
+    6. "Scenario Analysis"
+    7. "Trend Analysis"
+    8. "Risk Analysis"
+    9. "Balance Sheet Reviews"
+    10. "Liquidity Analysis"
+    11. "SWOT Analysis"
+    12. "Cashflow Analysis"
+    13. "Efficiency Analysis"
+    14. "Income Statement Reviews"
+    15. "Working Capital Analysis"
+    16. "Break Even Analysis"
+---
+
+Now, given the following user query, generate list of types of financial analysis required:"""
+
+analysis_suggestion_prompt = ChatPromptTemplate.from_messages(
+    [("system", _system_prompt_for_analysis_suggestion), ("human", "User query: {query}")]
+)
+analysis_suggestion_generator = analysis_suggestion_prompt | llm.with_structured_output(
+    AnalysisSuggestion
+)
+
 def ask_clarifying_questions(state: state.OverallState):
     """
     A Human-in-the-Loop function that:
@@ -285,7 +438,10 @@ def ask_clarifying_questions(state: state.OverallState):
     clarifying_mcq = clarifying_question_generator_mcq.invoke({"query": query, "questions": clarifying_output}).clarifying_mcq
     if clarifying_mcq is not None:
         clarifying_output += clarifying_mcq
-    return {"clarifying_questions": clarifying_output}
+    analysis_suggestions = None
+    if state["analysis_required"]:
+        analysis_suggestions = analysis_suggestion_generator.invoke({'query': query}).analysis_suggestions
+    return {"clarifying_questions": clarifying_output, "analysis_suggestions": analysis_suggestions}
 
 
 class AnalysisQuestion(BaseModel):
@@ -295,7 +451,6 @@ class AnalysisQuestion(BaseModel):
     )
 
 
-KPIs = "\n".join([f"\t{n+1}. {k}" for n, k in enumerate(possible_KPIs.keys())])
 _system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.
 If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".
 Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.

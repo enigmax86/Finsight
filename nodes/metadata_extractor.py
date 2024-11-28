@@ -13,10 +13,10 @@ class QueryMetadata(BaseModel):
     """Metadata structure for parsing relevant 10-K report details from user queries."""
 
     company_name: Optional[str] = Field(
-        description=" Matched exact Parent Company Name from the Parent Company List or 'None'"
+        description="Matched exact Parent Company Name from the Parent Company List if specified in the query"
     )
     filing_year: Optional[str] = Field(
-        description="Filling year for the document (e.g. 2022) if specified in the query otherwise 'None'"
+        description="Filling year for the document (e.g. 2022) if specified in the query"
     )
     # topics: List[str] = Field(
     #     default=[],
@@ -28,7 +28,7 @@ _system_prompt_old = """You are a metadata extractor for financial queries focus
 Extract relevant metadata to make retrieval more accurate.
 Identify key information such as:
 1. Company name 
-2. Filing Year of the document ( Make sure to output only 1 year and not a range )
+2. Filing Year of the document (Make sure to output only 1 year and not a range)
 
 Respond with the metadata in a structured format.
 """
@@ -42,12 +42,12 @@ Key tasks:
    - Match the company name mentioned in the query to the **parent company** in the provided list of parent companies (`company_set`).
    - Use the context of the query to determine which parent company the mentioned company belongs to.
    - Ensure that the output is an **exact match** with one of the parent company names in the provided list.
-   - If no match is found or the company cannot be linked to a parent company in the list, set "company_name" to "None".
+   - If no match is found or the company cannot be linked to a parent company in the list, set "company_name" to None.
 
 2. Extract the **Filing Year**:
    - Identify the filing year of the document.
    - Ensure the output contains only **one specific year** (e.g., `2023`) and not a range or ambiguous dates.
-   - If no filing year is identified, set "filing_year" to "Unknown".
+   - If no filing year is identified, set "filing_year" to None.
 
 Respond with the metadata in a structured format.
 

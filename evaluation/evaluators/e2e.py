@@ -251,8 +251,8 @@ class LLMFaithfulness(BaseEvaluator):
 
     def evaluate(self, run: Run, example: Example) -> EvaluationResult:
         question = example.inputs["question"]
-        answer = run.outputs["answer"]  # type: ignore
-        retrieved_contexts = run.outputs["documents"]  # type: ignore
+        answer = run.outputs["final_answer"]  # type: ignore
+        retrieved_contexts = run.outputs["combined_documents"]  # type: ignore
         contexts_str = "\n".join([ctx.page_content for ctx in retrieved_contexts])
 
         simplified_sentences = self._decompose_into_sentences(question, answer)
@@ -333,7 +333,7 @@ class LLMResponseRelevancy(BaseEvaluator):
 
     def evaluate(self, run: Run, example: Example) -> EvaluationResult:
         question = example.inputs["question"]
-        answer = run.outputs["answer"]  # type: ignore
+        answer = run.outputs["final_answer"]  # type: ignore
 
         generated_questions: list[GeneratedQuestion] = question_generator.batch(
             [{"answer": answer} for _ in range(self.strictness)]
@@ -394,7 +394,7 @@ class LLMCorrectness(BaseEvaluator):
     def evaluate(self, run: Run, example: Example) -> EvaluationResult:
         question = example.inputs["question"]
         reference_answer = example.outputs["answer"]  # type: ignore
-        answer = run.outputs["answer"]  # type: ignore
+        answer = run.outputs["final_answer"]  # type: ignore
 
         simplified_sentences = self._decompose_into_sentences(
             question, reference_answer

@@ -23,7 +23,7 @@ from pathway.xpacks.llm.servers import DocumentStoreServer
 import config
 from llm import llm
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata/"
+os.environ["TESSDATA_PREFIX"] = "/home/ganeshr/miniconda3/envs/harshit/share/tessdata/"
 
 
 class FinancialStatementSchema(BaseModel):

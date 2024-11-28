@@ -39,7 +39,7 @@ def search_web(state):
         web_results = "\n".join(
             docs
         )  # Assume docs is a list of strings or has content directly
-
+    
     # Wrap the final results in a Document
     web_results = Document(page_content=web_results)
 

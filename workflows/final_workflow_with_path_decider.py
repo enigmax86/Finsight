@@ -51,9 +51,32 @@ def _naive_rag_subgraph(state: state.InternalRAGState):
         "messages": [AIMessage(role="Chatbot", content=answer)],
         "clarifying_questions": [],
     }
+    
+    
+path_for_web = StateGraph(state.InternalRAGState)
+path_for_web.add_node(nodes.generate_web_answer.__name__, nodes.generate_web_answer)
+path_for_web.add_node(nodes.search_web.__name__, nodes.search_web)
+
+path_for_web.add_edge(START, nodes.search_web.__name__)
+path_for_web.add_edge(nodes.search_web.__name__, nodes.generate_web_answer.__name__)
+path_for_web.add_edge(nodes.generate_web_answer.__name__, END)
+
+path_for_web_ = path_for_web.compile()
+    
+def _web_subgraph(state: state.InternalRAGState):
+    question_group_id = str(uuid.uuid4())
+    answer = path_for_web_.invoke(
+        {"question": state["question"], "original_question": state["question"]})["answer"]
+    
+    return {
+        "final_answer": answer,
+        "messages": [AIMessage(role="Chatbot", content=answer)],
+        "clarifying_questions": [],
+    }
 
 
 # fmt: off
+
 
 # Main Path
 graph = StateGraph(state.OverallState)
@@ -63,10 +86,9 @@ graph.add_node(nodes.process_query.__name__, nodes.process_query)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
-graph.add_node(nodes.generate_web_answer.__name__, nodes.generate_web_answer)
 graph.add_node("rag", _rag_subgraph)
 graph.add_node("naive_rag", _naive_rag_subgraph)
-graph.add_node(nodes.search_web.__name__, nodes.search_web)
+graph.add_node("web_path", _web_subgraph)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
 graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
 graph.add_node("KPI_analyst", nodes.generate_answer)
@@ -94,7 +116,7 @@ graph.add_conditional_edges(
     edges.path_decided,
     {
         nodes.ask_clarifying_questions.__name__:nodes.ask_clarifying_questions.__name__,
-        nodes.search_web.__name__:nodes.search_web.__name__,
+        "web_path":"web_path",
         nodes.general_llm.__name__:nodes.general_llm.__name__,
     }
 )
@@ -120,8 +142,7 @@ graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_dec
 graph.add_edge("rag", nodes.combine_answers.__name__)
 graph.add_edge("naive_rag", END)
 graph.add_edge(nodes.general_llm.__name__,END)
-graph.add_edge(nodes.search_web.__name__, nodes.generate_web_answer.__name__)
-graph.add_edge(nodes.generate_web_answer.__name__, END)
+graph.add_edge("web_path", END)
 graph.add_edge(nodes.combine_answers.__name__, END)
 # fmt: on
 
@@ -130,5 +151,5 @@ from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
 final_workflow_with_path_decider = graph.compile(
-    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__, nodes.check_safety.__name__]
+    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__,]
 )

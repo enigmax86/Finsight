@@ -57,7 +57,7 @@ def grade_documents(state: state.InternalRAGState):
     Returns:
         state (dict): Updates documents key with only filtered relevant documents and includes reasons for irrelevance.
     """
-    question = state["question"]
+    question = state["original_question"]
     documents = state["documents"]
     doc_grading_retries = state.get("doc_grading_retries", 0)
 

@@ -25,7 +25,7 @@ from llm import llm
 
 from multiserver import MultiDocumentServer
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata/"
+os.environ["TESSDATA_PREFIX"] = "/home/ganeshr/miniconda3/envs/harshit/share/tessdata/"
 
 
 class FinancialStatementSchema(BaseModel):

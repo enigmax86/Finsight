@@ -54,6 +54,7 @@ MAX_ANSWER_GENERATION_RETRIES = 2
 # Max number of personas to create
 MAX_PERSONAS_GENERATED = 4
 MAX_QUESTIONS_GENERATED_BY_EACH_PERSONA = 3
+MAX_QUESTIONS_GENERATED_BY_PERSONAS_SUPERVISOR = 5
 
 TOKENIZER_CACHE_DIR = "hub/"
 
@@ -64,16 +65,11 @@ EVAL_QUERY_BATCH_SIZE = 10
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
 
-class PersonaConfig(Enum):
-    PARALLEL = "parallel"
-    SERIES = "series"
-
-
 WORKFLOW_SETTINGS = {
     "query_expansion": True,
-    "metadata_filtering": False,
-    "assess_metadata_filters": False,
-    "Quant_Qual": False,
+    "metadata_filtering": True,
+    "assess_metadata_filters": True,
+    "metadata_filtering_with_quant_qual": False,
     "reranking": False,
     "grade_documents": True,
     "assess_graded_documents": True,
@@ -81,7 +77,6 @@ WORKFLOW_SETTINGS = {
     "check_hallucination": True,
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": True,
-    "persona_config": PersonaConfig.PARALLEL
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

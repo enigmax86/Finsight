@@ -9,7 +9,8 @@ from llm import llm
 from utils import log_message
 
 
-basic_citation_prompt = ChatPromptTemplate.from_template( """
+basic_citation_prompt = ChatPromptTemplate.from_template(
+    """
 You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
 
 - Provide clear and concise answers (maximum three sentences).
@@ -25,31 +26,35 @@ Question: {question}
 Context: {context}
 
 Answer: 
-""")
+"""
+)
 
 rag_chain_basic = basic_citation_prompt | llm | StrOutputParser()
+
 
 def generate_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
 
-    print("---GENERATE---")
+    log_message("---GENERATE---")
     question = state["question"]
     documents = state["documents"]
 
     # RAG generation
     answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
-    return {"documents": documents, "question": question, "answer": answer}
-
+    return {"answer": answer}
 
 
 # TODO: how to have inline citations ( how to uniquely identify citations when combing them in the answer)
 class Citation(BaseModel):
     """Schema for a single citation."""
-    citation_content: Optional[str] = Field(description="The exact sentence for which citation is being added.")
+
+    citation_content: Optional[str] = Field(
+        description="The exact sentence for which citation is being added."
+    )
     page: Optional[int] = Field(description="Page number of the cited content.")
-    file_name: Optional[str] = Field(description = "Name of the PDF file or document.")
+    file_name: Optional[str] = Field(description="Name of the PDF file or document.")
     file_path: Optional[str] = Field(description="Path of the PDF file or document.")
 
 
@@ -104,7 +109,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     Generates the answer based on the documents and the question present in the state.
     Returns structured output.
     """
-    question = state["question"]
+    question = state["original_question"]
     documents = state["documents"]
 
     res: GeneratedAnswerOutput = rag_chain.invoke({"context": documents, "question": question})  # type: ignore
@@ -117,7 +122,11 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
 
 class AnswerWithCitationOutput(BaseModel):
     """Schema for the output with citations."""
-    final_answer: str = Field(description="The final answer with inline citations and sources.")
+
+    final_answer: str = Field(
+        description="The final answer with inline citations and sources."
+    )
+
 
 citation_adder_prompt = """
 You are tasked with adding inline citations and a list of sources to a given answer. 
@@ -147,7 +156,10 @@ The answer with inline citations and the sources list.
 
 citation_adder_prompt_template = ChatPromptTemplate.from_template(citation_adder_prompt)
 
-citation_adder = citation_adder_prompt_template | llm.with_structured_output(AnswerWithCitationOutput)
+citation_adder = citation_adder_prompt_template | llm.with_structured_output(
+    AnswerWithCitationOutput
+)
+
 
 def append_citations(state: state.OverallState):
     """
@@ -176,11 +188,9 @@ def append_citations(state: state.OverallState):
     state["final_answer_with_citations"] = result.final_answer
 
 
-    
-
 ## WEB ANSWER TEMPLATE
 web_generator_prompt = ChatPromptTemplate.from_template(
-     """
+    """
 You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
 
 - Provide clear and concise answers (maximum three sentences).
@@ -201,13 +211,10 @@ def generate_web_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
-    try:
-        question_group_id = state.get("question_group_id", 1)
-    except:
-        question_group_id = 1
-        
+    question_group_id = state.get("question_group_id", 1)
+
     # log_message("---GENERATE---",f"question_group{question_group_id}")
-    question = state["question"]
+    question = state["original_question"]
     documents = state["documents"]
 
     log_message(f"web_documents: {documents}", f"question_group{question_group_id}")
@@ -216,14 +223,5 @@ def generate_web_answer(state: state.InternalRAGState):
         f"-------FINAL ANSWER GENERATION--------\n------ {answer}",
         f"question_group{question_group_id}",
     )
-    
-    if (state["path_decided"] == "web"):
-        
-        return {
-            "documents": documents,
-            "question": question,
-            "final_answer": answer,
-            "messages": [AIMessage(role="Chatbot", content=answer)],
-            }
-    
-    return {"documents": documents, "question": question, "answer": answer}
+
+    return {"answer": answer}
