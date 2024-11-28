@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+from workflows.repeater import repeater
 from .evaluators import e2e as e2e_evaluators
 from .evaluate import evaluate
 
@@ -25,9 +26,9 @@ if __name__ == "__main__":
     experiment = "e2e"
     indexer = "openparse"
 
-    for dataset in ["Single-Hop-Qualitative"]:
+    for dataset in ["Multi-Hop-Qualitative"]:
         for name, workflow in (
-            ("naive_rag", naive_rag),
+            ("repeater", repeater),
             # ("with_metadata_filtering", with_metadata_filtering),
         ):
             evaluate(
