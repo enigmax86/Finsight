@@ -37,7 +37,7 @@ def build_question_tree(question, depth=0, max_depth=1, parent_question=None,suf
     
     current_node = QuestionNode(parent_question=parent_question, question=question, layer=depth)
     
-    if(sufficient):
+    if(parent_question==None and sufficient==True):
         questions_str='\n'.join(list_subquestions)
         subquestions = question_decomposer_v6.invoke({"question": question,"sub_ques":questions_str}).decomposed_questions
     else:
@@ -279,7 +279,6 @@ def aggregate3(state:state.OverallState):
 
 graph = StateGraph(state.OverallState)
 graph.add_node(nodes.process_query.__name__, nodes.process_query)
-graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
 
