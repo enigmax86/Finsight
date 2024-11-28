@@ -36,6 +36,7 @@ def build_question_tree(
     max_depth=1,
     parent_question=None,
     sufficient=False,
+    list_subquestions=None,
     qa_pairs=None,
     # combined_citations = None,
 ):
@@ -49,9 +50,9 @@ def build_question_tree(
     )
 
     if sufficient:
-        # questions_str='\n'.join(list_subquestions)
+        questions_str = "\n".join(list_subquestions)
         subquestions = question_decomposer_v6.invoke(
-            {"question": question, "qa_pairs": qa_pairs}
+            {"question": question, "sub_ques": questions_str}
         ).decomposed_questions
     else:
         subquestions = question_decomposer_v5.invoke(
@@ -126,10 +127,10 @@ def decomposer_node_1(state: state.OverallState):
 def decomposer_node_2(state: state.OverallState):
     # question=state["question_store"][-1]
     question = state["question_store"][-1]
-    # subquestion_store=state['subquestion_store']
+    subquestion_store=state['subquestion_store']
     qa_pairs = state["qa_pairs"]
     combined_citations = state.get("combined_citations",[])
-    tree = build_question_tree(question, 0, 1, None, True, qa_pairs )
+    tree = build_question_tree(question, 0, 1, None, True,subquestion_store)
     new_subquestion_store = [i.question for i in tree.children]
     return {"question_tree_2": tree, "subquestion_store": new_subquestion_store}
 
@@ -137,10 +138,10 @@ def decomposer_node_2(state: state.OverallState):
 def decomposer_node_3(state: state.OverallState):
     # question=state["question_store"][-1]
     question = state["question_store"][-1]
-    # subquestion_store=state['subquestion_store']
+    subquestion_store=state['subquestion_store']
     qa_pairs = state["qa_pairs"]
     combined_citations = state.get("combined_citations",[])
-    tree = build_question_tree(question, 0, 1, None, True, qa_pairs)
+    tree = build_question_tree(question, 0, 1, None, True, subquestion_store)
     new_subquestion_store = [i.question for i in tree.children]
     return {"question_tree_3": tree, "subquestion_store": new_subquestion_store}
 
@@ -212,27 +213,21 @@ def rag_3_time(state: state.InternalRAGState):
 
 
 def aggregate1(state: state.OverallState):
-    question = state["question"]
+    main_question = state["question"]
     question_tree = state["question_tree_1"]
     combined_citations = state["combined_citations"]
     # combined_citations = state
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
-    questions = [i.question for i in question_tree.children]
 
-    qa_pairs = [
-        f"{question}: {answer}"
-        for i, (question, answer) in enumerate(
-            zip(questions, question_tree.child_answers)
-        )
-    ]
+    qa_pairs = [f"{i.question}: {i.answer}" for i in question_tree.children]
+
+    updated_qa_pairs = state["qa_pairs"] + qa_pairs
 
     combined_citations.extend(question_tree.child_citations)
 
-    new_question = combine_questions_v3(
-        questions, question_tree.child_answers, question_tree.question
-    )
+    new_question = combine_questions_v3(updated_qa_pairs, main_question)
     answered = check_sufficient.invoke(
         {"question": new_question, "qa_pairs": qa_pairs}
     ).sufficient_answer
@@ -247,26 +242,20 @@ def aggregate1(state: state.OverallState):
 
 
 def aggregate2(state: state.OverallState):
-    question = state["question_store"][-1]
+    main_question = state["question"]
     question_tree = state["question_tree_2"]
     combined_citations = state["combined_citations"]
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
-    questions = [i.question for i in question_tree.children]
 
-    qa_pairs = [
-        f"{question}: {answer}"
-        for i, (question, answer) in enumerate(
-            zip(questions, question_tree.child_answers)
-        )
-    ]
+    qa_pairs = [f"{i.question}: {i.answer}" for i in question_tree.children]
+
+    updated_qa_pairs = state["qa_pairs"] + qa_pairs
 
     combined_citations.extend(question_tree.child_citations)
 
-    new_question = combine_questions_v3(
-        questions, question_tree.child_answers, question_tree.question
-    )
+    new_question = combine_questions_v3(updated_qa_pairs, main_question)
 
     answered = check_sufficient.invoke(
         {"question": new_question, "qa_pairs": qa_pairs}
@@ -282,24 +271,28 @@ def aggregate2(state: state.OverallState):
 
 
 def aggregate3(state: state.OverallState):
-    question = state["question_store"][-1]
+    main_question = state["question_store"][-1]
     question_tree = state["question_tree_3"]
     # question_node=workflows.search_question_in_tree()
     combined_citations = state["combined_citations"]
 
     aggregate_child_answers(question_tree)
-    questions = [i.question for i in question_tree.children]
+    """
+    questions=[i.question for i in question_tree.children]
 
-    new_question = combine_questions_v3(
-        questions, question_tree.child_answers, question_tree.question
-    )
-    qa_pairs = [
-        f"{i+1}. {question}: {answer}"
-        for i, (question, answer) in enumerate(
-            zip(questions, question_tree.child_answers)
-        )
+    qa_pairs=[
+        f"{question}: {answer}"
+        for i, (question, answer) in enumerate(zip(questions, question_tree.child_answers))
     ]
+    """
+
+    qa_pairs = [f"{i.question}: {i.answer}" for i in question_tree.children]
+
+    updated_qa_pairs = state["qa_pairs"] + qa_pairs
+
+    new_question = combine_questions_v3(updated_qa_pairs, main_question)
     combined_citations.extend(question_tree.child_citations)
+
     return {
         "question_store": [new_question],
         "qa_pairs": qa_pairs,
@@ -309,7 +302,6 @@ def aggregate3(state: state.OverallState):
 
 
 graph = StateGraph(state.OverallState)
-graph.add_node(nodes.process_query.__name__, nodes.process_query)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__, nodes.refine_query)

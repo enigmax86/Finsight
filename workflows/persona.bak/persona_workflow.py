@@ -6,11 +6,9 @@ import state, nodes, edges
 from nodes.question_decomposer import question_combiner
 import uuid
 from .retriever_without_hallucination import retriever_without_hallucination
-from ._1_naive_rag import naive_rag
 
 
 def rag1_to_rag2(state: state.InternalRAGState):
-    print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 1:
         return nodes.combine_answers.__name__
     else:
@@ -18,7 +16,6 @@ def rag1_to_rag2(state: state.InternalRAGState):
 
 
 def rag2_to_rag3(state: state.InternalRAGState):
-    print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 2:
         return nodes.combine_answers.__name__
     else:
@@ -26,7 +23,6 @@ def rag2_to_rag3(state: state.InternalRAGState):
 
 
 def agent_rag1_to_agent_rag2(state: state.InternalRAGState):
-    # print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 1:
         return nodes.combine_analysis_questions.__name__
     else:
@@ -34,7 +30,6 @@ def agent_rag1_to_agent_rag2(state: state.InternalRAGState):
 
 
 def agent_rag2_to_agent_rag3(state: state.InternalRAGState):
-    # print("State here is ------------------------------------", state)
     if len(state["question_group"][-1]) == 2:
         return nodes.combine_analysis_questions.__name__
     else:

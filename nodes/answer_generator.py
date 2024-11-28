@@ -2,13 +2,15 @@ from pydantic import BaseModel, Field, root_validator
 from typing import Optional
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.messages import AIMessage
 
 import state
 from llm import llm
 from utils import log_message
 
 
-basic_citation_prompt = ChatPromptTemplate.from_template( """
+basic_citation_prompt = ChatPromptTemplate.from_template(
+    """
 You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
 
 - Provide clear and concise answers.
@@ -27,23 +29,24 @@ Question: {question}
 Context: {context}
 
 Answer: 
-""")
+"""
+)
 
 rag_chain_basic = basic_citation_prompt | llm | StrOutputParser()
+
 
 def generate_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
 
-    print("---GENERATE---")
-    question = state["question"]
+    log_message("---GENERATE---")
+    question = state["original_question"]
     documents = state["documents"]
 
     # RAG generation
     answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
-    return {"documents": documents, "question": question, "answer": answer , "citation" : []}
-
+    return {"answer": answer , "citation":[]}
 
 
 # TODO: how to have inline citations ( how to uniquely identify citations when combing them in the answer)
@@ -53,10 +56,6 @@ class Citation(BaseModel):
     page: Optional[int] = Field(default = None ,description="Page number of the cited content.")
     file_name: Optional[str] = Field(default = None ,description = "Name of the PDF file or document.")
     file_path: Optional[str] = Field(default = None ,description="Path of the PDF file or document.")
-    # citation_content: str = Field(description="The exact sentence for which citation is being added.")
-    # page: int = Field(description="Page number of the cited content.")
-    # file_name: str = Field(description = "Name of the PDF file or document.")
-    # file_path: str = Field(description="Path of the PDF file or document.")
 
 class WebCitation(BaseModel):
     """Schema for a single citation."""
@@ -133,7 +132,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     Generates the answer based on the documents and the question present in the state.
     Returns structured output.
     """
-    question = state["question"]
+    question = state["original_question"]
     documents = state["documents"]
 
     res: GeneratedAnswerOutput = rag_chain.invoke({"context": documents, "question": question})  # type: ignore
@@ -152,7 +151,10 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
 
 class AnswerWithCitationOutput(BaseModel):
     """Schema for the output with citations."""
-    final_answer: str = Field(description="The final answer with inline citations and sources.")
+    final_answer: str = Field(
+        description="The final answer with inline citations and sources."
+    )
+
 
 format1 = """
 Inline citations :  `[[<number>/<website_link>]]` ( <number> means sequencial numbering )
@@ -181,6 +183,7 @@ Eg :
     [2] goog-10-k-2021.pdf, Page 33, data/goog-10-k-2021.pdf
 }}
 """
+
 citation_adder_prompt = """
 You are tasked with adding inline citations and a list of sources to a given answer. 
 The citations are provided as a list of dictionaries containing specific content, page numbers, file names, and file paths.
@@ -223,7 +226,10 @@ The answer with inline citations and the sources list.
 
 citation_adder_prompt_template = ChatPromptTemplate.from_template(citation_adder_prompt)
 
-citation_adder = citation_adder_prompt_template | llm.with_structured_output(AnswerWithCitationOutput)
+citation_adder = citation_adder_prompt_template | llm.with_structured_output(
+    AnswerWithCitationOutput
+)
+
 
 def append_citations(state: state.OverallState):
     """
@@ -305,6 +311,7 @@ def generate_web_answer(state: state.InternalRAGState):
     Generates the answer based on the documents and the question present in the state.
     """
     question_group_id = state.get("question_group_id", 1)
+
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["original_question"]
     documents = state["documents"]
@@ -315,9 +322,8 @@ def generate_web_answer(state: state.InternalRAGState):
         f"-------FINAL ANSWER GENERATION--------\n------ {answer}",
         f"question_group{question_group_id}",
     )
-    state["documents"] = documents 
-    state["original_question"] = question
+
     state["answer"] = answer.main_answer
     state["citations"] = answer.citations
-    # return {"documents": documents, "question": question, "answer": answer}
+
     return state

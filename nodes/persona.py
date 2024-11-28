@@ -46,6 +46,14 @@ personas_creator = create_personas_prompt | llm.with_structured_output(
 )
 
 
+# Maybe add this generalist persona to handle any questions that are not covered by the other analysts
+# generalist = Persona(
+#     role="Generalist Financial Expert",
+#     affiliation="None",
+#     specialisation="This agent is an expert at answering any type of financial question that cannot be answered by the other analysts. They are the last resort for the team. They are assigned tasks that are not covered by the other analysts.",
+# )
+
+
 def create_persona(state: state.OverallState):
     question = state["question"]
 
@@ -145,28 +153,8 @@ _question_generation_using_persona = (
     | llm.with_structured_output(PersonaGeneratedQuestion)
 )
 
-_answer_combiner_using_persona_system_prompt = """You are a financial analyst with the following role:
-{role}: {description}.
 
-You are tasked with answering the following question: {question}.
-
-## Instructions:
-1. You should refer to the questions that have already been asked and answered by other analysts.
-2. Combine the answers appropriately without losing facts to get the final answer to the main question.
-
-Here is the list of questions that you have already asked along with their answers:
-{previous_questions_and_answers}
-"""
-
-answer_combiner_using_persona_prompt = ChatPromptTemplate.from_template(
-    _answer_combiner_using_persona_system_prompt
-)
-_answer_combiner_using_persona = (
-    answer_combiner_using_persona_prompt | llm | StrOutputParser()
-)
-
-
-def answer_using_persona(state: state.PersonaState):
+def generate_question_using_persona(state: state.PersonaState):
     question = state["persona_question"]
     persona = state["persona"]
 
@@ -192,6 +180,54 @@ def answer_using_persona(state: state.PersonaState):
     return {"persona_generated_questions": [generated_question]}
 
 
+def generate_question_using_persona_with_supervisor(state: state.OverallState):
+    question = state["question"]
+    persona = state["current_persona"]
+
+    if persona is None:
+        # Should never be reachable
+        raise ValueError("current_persona is None")
+
+    prev_questions = state["persona_generated_questions_using_supervisor"]
+    prev_answers = state["persona_generated_answers_using_supervisor"]
+    combined_qas = "\n\n".join(
+        [f"Q: {q}\nA: {a}" for q, a in zip(prev_questions, prev_answers)]
+    )
+
+    generated_question = _question_generation_using_persona.invoke(
+        {
+            "role": persona["role"],
+            "description": persona["description"],
+            "question": question,
+            "previous_questions_and_answers": combined_qas,
+            "max_questions": config.MAX_QUESTIONS_GENERATED_BY_PERSONAS_SUPERVISOR,
+        }
+    ).question
+
+    return {"persona_generated_questions_using_supervisor": [generated_question]}
+
+
+_answer_combiner_using_persona_system_prompt = """You are a financial analyst with the following role:
+{role}: {description}.
+
+You are tasked with answering the following question: {question}.
+
+## Instructions:
+1. You should refer to the questions that have already been asked and answered by other analysts.
+2. Combine the answers appropriately without losing facts to get the final answer to the main question.
+
+Here is the list of questions that you have already asked along with their answers:
+{previous_questions_and_answers}
+"""
+
+answer_combiner_using_persona_prompt = ChatPromptTemplate.from_template(
+    _answer_combiner_using_persona_system_prompt
+)
+_answer_combiner_using_persona = (
+    answer_combiner_using_persona_prompt | llm | StrOutputParser()
+)
+
+
 def combine_persona_generated_answers(state: state.PersonaState):
     question = state["persona_question"]
     persona = state["persona"]
@@ -215,9 +251,146 @@ def combine_persona_generated_answers(state: state.PersonaState):
     return {"persona_specific_answers": [combined_answer]}
 
 
-def combine_persona_specific_answers(state: state.OverallState):
-    persona_specific_answers = state["persona_specific_answers"]
+_answer_combiner_using_persona_with_supervisor_system_prompt = """You are a supervisor of a team of financial analysts with the following roles:
+{personas}
 
-    return {
-        "final_answer": "\n".join(persona_specific_answers),
-    }
+Your original task was answering the following question: {question}.
+To achieve this, your team has asked questions according to their expertise and you have the answers to those questions.
+
+Here is the list of those questions along with their answers:
+{previous_questions_and_answers}
+
+You are now tasked with combining these answers appropriately to get the final answer to the main question.
+Make sure you include all the necessary facts and details from the answers to create a comprehensive final answer.
+"""
+
+answer_combiner_using_persona_with_supervisor_prompt = ChatPromptTemplate.from_template(
+    _answer_combiner_using_persona_with_supervisor_system_prompt
+)
+_answer_combiner_using_persona_with_supervisor = (
+    answer_combiner_using_persona_with_supervisor_prompt | llm | StrOutputParser()
+)
+
+
+def combine_persona_with_supervisor_generated_answers(state: state.OverallState):
+    question = state["question"]
+
+    prev_questions = state["persona_generated_questions_using_supervisor"]
+    prev_answers = state["persona_generated_answers_using_supervisor"]
+    combined_qas = "\n\n".join(
+        [f"Q: {q}\nA: {a}" for q, a in zip(prev_questions, prev_answers)]
+    )
+
+    personas = "\n".join(
+        [
+            f"{index + 1}. {persona['role']}: {persona['description']}"
+            for index, persona in enumerate(state["personas"])
+        ]
+    )
+
+    combined_answer = _answer_combiner_using_persona_with_supervisor.invoke(
+        {
+            "personas": personas,
+            "question": question,
+            "previous_questions_and_answers": combined_qas,
+        }
+    )
+
+    return {"final_answer": combined_answer}
+
+
+def combine_persona_specific_answers(state: state.OverallState):
+    question = state["question"]
+
+    persona_specific_questions = state["persona_specific_questions"]
+    persona_specific_answers = state["persona_specific_answers"]
+    combined_qas = "\n\n".join(
+        [
+            f"Q: {q}\nA: {a}"
+            for q, a in zip(persona_specific_questions, persona_specific_answers)
+        ]
+    )
+
+    personas = "\n".join(
+        [
+            f"{index + 1}. {persona['role']}: {persona['description']}"
+            for index, persona in enumerate(state["personas"])
+        ]
+    )
+
+    # NOTE: This prompt is the same as the one used for combining answers with supervisor (not a mistake)
+    combined_answer = _answer_combiner_using_persona_with_supervisor.invoke(
+        {
+            "personas": personas,
+            "question": question,
+            "previous_questions_and_answers": combined_qas,
+        }
+    )
+
+    return {"final_answer": combined_answer}
+
+
+_persona_selection_using_supervisor_system_prompt = """You are a supervisor of a team of financial personas (analysts) with the following descriptions:
+{personas}
+
+Your team is tasked with answering the following question: {question}.
+
+## Instructions:
+1. Make sure that the selection of personas are appropriate and cover all aspects of the question.
+2. You can also refer to the questions that have already been asked and answered by other personas. This will help you in selecting the next persona.
+3. Once you think that the questions already asked are sufficient, return None
+4. Choose the next persona to ask a question based on the previous questions and answers so that the new questions asked by that persona are unique and cover a distinct aspect of the main question.
+
+Here is the list of questions that your team has already asked along with their answers:
+{previous_questions_and_answers}
+
+NOTE: You can only ask a maximum of {max_questions} team members before you have to stop. Try to ensure that the original question is answered at the end of the process.
+"""
+
+
+class PersonaSelectionUsingSupervisorOutput(BaseModel):
+    next_persona: Optional[Persona] = Field(
+        description="Next persona to ask a question."
+    )
+
+
+persona_selection_using_supervisor_prompt = ChatPromptTemplate.from_template(
+    _persona_selection_using_supervisor_system_prompt
+)
+_persona_selection_using_supervisor = (
+    persona_selection_using_supervisor_prompt
+    | llm.with_structured_output(PersonaSelectionUsingSupervisorOutput)
+)
+
+
+def select_next_persona(state: state.OverallState):
+    prev_questions = state["persona_generated_questions_using_supervisor"]
+
+    if len(prev_questions) >= config.MAX_QUESTIONS_GENERATED_BY_PERSONAS_SUPERVISOR:
+        return {"current_persona": None}
+
+    prev_answers = state["persona_generated_answers_using_supervisor"]
+    combined_qas = "\n\n".join(
+        [f"Q: {q}\nA: {a}" for q, a in zip(prev_questions, prev_answers)]
+    )
+
+    personas = "\n".join(
+        [
+            f"{index + 1}. {persona['role']}: {persona['description']}"
+            for index, persona in enumerate(state["personas"])
+        ]
+    )
+
+    next_persona = _persona_selection_using_supervisor.invoke(
+        {
+            "personas": personas,
+            "question": state["question"],
+            "previous_questions_and_answers": combined_qas,
+            "max_questions": config.MAX_PERSONAS_GENERATED,
+        }
+    ).next_persona
+
+    if next_persona is None:
+        return {"current_persona": None}
+
+    return {"current_persona": next_persona.model_dump()}

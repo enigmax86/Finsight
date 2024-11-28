@@ -1,56 +1,10 @@
-from typing import List
+from typing import List,Tuple
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 import state
 from llm import llm
 from nodes.KPIs import possible_KPIs
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def agent_node_v1(state: state.OverallState):
-    """Node for the Agent to answer"""
-    analyst_info = ", ".join(analyst.role for analyst in state["analysts"])
-    context = state.get("messages", "<<This is the start of conversation>>")
-    retrieved = state.get("analysis_retrieved_context", "None")
-
-    prompt = _agent_answer_prompt.format(
-        goals=state["analyst"], question=state["question"], analyst_info=analyst_info
-    )
-    structured_prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", prompt),
-            (
-                "human",
-                "Relevant Information fetched:{retrieved} \n\n Discussion till now is: {context}",
-            ),
-        ]
-    )
-    agent_answer_generator = structured_prompt | llm.with_structured_output(
-        AnalystResponse
-    )
-    answer = agent_answer_generator.invoke({"context": context, "retrieved": retrieved})
-    message = answer.current_analyst + ":\n" + answer.response
-    return {
-        "messages": [message],
-        "analyst": answer.next_analyst,
-        "num_discussion": state["num_discussion"] + 1,
-    }
-
-
+from functools import reduce
 
 
 
@@ -60,13 +14,30 @@ class ARQuestions(BaseModel):
     ar_questions: List[str] = Field(
         description="Generated questions about Analysis required by Analysts to solve the original question."
     )
+## assumes exact match
+def extract_KPIs_from_fields(fields: List[str]) -> Tuple[List[List[str]], List[str]]:
+    kpi_list = list(map(lambda k: possible_KPIs.get(k,{}).get("KPIs",[])))
+    aggregated = list(reduce(lambda x,y: x|y,kpi_list))
+    return kpi_list,aggregated
 
+
+_ar_questions_prompt_kpi = """
+You are an expert assistant that specialises in interacting with a retreival system over financial reports. You are tasked with performing financial analysis of the following types: {analysis_list}
+
+Based on the types of analyses to be performed, you know of the following types of analyses that can be performed: {kpi_list}
+
+Given this information, you are tasked with finding the KPIs that are most relevant to the user's query. 
+"""
 
 ## TODO ##
 def generate_KPI_based_questions(state: state.OverallState):
     """
     Generates questions based on the KPIs for the user to answer. How much should this be LLM dependent?
+    
+    Currently the LLM decides how to generate the questions based on the KPIs.
     """
+    pass
+    ### check if you need to 
 
 
 _ar_questions_prompt = """

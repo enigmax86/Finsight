@@ -56,6 +56,8 @@ re_write_prompt_gradedocs = ChatPromptTemplate.from_messages(
 question_rewriter3 = re_write_prompt_gradedocs | llm | StrOutputParser()
 
 
+### Not using rewrite_question
+
 def rewrite_question(state: state.InternalRAGState):
     """
     Transform the query to produce a better question.
@@ -69,12 +71,12 @@ def rewrite_question(state: state.InternalRAGState):
     question_group_id = state["question_group_id"]
 
     log_message("---TRANSFORM QUERY---", f"question_group{question_group_id}")
-    question = state["question"]
+    question = state["original_question"]
     documents = state["documents"]
     loop_step = state.get("loop_step", 0)
-    prev_node = state["prev_node"]
-    answer = state["answer"]
-    insufficiency_reason = state["insufficiency_reason"]
+    prev_node = state.get("prev_node","")
+    answer = state.get("answer","")
+    insufficiency_reason = state.get("insufficiency_reason","")
 
     # Re-write question
     if prev_node == "grade_answer":
@@ -93,13 +95,13 @@ def rewrite_question(state: state.InternalRAGState):
 
 
 # System prompt for the HyDE-based rewriter
-_hyde_system_prompt = """You are an assistant that generates a hypothetical document based on the provided question. This hypothetical document should help clarify the semantic intent and underlying meaning of the question, allowing for a more optimized query formulation. Generate a detailed hypothetical document and then rephrase the question to better match this document."""
+_hyde_system_prompt = """You are an assistant that generates a hypothetical answer based on the provided question. This hypothetical answer should not be too long and should help clarify the semantic intent and underlying meaning of the question, allowing for a more optimized query formulation. Generate a concise hypothetical answer and then rephrase the question to better match this document."""
 hyde_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _hyde_system_prompt),
         (
             "human",
-            "Here is the initial question: \n\n {question} \n Generate a hypothetical document and then improve the question based on it.",
+            "Here is the initial question: \n\n {question} \n Generate a hypothetical answer and then improve the question based on it ( Make sure to not change the semantics of what the question is asking ).",
         ),
     ]
 )
@@ -122,9 +124,8 @@ def rewrite_with_hyde(state: state.InternalRAGState):
         "------TRANSFORMING QUERY USING HyDE AND REWRITING------",
         f"question_group{question_group_id}",
     )
-    question = state["question"]
-    documents = state["documents"]
-    # loop_step = state.get("loop_step", 0)
+    question = state["original_question"]
+    # documents = state["documents"]
     answer = state.get("answer", "")
     insufficiency_reason = state.get("insufficiency_reason", "")
     prev_node = state["prev_node"]
@@ -146,38 +147,24 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     # rewriting_question = question_rewriter.invoke({"question": question})
 
     if prev_node == nodes.grade_answer.__name__:
-        rewriting_question = question_rewriter2.invoke({"question": question , "answer": answer , "reason":insufficiency_reason})
+        rewriting_question = question_rewriter2.invoke(
+            {"question": question, "answer": answer, "reason": insufficiency_reason}
+        )
         # print(f"answer: {answer} \n reason: {insufficiency_reason} \n rewriting_question : {rewriting_question}")
-    
+
     elif prev_node == nodes.grade_documents.__name__:
-        rewriting_question = question_rewriter3.invoke({"question": question , "reason": irrelevancy_reason})
-    
-    else : 
-        rewriting_question = question_rewriter.invoke({"question" : question})
+        rewriting_question = question_rewriter3.invoke(
+            {"question": question, "reason": irrelevancy_reason}
+        )
+
+    else:
+        rewriting_question = question_rewriter.invoke({"question": question})
 
     better_question = hyde_better_question + "xxxxxxxxxx" + rewriting_question
 
-    ## Escaping special character from hyde to avoid syntax error with bm25 retrieval 
-    not_list = [
-        "*",
-        "+",
-        "-",
-        "<",
-        ">",
-    ]
-    not_with_black_s_list = ["(", ")", ":", "[", "]", "^", "`", "{", "}"]
-    better_question = hyde_better_question + "\n" + rewriting_question
-    better_question = "".join(
-        [f"\\{char}" if char in not_list else char for char in better_question]
-    )
-    better_question = "".join(
-        ["~" if char in not_with_black_s_list else char for char in better_question]
-    )
-    # print("<<<<" + better_question + ">>>>>>")
-
     return {
-        "documents": documents,
         "question": better_question,
         "metadata_retries": metadata_retries,
         "prev_node": nodes.rewrite_with_hyde.__name__,
+        "rewritten_question" : rewriting_question ,
     }

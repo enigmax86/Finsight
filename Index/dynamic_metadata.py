@@ -9,7 +9,7 @@ from typing import Literal, List, Set, Optional
 import os
 from llm import *
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/5/tessdata"
+os.environ["TESSDATA_PREFIX"] = "/home/ganeshr/miniconda3/envs/harshit/share/tessdata/"
 os.environ["OPENAI_API_KEY"] = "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"
 
 FINANCE_TERMS_LITERALS = Literal[

@@ -8,7 +8,7 @@ def general_llm_answered(state: state.OverallState):
     answer = state["final_answer"]
     if answer:
         log_message(f"---ANSWERED BY INHERENT KNOWLEDGE OF LLM---")
-        return nodes.END
+        return END
     else:
         # assert(answer != None)
         log_message(f"---RETRYING---SHOULD NOT HAPPEN---")

@@ -8,7 +8,7 @@ graph = StateGraph(state.InternalRAGState)
 
 graph.add_node(nodes.generate_answer_with_citation_state.__name__, nodes.generate_answer_with_citation_state)
 
-if WORKFLOW_SETTINGS["assess_graded_documents"]:
+if WORKFLOW_SETTINGS["assess_graded_documents"] or WORKFLOW_SETTINGS["assess_metadata_filters"] or WORKFLOW_SETTINGS["check_hallucination"] or WORKFLOW_SETTINGS["grade_answer"]:
     graph.add_node(nodes.generate_web_answer.__name__, nodes.generate_web_answer)
     graph.add_node(nodes.search_web.__name__, nodes.search_web)
 
@@ -26,7 +26,7 @@ if WORKFLOW_SETTINGS["query_expansion"]:
 
 if WORKFLOW_SETTINGS["metadata_filtering"]:
     graph.add_node(nodes.extract_metadata.__name__, nodes.extract_metadata)
-    if WORKFLOW_SETTINGS["Quant_Qual"]:
+    if WORKFLOW_SETTINGS["metadata_filtering_with_quant_qual"]:
         graph.add_node("retriever", nodes.retrieve_documents_with_quant_qual)
     else:
         graph.add_node("retriever", nodes.retrieve_documents_with_metadata)
@@ -65,7 +65,8 @@ else:
 if WORKFLOW_SETTINGS["grade_documents"]:
     graph.add_node(nodes.grade_documents.__name__, nodes.grade_documents)
 
-    graph.add_edge("retriever", nodes.grade_documents.__name__)
+    if not WORKFLOW_SETTINGS["assess_metadata_filters"]:
+        graph.add_edge("retriever", nodes.grade_documents.__name__)
 
     if WORKFLOW_SETTINGS["assess_graded_documents"]:
         graph.add_conditional_edges(

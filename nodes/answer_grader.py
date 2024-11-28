@@ -50,7 +50,7 @@ def grade_answer(state: state.InternalRAGState):
         "------CHECKING IF ANSWER SATISFIES QUERY------",
         f"question_group{question_group_id}",
     )
-    question = state["question"]
+    question = state["original_question"]
     answer = state["answer"]
 
     # Score the answer

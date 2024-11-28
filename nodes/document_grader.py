@@ -57,7 +57,7 @@ def grade_documents(state: state.InternalRAGState):
     Returns:
         state (dict): Updates documents key with only filtered relevant documents and includes reasons for irrelevance.
     """
-    question = state["question"]
+    question = state["original_question"]
     documents = state["documents"]
     doc_grading_retries = state.get("doc_grading_retries", 0)
 
@@ -73,7 +73,6 @@ def grade_documents(state: state.InternalRAGState):
     concatenated_reasons = " | ".join(reasons)
     return {
         "documents": filtered_docs,
-        "question": question,
         "irrelevancy_reason": concatenated_reasons,
         "prev_node": nodes.grade_documents.__name__,
         "doc_grading_retries": doc_grading_retries + 1,

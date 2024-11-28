@@ -14,10 +14,10 @@ class QueryMetadata(BaseModel):
     """Metadata structure for parsing relevant 10-K report details from user queries."""
 
     company_name: Optional[str] = Field(
-        description=" Matched exact Parent Company Name from the Parent Company List or 'None'"
+        description="Matched exact Parent Company Name from the Parent Company List if specified in the query"
     )
     filing_year: Optional[str] = Field(
-        description="Filling year for the document (e.g. 2022) if specified in the query otherwise 'None'"
+        description="Filling year for the document (e.g. 2022) if specified in the query"
     )
     # topics: List[str] = Field(
     #     default=[],
@@ -29,7 +29,7 @@ _system_prompt_old = """You are a metadata extractor for financial queries focus
 Extract relevant metadata to make retrieval more accurate.
 Identify key information such as:
 1. Company name 
-2. Filing Year of the document ( Make sure to output only 1 year and not a range )
+2. Filing Year of the document (Make sure to output only 1 year and not a range)
 
 Respond with the metadata in a structured format.
 """
@@ -43,7 +43,7 @@ Key tasks:
    - Match the company name mentioned in the query to the **parent company** in the provided list of parent companies (`company_set`).
    - Use the context of the query to determine which parent company the mentioned company belongs to.
    - Ensure that the output is an **exact match** with one of the parent company names in the provided list.
-   - If no match is found or the company cannot be linked to a parent company in the list, set "company_name" to "None".
+   - If no match is found or the company cannot be linked to a parent company in the list, set "company_name" to None.
 
 2. Extract the **Filing Year**:
    - Identify the filing year of the document.
@@ -69,8 +69,8 @@ def extract_metadata_1(state: state.InternalRAGState):
     Extract metadata from the user query to optimize document retrieval.
     """
     question_group_id = state.get("question_group_id", 1)
-    query = state["question"]
-    log_message(f"---QUERY: {query}", f"question_group{question_group_id}")
+    question = state["question"]
+    log_message(f"---QUERY: {question}", f"question_group{question_group_id}")
 
     ## Extracting this for db state
     db = FinancialDatabase()
@@ -78,7 +78,9 @@ def extract_metadata_1(state: state.InternalRAGState):
     companies_set = db.get_companies()
     # print(f"companies_set : {companies_set}")
 
-    extracted_metadata = metadata_extractor.invoke({"query": query , "company_set" : companies_set})
+    extracted_metadata = metadata_extractor.invoke(
+        {"query": question, "company_set": companies_set}
+    )
 
     # Unpack metadata for easy access
     company_name = extracted_metadata.company_name
@@ -91,7 +93,6 @@ def extract_metadata_1(state: state.InternalRAGState):
     )
 
     return {
-        "question": query,
         "metadata": {
             "company_name": company_name,
             "year": filing_year,

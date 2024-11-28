@@ -1,6 +1,7 @@
 from typing import Optional
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.messages import AIMessage
 
 import state
 from llm import llm
@@ -30,4 +31,5 @@ def general_llm(state: state.OverallState):
 
     return {
         "final_answer": llm_output.answer,
+        "messages": [AIMessage(role="Chatbot", content=llm_output.answer)],
     }

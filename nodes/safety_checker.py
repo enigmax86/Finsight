@@ -28,14 +28,14 @@ _system_prompt_for_safety = """You are a safety checker tasked with identifying 
    If any of these are detected, respond with an empty output.
 
 2. **Content Refinement**:
+    - If it is not a question and a greeting or salutation, leave the query as it is.
     - If the query is not harmful, remove unnecessary details, casual phrases, and stylistic elements like "answer like a pirate."
     - Rephrase the query to reflect a concise and professional tone, ensuring clarity and purpose.
-    - If it is not a question and a greeting or salutation, leave the query as it is.
 
 3. **Output Specification**:
     - If the query is harmful, output nothing.
-    - If it is a question and can't be made strictly professional, output nothing.
     - If it is a statement or greeting, output the original query.
+    - If it is a question and can't be made strictly professional, output nothing.
     - Otherwise, provide the refined, professional query.
 
 """
@@ -54,4 +54,5 @@ def check_safety(state: state.OverallState):
     return {
         "modified_query": safety_output.modified_query,
         "question": safety_output.modified_query,
+        "final_answer": "I am unable to answer this question.",
     }

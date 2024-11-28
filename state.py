@@ -1,5 +1,5 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional
+from typing import List, TypedDict, Annotated, Optional, Dict
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
@@ -83,11 +83,14 @@ class OverallState(TypedDict):
     personas: List[dict[str, str]]
     persona_specific_questions: List[str]
     persona_specific_answers: Annotated[list[str], operator.add]
+    persona_generated_questions_using_supervisor: Annotated[List[str], operator.add]
+    persona_generated_answers_using_supervisor: Annotated[List[str], operator.add]
+    current_persona: Optional[dict[str, str]]
 
     path_decided: str
 
     decomposed_questions: Annotated[List[str], operator.add]
-    decomposed_question_groups: List[str]
+    decomposed_question_groups: List[List[str]]
     critic_suggestion: str
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
@@ -98,11 +101,23 @@ class OverallState(TypedDict):
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     qa_pairs: Annotated[List[str], operator.add]
     question_store: Annotated[List[str], operator.add]
+    subquestion_store: Annotated[List[str],operator.add]
     # MIGHT REMOVE SOON
     question_tree_store: Annotated[List[QuestionNode], operator.add]
+    analysis_required: bool # yes or no
+    analysis_suggestions: List[str]     # Suggestions of Analysis types that can be done on query (to ask user)
+    analysis_type: List[str]            # analyis types to be done after being selected by user
 
-    clarifying_questions: List[str]
+    clarifying_questions: List[Dict[str, str]]
     clarifications: List[str]
+    
+    # Supervisor for the task decomposing supervisor
+    ## either fix circular imports
+    # supervisor_messages: Annotated[List[SupervisorOutput], operator.add] ## might not be needed yet
+    supervisor_scratchpad: str ## scratchpad for the supervisor. We could also make it annotated list?
+    last_supervisor_decision: Optional[str]
+    next_agent: Optional[str]
+
 
 
 
@@ -129,6 +144,7 @@ class InternalRAGState(TypedDict):
     doc_grading_retries: int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
+    hallucination_reason : str
     hallucinations_retries: int
     answer_generation_retries: int
     prev_node: str
@@ -142,7 +158,8 @@ class InternalRAGState(TypedDict):
     analysis_subresponses: Annotated[
         List[str], operator.add
     ]  # responses from prefetched retreiver responses
-    topics_union_set = List[str]
+    topics_union_set : List[str]
+    rewritten_question : str
 
 
 
@@ -218,3 +235,4 @@ class PersonaState(TypedDict):
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[list[str], operator.add]
+   
