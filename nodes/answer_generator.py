@@ -46,22 +46,39 @@ def generate_answer(state: state.InternalRAGState):
 
     # RAG generation
     answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
-    return {"answer": answer , "citation":[]}
+    return {"answer": answer, "citation": []}
 
 
 # TODO: how to have inline citations ( how to uniquely identify citations when combing them in the answer)
 class Citation(BaseModel):
     """Schema for a single citation."""
-    citation_content: Optional[str] = Field(default = None , description="The exact sentence for which citation is being added.")
-    page: Optional[int] = Field(default = None ,description="Page number of the cited content.")
-    file_name: Optional[str] = Field(default = None ,description = "Name of the PDF file or document.")
-    file_path: Optional[str] = Field(default = None ,description="Path of the PDF file or document.")
+
+    citation_content: Optional[str] = Field(
+        default=None,
+        description="The exact sentence for which citation is being added.",
+    )
+    page: Optional[int] = Field(
+        default=None, description="Page number of the cited content."
+    )
+    file_name: Optional[str] = Field(
+        default=None, description="Name of the PDF file or document."
+    )
+    file_path: Optional[str] = Field(
+        default=None, description="Path of the PDF file or document."
+    )
+
 
 class WebCitation(BaseModel):
     """Schema for a single citation."""
-    citation_content: Optional[str] = Field(default = None , description="The exact sentence for which citation is being added.")
-    title: Optional[str] = Field(default = None , description = "")
-    website: Optional[str] = Field(default = None , description = "exact website url from where context is retrived.")
+
+    citation_content: Optional[str] = Field(
+        default=None,
+        description="The exact sentence for which citation is being added.",
+    )
+    title: Optional[str] = Field(default=None, description="")
+    website: Optional[str] = Field(
+        default=None, description="exact website url from where context is retrived."
+    )
 
 
 class GeneratedAnswerOutput(BaseModel):
@@ -70,8 +87,8 @@ class GeneratedAnswerOutput(BaseModel):
     main_answer: str = Field(
         description="The main answer as a single markdown formatted string."
     )
-    citations: Optional[list[Citation]] = Field( default = None , 
-        description="A list of citations relevant to the answer."
+    citations: Optional[list[Citation]] = Field(
+        default=None, description="A list of citations relevant to the answer."
     )
     # @root_validator(pre=True)
     # def ensure_citations_is_list(cls, values):
@@ -80,14 +97,15 @@ class GeneratedAnswerOutput(BaseModel):
     #         values['citations'] = []
     #     return values
 
+
 class WebAnswerOutput(BaseModel):
     """Schema for the structured output of the generate_web_answer function."""
 
     main_answer: str = Field(
         description="The main answer as a single markdown formatted string."
     )
-    citations: Optional[list[WebCitation]] = Field( default = None , 
-        description="A list of citations relevant to the answer."
+    citations: Optional[list[WebCitation]] = Field(
+        default=None, description="A list of citations relevant to the answer."
     )
 
 
@@ -140,10 +158,12 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     state["answer"] = res.main_answer
     # if res.citations :
     if res.citations:
-        state["citations"] = [citation.dict() for citation in res.citations]  # Convert Citation objects to dictionaries
+        state["citations"] = [
+            citation.model_dump() for citation in res.citations
+        ]  # Convert Citation objects to dictionaries
     else:
         state["citations"] = []
-    # else : 
+    # else :
     #     state["citations"] = None
 
     return state
@@ -151,6 +171,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
 
 class AnswerWithCitationOutput(BaseModel):
     """Schema for the output with citations."""
+
     final_answer: str = Field(
         description="The final answer with inline citations and sources."
     )
@@ -241,7 +262,6 @@ def append_citations(state: state.OverallState):
     # for citation in combined_citations:
     #     if citation
     # Prepare input for the LLM
-    print(f"\n\n {combined_citations} \n\n")
     input_data = {
         "final_answer": final_answer,
         # "combined_citations": [
@@ -253,9 +273,9 @@ def append_citations(state: state.OverallState):
         #     }
         #     for citation in combined_citations
         # ],
-        "combined_citations" : combined_citations,
-        "format1" : format1 , 
-        "format2" : format2,
+        "combined_citations": combined_citations,
+        "format1": format1,
+        "format2": format2,
     }
 
     # Invoke the LLM with the prompt
@@ -266,11 +286,9 @@ def append_citations(state: state.OverallState):
     return state
 
 
-    
-
 ## WEB ANSWER TEMPLATE
 web_generator_prompt = ChatPromptTemplate.from_template(
-"""
+    """
 You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
 
 **Instructions:**

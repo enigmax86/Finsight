@@ -27,18 +27,15 @@ def search_web(state):
 
     # Perform web search
     docs = web_search_tool.invoke({"query": question})
-    # print("docs:", docs)  # Debugging line to inspect docs structure
 
     documents = []
     # Process docs based on its actual structure
     if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
-        print(f" \n\n Web Results Case 1 : \n\n {documents} \n\n")
         for d in docs:  # If docs are Document instances
             documents.append(Document(metadata=d.metadata, page_content=d.page_content))
     elif isinstance(docs, list) and all(
         isinstance(d, dict) and "content" in d for d in docs
     ):
-        print(f" \n\n Web Results Case 2 : \n\n {documents} \n\n")
         for d in docs:  # If docs are dictionaries
             documents.append(
                 Document(metadata={"url": d["url"]}, page_content=d["content"])
@@ -53,7 +50,7 @@ def search_web(state):
     # Wrap the final results in a Document
     # web_results = Document(page_content=web_results)
 
-    print(f" \n\n Web Results : \n\n {documents} \n\n")
+    log_message(f" \n\n Web Results : \n\n {documents} \n\n")
 
     return {"documents": documents, "original_question": question}
 
@@ -75,14 +72,12 @@ def search_google_snnipets(state):
 
 
 def google_search_scrapper(state):
-
     # Working fine ( adds the scrapped content along with the source url to the state["documents"] )
     # Scrapping too much content ( can't pass this to llm for answer generation due to very long scrapped content )
 
     question = state["original_question"]
     documents = []
     search_results = google_search_retriever.results(query=question, num_results=3)
-    # print(f"\n\n {search_results} \n\n")
     search_result_links = [res["link"] for res in search_results]
     html_links = [link for link in search_result_links if not link.endswith(".pdf")]
     pdf_links = [res["link"] for res in search_results if res["link"].endswith(".pdf")]
