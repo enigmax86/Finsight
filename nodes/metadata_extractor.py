@@ -76,7 +76,6 @@ def extract_metadata_1(state: state.InternalRAGState):
     db = FinancialDatabase()
 
     companies_set = db.get_companies()
-    # print(f"companies_set : {companies_set}")
 
     extracted_metadata = metadata_extractor.invoke(
         {"query": question, "company_set": companies_set}
@@ -102,15 +101,14 @@ def extract_metadata_1(state: state.InternalRAGState):
     }
 
 
-
 class ExtractedTopicsOutput(BaseModel):
     topics: List[str] = Field(
         description="List of topics extracted from the query. Topics must be exact strings from the predefined topics set."
     )
 
 
-
-_topic_extraction_prompt1 = ChatPromptTemplate.from_template( """
+_topic_extraction_prompt1 = ChatPromptTemplate.from_template(
+    """
 You are a Finance Expert. 
 You are given a list of topics : "Topics_set" and a question : "query". You need to which top 3 topics in the topics_set correspond most closely to what the query is asking.
 Make sure that all topics ( List of strings ) are selected from the topics_set below. No topic in the output should be outside topics_set.     
@@ -123,9 +121,11 @@ Topics_set = {topics_set}
                                                             
 
 Query: {query}
-""")
+"""
+)
 
-_topic_extraction_prompt2 = ChatPromptTemplate.from_template("""
+_topic_extraction_prompt2 = ChatPromptTemplate.from_template(
+    """
 You are a Finance Expert.
 You are given a list of topics: "Topics_set" and a question: "query". Your task is to identify the top 3 topics in the "Topics_set" that most closely correspond to what the query is asking.
 
@@ -152,7 +152,8 @@ Example Output :
 
 **Query**: {query}
 
-""")
+"""
+)
 
 # topic_extraction_prompt = ChatPromptTemplate.from_messages(
 #         [("system", _topic_extraction_prompt), ("human", "Query: {query}\nTopics Set: {topics_set}")]
@@ -162,11 +163,12 @@ topic_extractor = _topic_extraction_prompt2 | llm.with_structured_output(
     ExtractedTopicsOutput
 )
 
+
 def extract_topics(query: str, topics_set: set) -> List[str]:
     """
     Extract the top topics from the query using the provided set of topics.
     Ensures that the topics returned are only from the provided topics set.
-    
+
     Args:
     - query (str): The user query.
     - topics_set (set): Set of topics to choose from.
@@ -176,23 +178,25 @@ def extract_topics(query: str, topics_set: set) -> List[str]:
     """
 
     topics_str = ", ".join(topics_set)
-    
-    extracted_topics = topic_extractor.invoke({"query": query, "topics_set": topics_str})
+
+    extracted_topics = topic_extractor.invoke(
+        {"query": query, "topics_set": topics_str}
+    )
 
     topics_list = extracted_topics.topics  # structured output is a list of strings
 
-    # state["topics_list"] = topics_list
-    print(f"\n\n topics_list : {topics_list} \n\n")
+    log_message(f"\n\n topics_list : {topics_list} \n\n")
     # Fallback handling: If topics_list is not a list, default to an empty list
     if not isinstance(topics_list, list):
-        print(f"Warning: Expected a list of topics, but received: {type(topics_list)}")
+        log_message(
+            f"Warning: Expected a list of topics, but received: {type(topics_list)}"
+        )
         topics_list = []
-        # return None 
-    
+        # return None
+
     valid_topics = [topic for topic in topics_list if topic in topics_set]
 
     return valid_topics
-
 
 
 def extract_metadata(state: state.InternalRAGState):
@@ -207,22 +211,22 @@ def extract_metadata(state: state.InternalRAGState):
     db = FinancialDatabase()
 
     companies_set = db.get_companies()
-    print(f"companies_set : {companies_set}")
 
-    extracted_metadata = metadata_extractor.invoke({"query": query , "company_set" : companies_set})
+    extracted_metadata = metadata_extractor.invoke(
+        {"query": query, "company_set": companies_set}
+    )
 
     # Unpack metadata for easy access
     company_name = extracted_metadata.company_name
     filing_year = extracted_metadata.filing_year
 
-    metadata = {"company_name": company_name, "year": filing_year} 
+    metadata = {"company_name": company_name, "year": filing_year}
     # topics_union_set = db.get_union_of_topics(metadata , GLOBAL_SET_OF_FINANCE_TERMS)
     state["topics_union_set"] = GLOBAL_SET_OF_FINANCE_TERMS
-    # print(f"\n\n topics_union_set : {list(topics_union_set)} \n\n")
 
-    valid_topics = extract_topics(query, GLOBAL_SET_OF_FINANCE_TERMS) # would be a list / empty list 
-    print(f"\n\n topics_union_set : {GLOBAL_SET_OF_FINANCE_TERMS} \n\n")
-    
+    valid_topics = extract_topics(
+        query, GLOBAL_SET_OF_FINANCE_TERMS
+    )  # would be a list / empty list
 
     log_message(
         "------"
@@ -233,13 +237,11 @@ def extract_metadata(state: state.InternalRAGState):
     return {
         "question": query,
         "metadata": {
-            "company_name": company_name, # name_string / "None" / None 
-            "year": filing_year, # year_string / "None" / None 
-            "topics": valid_topics, # list / empty list
+            "company_name": company_name,  # name_string / "None" / None
+            "year": filing_year,  # year_string / "None" / None
+            "topics": valid_topics,  # list / empty list
         },
     }
-
-
 
 
 # class CompanyYearMetadata(BaseModel):
