@@ -72,9 +72,9 @@ class PersonaConfig(Enum):
 
 WORKFLOW_SETTINGS = {
     "query_expansion": True,
-    "metadata_filtering": False,
-    "assess_metadata_filters": False,
-    "Quant_Qual": False,
+    "metadata_filtering": True,
+    "assess_metadata_filters": True,
+    "metadata_filtering_with_quant_qual": False,
     "reranking": False,
     "grade_documents": True,
     "assess_graded_documents": True,

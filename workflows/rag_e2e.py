@@ -26,7 +26,7 @@ if WORKFLOW_SETTINGS["query_expansion"]:
 
 if WORKFLOW_SETTINGS["metadata_filtering"]:
     graph.add_node(nodes.extract_metadata.__name__, nodes.extract_metadata)
-    if WORKFLOW_SETTINGS["Quant_Qual"]:
+    if WORKFLOW_SETTINGS["metadata_filtering_with_quant_qual"]:
         graph.add_node("retriever", nodes.retrieve_documents_with_quant_qual)
     else:
         graph.add_node("retriever", nodes.retrieve_documents_with_metadata)
