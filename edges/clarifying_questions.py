@@ -16,5 +16,5 @@ def check_query_type(state: state.OverallState):
     if "No Analysis Required" in analysis_question:
         return nodes.decompose_question_v2.__name__
     else:
-        return nodes.create_analysts.__name__
+        return nodes.create_persona.__name__
 

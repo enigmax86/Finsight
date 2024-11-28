@@ -5,7 +5,7 @@ load_dotenv()
 
 from utils import log_message
 import config
-from workflows.persona_workflow import final_workflow as app
+from workflows.persona_workflow_v1 import final_workflow as app
 
 ques = input(
     "Question: "
