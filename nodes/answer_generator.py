@@ -34,7 +34,7 @@ def generate_answer(state: state.InternalRAGState):
     Generates the answer based on the documents and the question present in the state.
     """
 
-    print("---GENERATE---")
+    log_message("---GENERATE---")
     question = state["question"]
     documents = state["documents"]
 

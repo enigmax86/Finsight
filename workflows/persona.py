@@ -30,7 +30,7 @@ def rag_tool_node(state: state.PersonaState):
 ## Persona with RAG Tool
 # fmt: off
 persona_agent_graph = StateGraph(state.PersonaState)
-persona_agent_graph.add_node("agent", persona_nodes.answer_using_persona)
+persona_agent_graph.add_node("agent", persona_nodes.generate_question_using_persona)
 persona_agent_graph.add_node(persona_nodes.combine_persona_generated_answers.__name__, persona_nodes.combine_persona_generated_answers)
 persona_agent_graph.add_node("rag_tool", rag_tool_node)
 
