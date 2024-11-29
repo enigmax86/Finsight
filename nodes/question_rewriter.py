@@ -137,7 +137,9 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     metadata_retries = state["metadata_retries"]
     if (
         len(state["documents"]) == 0
-        and prev_node == nodes.retrieve_documents_with_metadata.__name__
+        and ( prev_node == nodes.retrieve_documents_with_metadata.__name__
+             or prev_node == nodes.retrieve_documents_with_quant_qual.__name__
+            )
     ):
         metadata_retries += 1
 
@@ -166,24 +168,6 @@ def rewrite_with_hyde(state: state.InternalRAGState):
         rewriting_question = rewritten_question_future.result()
 
     better_question = hyde_better_question + "xxxxxxxxxx" + rewriting_question
-
-    ## Escaping special character from hyde to avoid syntax error with bm25 retrieval
-    not_list = [
-        "*",
-        "+",
-        "-",
-        "<",
-        ">",
-    ]
-    not_with_black_s_list = ["(", ")", ":", "[", "]", "^", "`", "{", "}"]
-    better_question = hyde_better_question + "\n" + rewriting_question
-    better_question = "".join(
-        [f"\\{char}" if char in not_list else char for char in better_question]
-    )
-    better_question = "".join(
-        ["~" if char in not_with_black_s_list else char for char in better_question]
-    )
-    # print("<<<<" + better_question + ">>>>>>")
 
     return {
         "question": better_question,
