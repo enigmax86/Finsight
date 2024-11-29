@@ -159,6 +159,9 @@ These are some examples to show how to perform the above instruction:
 
 input: {"question": "Who was Albert Einstein and what is he best known for?", "answer": "He was a German-born theoretical physicist, widely acknowledged to be one of the greatest and most influential physicists of all time. He was best known for developing the theory of relativity, he also made important contributions to the development of the theory of quantum mechanics.", "sentences": {0: "He was a German-born theoretical physicist, widely acknowledged to be one of the greatest and most influential physicists of all time.", 1: "He was best known for developing the theory of relativity, he also made important contributions to the development of the theory of quantum mechanics."}}
 output: [{"sentence_index": 0, "simplified_sentences": ["Albert Einstein was a German-born theoretical physicist.", "Albert Einstein was widely acknowledged to be one of the greatest and most influential physicists of all time."]}, {"sentence_index": 1, "simplified_sentences": ["Albert Einstein was best known for developing the theory of relativity.", "Albert Einstein made important contributions to the development of the theory of quantum mechanics."]}]
+
+input: {"question": "How many authorized dealerships and agents did Volkswagen have as of December 31, 2023?", "answer": As of December 31, 2023, Volkswagen had 4,618 authorized dealerships and agents., "sentences": {0: 'As of December 31, 2023, Volkswagen had 4,618 authorized dealerships and agents.'}}
+output: [{"sentence_index": 0, "simplified_sentences": ["As of December 31, 2023, Volkswagen had a total of 4,618 authorized dealerships and agents."]}]
 """
 
 sentence_simplification_prompt = ChatPromptTemplate.from_messages(

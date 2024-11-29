@@ -115,7 +115,6 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
             metadata, metadata_filters
         )
         state["formatted_metadata"] = formatted_metadata
-        print("\n\nformatted metadata :\n\n", formatted_metadata, "\n\n")
         log_message(f"\n\nformatted metadata :\n\n {formatted_metadata} \n\n")
         for question in questions:
             docs = retriever.similarity_search(
