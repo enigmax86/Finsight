@@ -193,6 +193,7 @@ class FaithfulnessVerdictOutput(BaseModel):
 
 faithfulness_verdict_system_prompt = """Your task is to judge the faithfulness of a series of statements based on a given context.
 For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+While checking the numbers in the statements, you should allow for some margin of error. For example, if the context mentions that John is 25 years old, you should consider statements like "John is in his mid-twenties" or "John is around 25 years old" as faithful". Or if the context mentions a number as 4.5, you should consider statements like "around 5" or "less than 5" or "4.7" or "4.3" as faithful.
 
 These are some examples to show how to perform the above instruction:
 
