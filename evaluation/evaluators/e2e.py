@@ -159,6 +159,9 @@ These are some examples to show how to perform the above instruction:
 
 input: {"question": "Who was Albert Einstein and what is he best known for?", "answer": "He was a German-born theoretical physicist, widely acknowledged to be one of the greatest and most influential physicists of all time. He was best known for developing the theory of relativity, he also made important contributions to the development of the theory of quantum mechanics.", "sentences": {0: "He was a German-born theoretical physicist, widely acknowledged to be one of the greatest and most influential physicists of all time.", 1: "He was best known for developing the theory of relativity, he also made important contributions to the development of the theory of quantum mechanics."}}
 output: [{"sentence_index": 0, "simplified_sentences": ["Albert Einstein was a German-born theoretical physicist.", "Albert Einstein was widely acknowledged to be one of the greatest and most influential physicists of all time."]}, {"sentence_index": 1, "simplified_sentences": ["Albert Einstein was best known for developing the theory of relativity.", "Albert Einstein made important contributions to the development of the theory of quantum mechanics."]}]
+
+input: {"question": "How many authorized dealerships and agents did Volkswagen have as of December 31, 2023?", "answer": As of December 31, 2023, Volkswagen had 4,618 authorized dealerships and agents., "sentences": {0: 'As of December 31, 2023, Volkswagen had 4,618 authorized dealerships and agents.'}}
+output: [{"sentence_index": 0, "simplified_sentences": ["As of December 31, 2023, Volkswagen had a total of 4,618 authorized dealerships and agents."]}]
 """
 
 sentence_simplification_prompt = ChatPromptTemplate.from_messages(
@@ -193,6 +196,7 @@ class FaithfulnessVerdictOutput(BaseModel):
 
 faithfulness_verdict_system_prompt = """Your task is to judge the faithfulness of a series of statements based on a given context.
 For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+While checking the numbers in the statements, you should allow for some margin of error. For example, if the context mentions that John is 25 years old, you should consider statements like "John is in his mid-twenties" or "John is around 25 years old" as faithful". Or if the context mentions a number as 4.5, you should consider statements like "around 5" or "less than 5" or "4.7" or "4.3" as faithful.
 
 These are some examples to show how to perform the above instruction:
 

@@ -219,7 +219,7 @@ def calc_tool(state: state.OverallState):
 # fmt: off
 graph = StateGraph(state.OverallState)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
-graph.add_node(nodes.create_analysts.__name__, nodes.create_analysts)
+graph.add_node(nodes.create_persona.__name__, nodes.create_persona)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
@@ -267,10 +267,10 @@ graph.add_conditional_edges(
         edges.check_query_type,
         {
             nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
-            nodes.create_analysts.__name__:nodes.create_analysts.__name__
+            nodes.create_persona.__name__:nodes.create_persona.__name__
         }
 )
-graph.add_edge(nodes.create_analysts.__name__, nodes.get_relevant_questions.__name__)
+graph.add_edge(nodes.create_persona.__name__, nodes.get_relevant_questions.__name__)
 graph.add_conditional_edges(nodes.get_relevant_questions.__name__, edges.send_analysis_questions, ["agent_rag"])
 graph.add_conditional_edges("agent_rag", agent_rag1_to_agent_rag2,
                                 {
@@ -324,5 +324,5 @@ from langgraph.checkpoint.memory import MemorySaver
 memory = MemorySaver()
 final_workflow = graph.compile(
     checkpointer=memory,
-    interrupt_before=[nodes.refine_query.__name__, nodes.create_analysts.__name__],
+    interrupt_before=[nodes.refine_query.__name__, nodes.create_persona.__name__],
 )

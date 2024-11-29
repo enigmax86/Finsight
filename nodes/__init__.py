@@ -41,7 +41,11 @@ from .charts_and_insights_agent import (
     charts_final_output,
 )
 from .initial_assistant import process_query
-from .path_decision import path_decider
+from .path_decision import (
+    path_decider,
+    split_path_decider_1,
+    split_path_decider_2,
+)
 from .general_llm import general_llm
 from .query_expansion import expand_question
 from .follow_up_questions_suggestor import ask_follow_up_questions

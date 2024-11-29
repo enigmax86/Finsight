@@ -26,7 +26,6 @@ def metadata_fallback(
             metadata_filters.pop()
         else:
             pass
-
     return metadata_filters
 
 
@@ -109,28 +108,8 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     state["doc_grading_retries"] = doc_grading_retries
     state["metadata_filters"] = metadata_filters
 
-    # Retrieval using rewriting and hyde
+    # split the question even if it doesn't contain the delimiter as that will just yield the original question
     questions = question.split("xxxxxxxxxx")
-    if "xxxxxxxxxx" in question:
-        log_message(
-            f"------RETRIEVING DOCUMENTS USING HYDE------",
-            f"question_group{question_group_id}",
-        )
-        questions = question.split("xxxxxxxxxx")
-        docs1 = retriever.similarity_search(
-            questions[0],
-            config.NUM_DOCS_TO_RETRIEVE,
-        )
-        log_message(
-            f"------RETRIEVING DOCUMENTS USING REWRITING------",
-            f"question_group{question_group_id}",
-        )
-        docs2 = retriever.similarity_search(
-            questions[1],
-            config.NUM_DOCS_TO_RETRIEVE,
-        )
-        docs = docs1 + docs2
-
     docs = []
     if len(metadata_filters) == 0:
         for question in questions:
@@ -142,7 +121,7 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
             metadata, metadata_filters
         )
         state["formatted_metadata"] = formatted_metadata
-        print(f"\n\nformatted metadata :\n\n {formatted_metadata} \n\n")
+        log_message(f"\n\nformatted metadata :\n\n {formatted_metadata} \n\n")
         for question in questions:
             docs = retriever.similarity_search(
                 question,
@@ -174,12 +153,6 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     state["prev_node"] = nodes.retrieve_documents_with_metadata.__name__
     state["original_question"] = state.get("original_question", question)
 
-    # return {
-    #     "documents": docs,
-    #     "documents_after_metadata_filter": docs,
-    #     "prev_node": nodes.retrieve_documents_with_metadata.__name__,
-    #     "original_question": state.get("original_question", question),
-    # }
     return state
 
 
@@ -214,26 +187,6 @@ def qq_helper(
     meta_text = [str(i.metadata) for i in docs_text]
     meta_table = [str(i.metadata) for i in docs_table]
 
-#     log_message(
-#         f"------Recognising Category betweeen Quantitative and Qualitative------ \n Question: {questions} \n Category: {cat} \n Reason: {resioning}",
-#         f"question_group{question_group_id}",
-#     )
-
-#     print(
-#         f"------Recognising Category betweeen Quantitative and Qualitative------ \n Question: {questions} \n Category: {cat} \n Reason: {resioning}",
-#     )
-
-#     # log_message(
-#     #     f"------Quantitative Part------ \n{quant_que}\n{"\n".join(meta_table)}",
-#     #     f"question_group{question_group_id}",
-#     # )
-#     # log_message(
-#     #     f"------Quanlitative Part------ \n{qual_que}\n{"\n".join(meta_text)}",
-#     #     f"question_group{question_group_id}",
-#     # )
-
-#     return docs
-
 
 def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     """Retrieve documents using the specified method."""
@@ -266,8 +219,8 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
             + " && (variant == `\"{'table'}\"` || variant == `\"{'text','table'}\"`)"
         )
 
-#     # Retrieval using rewriting and hyde
-#     questions = question.split("xxxxxxxxxx")
+    #     # Retrieval using rewriting and hyde
+    #     questions = question.split("xxxxxxxxxx")
 
     if "xxxxxxxxxx" in question:
         log_message(
@@ -306,13 +259,12 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
             )
         docs = docs1 + docs2
 
-        state["documents"] = docs 
-        state["documents_after_metadata_filter"] = docs 
+        state["documents"] = docs
+        state["documents_after_metadata_filter"] = docs
         state["prev_node"] = nodes.retrieve_documents_with_quant_qual.__name__
-        state["original_question"] = state.get("original_question" , question)
+        state["original_question"] = state.get("original_question", question)
 
         return state
-
 
     docs = []
     if len(metadata_filters) == 0:
@@ -323,9 +275,13 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     else:
         for question in questions:
             docs.extend(
-                qq_helper(question, formatted_metadata_text, formatted_metadata_table, question_group_id)
+                qq_helper(
+                    question,
+                    formatted_metadata_text,
+                    formatted_metadata_table,
+                    question_group_id,
+                )
             )
-
 
     state["documents"] = docs
     state["documents_after_metadata_filter"] = docs

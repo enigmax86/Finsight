@@ -32,15 +32,15 @@ def rag_in_depth(state: state.PersonaState):
 
 # fmt: off
 graph = StateGraph(state.PersonaState)
-graph.add_node(nodes.create_analysts.__name__, nodes.create_analysts)
+graph.add_node(nodes.create_persona.__name__, nodes.create_persona)
 graph.add_node(nodes.persona_only_node.__name__, nodes.persona_only_node)
 graph.add_node(nodes.persona_supervisor.__name__, nodes.persona_supervisor)
 graph.add_node(nodes.persona_aggregator.__name__)
 graph.add_node(rag_small.__name__,rag_small) ### Modify this
 graph.add_node(rag_in_depth.__name__,rag_in_depth) ### Modify this
 
-graph.add_edge(START, nodes.create_analysts.__name__)
-graph.add_edge(nodes.create_analysts.__name__, nodes.persona_supervisor.__name__)
+graph.add_edge(START, nodes.create_persona.__name__)
+graph.add_edge(nodes.create_persona.__name__, nodes.persona_supervisor.__name__)
 graph.add_edge(nodes.persona_supervisor.__name__, nodes.persona_only_node.__name__)
 graph.add_conditional_edges(
     nodes.persona_supervisor.__name__,

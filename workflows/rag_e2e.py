@@ -1,7 +1,7 @@
 from langgraph.graph import END, StateGraph, START
 
 import state, nodes, edges
-from config import WORKFLOW_SETTINGS, WORKFLOW_SETTINGS
+from config import WORKFLOW_SETTINGS
 
 # fmt: off
 graph = StateGraph(state.InternalRAGState)
@@ -118,6 +118,9 @@ if WORKFLOW_SETTINGS["check_hallucination"]:
     )
 
 if WORKFLOW_SETTINGS["grade_answer"]:
+    if not WORKFLOW_SETTINGS["check_hallucination"]:
+        graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.grade_answer.__name__)
+
     graph.add_conditional_edges(
         nodes.grade_answer.__name__, 
         edges.assess_answer,
