@@ -1,18 +1,21 @@
 from langgraph.graph import END, StateGraph, START
 
 import state, nodes, edges
-from config import WORKFLOW_SETTINGS, WORKFLOW_SETTINGS
+from config import WORKFLOW_SETTINGS
 
 # fmt: off
 graph = StateGraph(state.InternalRAGState)
 
-graph.add_node(nodes.generate_answer.__name__, nodes.generate_answer)
+graph.add_node(nodes.generate_answer_with_citation_state.__name__, nodes.generate_answer_with_citation_state)
 
 if WORKFLOW_SETTINGS["assess_graded_documents"] or WORKFLOW_SETTINGS["assess_metadata_filters"] or WORKFLOW_SETTINGS["check_hallucination"] or WORKFLOW_SETTINGS["grade_answer"]:
     graph.add_node(nodes.generate_web_answer.__name__, nodes.generate_web_answer)
     graph.add_node(nodes.search_web.__name__, nodes.search_web)
+    graph.add_node(nodes.grade_web_answer.__name__ , nodes.grade_web_answer)
 
     graph.add_edge(nodes.search_web.__name__, nodes.generate_web_answer.__name__)
+    graph.add_edge(nodes.generate_web_answer.__name__ , nodes.grade_web_answer.__name__)
+    graph.add_edge(nodes.grade_web_answer.__name__ , END)
 
 if WORKFLOW_SETTINGS["rewrite_with_hyde"]:
     graph.add_node("query_rewriter", nodes.rewrite_with_hyde)
@@ -44,7 +47,7 @@ if WORKFLOW_SETTINGS["metadata_filtering"]:
         elif WORKFLOW_SETTINGS["reranking"]:
             _ok_node = nodes.rerank_documents.__name__
         else:
-            _ok_node = nodes.generate_answer.__name__
+            _ok_node = nodes.generate_answer_with_citation_state.__name__
         graph.add_conditional_edges(
             "retriever",
             edges.assess_metadata_filter,
@@ -73,7 +76,7 @@ if WORKFLOW_SETTINGS["grade_documents"]:
             nodes.grade_documents.__name__,
             edges.assess_graded_documents,
             {
-                "enough_relevant_docs": nodes.rerank_documents.__name__ if WORKFLOW_SETTINGS["reranking"] else nodes.generate_answer.__name__,
+                "enough_relevant_docs": nodes.rerank_documents.__name__ if WORKFLOW_SETTINGS["reranking"] else nodes.generate_answer_with_citation_state.__name__,
                 "too_many_retries": nodes.search_web.__name__,
                 "retry": "query_rewriter",
             },
@@ -81,7 +84,7 @@ if WORKFLOW_SETTINGS["grade_documents"]:
     elif WORKFLOW_SETTINGS["reranking"]:
         graph.add_edge(nodes.grade_documents.__name__, nodes.rerank_documents.__name__)
     else:
-        graph.add_edge(nodes.grade_documents.__name__, nodes.generate_answer.__name__)
+        graph.add_edge(nodes.grade_documents.__name__, nodes.generate_answer_with_citation_state.__name__)
 
 if WORKFLOW_SETTINGS["reranking"]:
     graph.add_node(nodes.rerank_documents.__name__, nodes.rerank_documents)
@@ -89,10 +92,10 @@ if WORKFLOW_SETTINGS["reranking"]:
     if not WORKFLOW_SETTINGS["grade_documents"]:
         graph.add_edge("retriever", nodes.rerank_documents.__name__)
 
-    graph.add_edge(nodes.rerank_documents.__name__, nodes.generate_answer.__name__)
+    graph.add_edge(nodes.rerank_documents.__name__, nodes.generate_answer_with_citation_state.__name__)
 
 if not WORKFLOW_SETTINGS["reranking"] and not WORKFLOW_SETTINGS["grade_documents"]:
-    graph.add_edge("retriever", nodes.generate_answer.__name__)
+    graph.add_edge("retriever", nodes.generate_answer_with_citation_state.__name__)
 
 if WORKFLOW_SETTINGS["grade_answer"]:
     graph.add_node(nodes.grade_answer.__name__, nodes.grade_answer)
@@ -103,18 +106,21 @@ if WORKFLOW_SETTINGS["check_hallucination"]:
     else:
         graph.add_node("hallucination_checker", nodes.check_hallucination)
 
-    graph.add_edge(nodes.generate_answer.__name__, "hallucination_checker")
+    graph.add_edge(nodes.generate_answer_with_citation_state.__name__, "hallucination_checker")
     graph.add_conditional_edges(
         "hallucination_checker",
         edges.assess_hallucination,
         {
-            "retry": nodes.generate_answer.__name__,
+            "retry": nodes.generate_answer_with_citation_state.__name__,
             "too_many_retries": nodes.search_web.__name__,
             "no_hallucination": nodes.grade_answer.__name__ if WORKFLOW_SETTINGS["grade_answer"] else END,
         },
     )
 
 if WORKFLOW_SETTINGS["grade_answer"]:
+    if not WORKFLOW_SETTINGS["check_hallucination"]:
+        graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.grade_answer.__name__)
+
     graph.add_conditional_edges(
         nodes.grade_answer.__name__, 
         edges.assess_answer,
@@ -128,7 +134,7 @@ if WORKFLOW_SETTINGS["grade_answer"]:
 graph.add_edge("query_rewriter", "retriever")
 
 if not WORKFLOW_SETTINGS["grade_answer"] and not WORKFLOW_SETTINGS["check_hallucination"]:
-    graph.add_edge(nodes.generate_answer.__name__, END)
+    graph.add_edge(nodes.generate_answer_with_citation_state.__name__, END)
 # fmt: on
 
 rag_e2e = graph.compile()

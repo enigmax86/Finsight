@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
+from typing import Optional
 
 import state
 from llm import llm
@@ -12,6 +13,7 @@ class HallucinationGrade(BaseModel):
     binary_score: str = Field(
         description="Answer contains hallucination, 'yes' or 'no'"
     )
+    reason : Optional[str] = Field(default = None , description = "Reason for hallucination if binary score is 'Yes'")
 
 
 class HallucinationGraderInput(BaseModel):
@@ -80,6 +82,7 @@ def check_hallucination(state: state.InternalRAGState):
         {"answer": answer, "supporting_documents": supporting_documents}
     )
     hallucination_flag = score.binary_score  # type: ignore
+    hallucination_reason = score.reason
 
     if hallucination_flag == "yes":
         log_message(
@@ -87,12 +90,14 @@ def check_hallucination(state: state.InternalRAGState):
             f"question_group{question_group_id}",
         )
         state["answer_contains_hallucinations"] = True
+        state["hallucination_reason"] = hallucination_reason
     else:
         log_message(
             "---GRADE: ANSWER DOES NOT CONTAIN HALLUCINATIONS---",
             f"question_group{question_group_id}",
         )
         state["answer_contains_hallucinations"] = False
+        state["hallucination_reason"] = "None"
 
     state["hallucinations_retries"] = state.get("hallucinations_retries", 0)
     state["hallucinations_retries"] += 1

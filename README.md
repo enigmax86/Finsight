@@ -17,7 +17,7 @@ pip install -r requirements.txt
 
 3. Start the vector database server:
 ```bash
-python vector_server.py
+python vector_store.py
 ```
 
 ## 2. Main Application Server

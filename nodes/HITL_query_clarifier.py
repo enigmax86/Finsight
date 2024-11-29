@@ -439,7 +439,11 @@ def ask_clarifying_questions(state: state.OverallState):
     if clarifying_mcq is not None:
         clarifying_output += clarifying_mcq
     analysis_suggestions = None
-    if state["analysis_required"]:
+    
+    ## modify this
+    analysis_required: bool = state.get("fast_vs_slow",None) == "slow" or state.get("path_decided",None)=="analysis"
+    
+    if analysis_required:
         analysis_suggestions = analysis_suggestion_generator.invoke({'query': query}).analysis_suggestions
     return {"clarifying_questions": clarifying_output, "analysis_suggestions": analysis_suggestions}
 

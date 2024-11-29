@@ -1,6 +1,5 @@
 from langchain_core.runnables import RunnableConfig
 from langchain.callbacks.tracers import ConsoleCallbackHandler
-from enum import Enum
 
 BASE_DATA_DIRECTORY = "MultiData/base_data"
 
@@ -49,7 +48,9 @@ NUM_CHARTS = 5
 MAX_DOC_GRADING_RETRIES = 2
 MAX_METADATA_FILTERING_RETRIES = 2
 MAX_HALLUCINATION_RETRIES = 1
-MAX_ANSWER_GENERATION_RETRIES = 2
+MAX_ANSWER_GENERATION_RETRIES = 1
+
+METADATA_FILTER_INIT = ["company_name", "year"]  # ["company_name" , "year" , "topics"]
 
 # Max number of personas to create
 MAX_PERSONAS_GENERATED = 4
@@ -74,9 +75,9 @@ WORKFLOW_SETTINGS = {
     "grade_documents": True,
     "assess_graded_documents": True,
     "rewrite_with_hyde": True,
-    "check_hallucination": True,
+    "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": True,
+    "grade_answer": False,
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

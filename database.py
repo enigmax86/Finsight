@@ -232,6 +232,78 @@ class FinancialDatabase:
             return []
         finally:
             conn.close()
+    
+    def get_union_of_topics(self, metadata: Dict, global_set: Set[str]) -> Set[str]:
+        """
+        Get the union of all topics from the database based on the provided metadata filters.
+
+        Args:
+            metadata (dict): A dictionary containing 'company_name' and 'year' for filtering.
+            global_set (set): A global set of topics to return if no filters are applied.
+
+        Returns:
+            set: A set of unique topics based on the applied filters.
+        """
+        # If both company_name and year are None in metadata, return the global set of topics
+        if not metadata.get('company_name') and not metadata.get('year'):
+            return global_set
+
+        # Initialize an empty set to collect topics
+        topics_set = set()
+
+        # If company_name is provided, filter by company_name
+        if metadata.get('company_name'):
+            reports = self.get_reports_by_company(metadata['company_name'])
+        # If year is provided, filter by year
+        elif metadata.get('year'):
+            reports = self.get_reports_by_year(metadata['year'])
+        else:
+            # Retrieve all reports if no filters are applied
+            reports = self.get_all_reports()
+
+        # Loop through the reports and collect topics
+        for report in reports:
+            if report.get('topics'):
+                # Add topics from the current report to the topics set
+                topics_set.update(report['topics']) 
+
+        return topics_set
+    
+    def get_all_company_year_pairs(self) -> List[Dict]:
+        """
+        Retrieve all company-year pairs from the database.
+
+        Returns:
+            List[Dict]: A list of dictionaries where each dictionary contains a company name and its corresponding year.
+        """
+        conn = self.create_connection()
+        if not conn:
+            return []
+
+        try:
+            cursor = conn.cursor()
+            
+            # Query to select company_name and year columns
+            cursor.execute('SELECT company_name, year FROM sqlite ORDER BY company_name, year')
+
+            company_year_pairs = []
+            for row in cursor.fetchall():
+                company_name, year = row  # Unpack the tuple
+                company_year_pairs.append({
+                    "company_name": company_name,
+                    "filing_year": year  # We use "filing_year" as the field for year in the dictionary
+                })
+
+            return company_year_pairs
+
+        except Error as e:
+            print(f"Error retrieving company-year pairs: {e}")
+            return []
+        finally:
+            conn.close()
+
+
+  
 
 
 # Initialize the database

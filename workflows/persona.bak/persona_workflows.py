@@ -10,7 +10,7 @@ import state,nodes,edges
 ### PERSONA BASED ANALYSIS ###
 
 ## Change state.OverallState to the persona's relevant state
-## ENFORCE that create_analysts has run before
+## ENFORCE that create_persona has run before
 
 ## Persona_Centralised: The series setup
 ## Persona_parallel: explains itself @geet 

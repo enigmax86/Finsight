@@ -29,6 +29,7 @@ def rag1(state: state.InternalRAGState):
             "question_group_id": question_group_id,
         }
     )
+    print(f"\n\n {res} \n\n")
     answer = res["answer"]
     # citations = res["citations"]
     return {
@@ -57,6 +58,7 @@ def rag2(state: state.InternalRAGState):
     ).combined_question
     log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
     res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
+    print(f"\n\n {res} \n\n")
     answer = res["answer"]
     # citations = res["citations"]
 
@@ -88,6 +90,7 @@ def rag3(state: state.InternalRAGState):
     ).combined_question
     log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
     res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
+    print(f"\n\n {res} \n\n")
     answer = res["answer"]
     # citations = res["citations"]
 
@@ -111,8 +114,8 @@ graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
+# graph.add_node(nodes.ask_follow_up_questions.__name__,nodes.ask_follow_up_questions)
 
-graph.add_edge(START, nodes.expand_question.__name__)
 graph.add_edge(nodes.expand_question.__name__, nodes.decompose_question_v2.__name__)
 graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__])  # type: ignore
 graph.add_conditional_edges(
@@ -130,7 +133,9 @@ graph.add_conditional_edges(
     ]
 )
 graph.add_edge(rag3.__name__, nodes.combine_answers.__name__)
-graph.add_edge(nodes.combine_answers.__name__, END)
+graph.add_edge(nodes.combine_answers.__name__,nodes.append_citations.__name__)
+graph.add_edge(nodes.append_citations.__name__ , nodes.ask_follow_up_questions.__name__)
+graph.add_edge(nodes.ask_follow_up_questions.__name__,END)
 # fmt: on
 
 series_parallel = graph.compile()

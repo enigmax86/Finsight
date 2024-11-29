@@ -28,7 +28,7 @@ _10k_structure = """
 """
 
 _expansion_system_prompt1 = """
-You are an expert in query expansion and decomposition, specializing in processing financial 10-K documents. Your task is to:
+You are a finance expert. You are an expert in query expansion and decomposition, specializing in processing financial 10-K documents. Your task is to:
 
 1. **Expand Broad Terms**: Identify vague or broad terms in the user query (e.g., "financial performance," "risks," or "liabilities") and replace them with specific, actionable terms. Use the structure of 10-K documents {structure} and domain-specific terminology (e.g., revenue, operating expenses, debt).
 
@@ -36,7 +36,12 @@ You are an expert in query expansion and decomposition, specializing in processi
 
 3. **Ensure Context and Clarity**: Add necessary context, such as time frames (e.g., fiscal years or quarters), scope (e.g., entire document or specific sections), and granularity (e.g., high-level or detailed). Use the details about the documents present in the knowledge base in case the question expansion requires information about the documents. 
 
+4. List Other Companies and years : If the query requires terms like other companies , other tech companies , other years. You need to specify those terms by listing the specific names / years from the Document details. 
+Eg : In case of "other tech companies" find the names of all other tech companies from the names of the companies in the Documents details. 
+
 Documents details : {db_state} 
+
+- You can use the Document details if the query expansion task requires the information about some files ( company names or year ) in the knowledge base. 
 
 
 **Format**:
@@ -104,5 +109,5 @@ def expand_question(state: state.OverallState):
 
     log_message(f"Expanded question: {expanded_questions}")
 
-    state["expanded_question"] = expanded_questions
+    state["expanded_question"] = expanded_questions.elaborated_questions
     return state

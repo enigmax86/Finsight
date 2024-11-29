@@ -194,7 +194,7 @@ question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_
 
 _decomposer_system_prompt_v5 = """
 You are a question decomposition agent. Your task is to take a complex financial question and break it into a list of simpler questions that can be quickly answered. These simpler questions should focus on gathering the preliminary information required to address the original question or establish the foundational steps for solving it.
-The current year is 2024
+The current year is 2024 and you are given the 10-K documents for the companies involved.
 
 Guidelines:
 
@@ -202,7 +202,7 @@ Guidelines:
 2. The list of simpler questions does not need to fully address the original question. That can be handled in subsequent steps.
 3. If the original question is inherently simple and can be solved in one iteration, break it into the necessary questions to directly answer it.
 4. If the original question is complex, focus only on gathering the necessary foundational data or initial components.
-5. Strictly limit the number of questions to 5, no more than 5 questions should be output. 
+5. Strictly limit the number of questions to 5, no more than 5 questions should be output. You will be rewarded for asking lesser but relevant questions.
 6. Ensure the simpler questions align with financial concepts, such as comparing company metrics, calculating parameters, or retrieving data.
 7. Dont ask for definitions or meanings
 8. Every subquestion must explicitly reference the company, entity, or subject it pertains to, avoiding ambiguous or generic phrasing.
@@ -315,7 +315,7 @@ check_sufficient = sufficient_answer_prompt | llm.with_structured_output(
 
 _decomposer_system_prompt_v6 = """
 You are tasked with generating new, additional questions that help in answering a given original question. You will be provided with the original question and a set of subquetions related to the original question. 
-The current year is 2024
+The current year is 2024, and you are given the 10-K documents for the companies involved.
 Follow these steps:
 
 1. Based on the provided subquestions, generate additional, new questions that were not directly asked but are necessary and required in answering the original question. Assume that these subquestions are answered completely, and focus on areas for which we dont have information yet 
@@ -324,7 +324,7 @@ Follow these steps:
 4. Ask exactly for the financial terms mentioned in the original question, unless the other term requires some prior knowledge not available from the previous questions
 5. Dont ask irrelevant questions, stick to what the original question needs, and only add questions which havent been asked in the given subquestions. You will be tested for simplicity and ability to be conscise.
 6. Take it the subquestions have been answered completely, so dont ask any new questions based on comparing the results of the previous subquestions. Ask completely new subquestions on aspects of the main question which havent been asked yet
-7. Never give more than 5 questions, keep a upper bound at 5 questions, but just ask questions that you are sure will be required. 
+7. Never give more than 5 questions, keep a upper bound at 5 questions, but just ask questions that you are sure will be required. You will be rewarded for asking lesser but relevant questions.
 8. You will be penalised for extra questions which are either not relevant to the original question, or for which the information is already gotten from other questions
 9. Every subquestion must explicitly reference the company, entity, or subject it pertains to, avoiding ambiguous or generic phrasing.
 
@@ -371,7 +371,6 @@ What were General Motors’ net profit margins for the last three years?
 
 ##OUTPUT:
 ["What were Tesla’s annual operating expenses for the last three years?","What were General Motors’ annual operating expenses for the last three years?"]
-
 """
 
 question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
@@ -854,6 +853,7 @@ Combine the answers to the child questions with the next question to generate a 
 Ensure the response addresses the next question effectively by synthesizing the provided information.
 If the child answer for any question indicates any uncertainity, or 'I dont know', dont let it reflect in the final answer.
 Return only the combined answer, without additional context or the original child answers.
+
 """
 
 # Modified human prompt to include child questions, answers, and the follow-up question

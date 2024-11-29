@@ -8,10 +8,17 @@ from utils import log_message
 from datetime import datetime
 import config
 from langchain_core.messages import HumanMessage, AIMessage
-# from workflows.contregen_v2 import final_workflow_with_contregen_v2 as app
-from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
+from workflows.repeater import repeater as app
+# from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
 
-thread = {"configurable": {"thread_id": "1"}}
+initial_input = {"question": "What was the aggregate market value of Nike, Inc.'s (NKE) Class A and Class B common stock held by non-affiliates as of November 30, 2022?"}
+
+res = app.invoke(initial_input)
+
+print(res['answer'])
+
+
+# thread = {"configurable": {"thread_id": "1"}}
 
 # # # Run the graph until the first interruption
 # for event in app.stream(initial_input, thread, stream_mode="values"):
@@ -30,75 +37,76 @@ thread = {"configurable": {"thread_id": "1"}}
 #     {"clarifications":clarifications}
 # )
 # for event in app.stream(None, thread, stream_mode="values",subgraphs=True):
-#     print(event)
-#     # print(event[1]['final_answer'])
+#     pass
+    # print(event)
+    # print(event[1]['final_answer'])
 
 
 #########  ------------- Conversation Chatbot
 
-# Initialize the chatbot
-def chatbot():
-    log_message("Initializing Chatbot...")
-    folder_path = 'logs'
-    for filename in os.listdir(folder_path):
-        file_path = os.path.join(folder_path, filename)
-        if os.path.isfile(file_path):
-            os.remove(file_path)
+# # Initialize the chatbot
+# def chatbot():
+#     log_message("Initializing Chatbot...")
+#     folder_path = 'logs'
+#     for filename in os.listdir(folder_path):
+#         file_path = os.path.join(folder_path, filename)
+#         if os.path.isfile(file_path):
+#             os.remove(file_path)
     
-    # Thread for maintaining state
-    thread = {"configurable": {"thread_id": "1"}}
+#     # Thread for maintaining state
+#     thread = {"configurable": {"thread_id": "1"}}
     
-    # Conversation loop
-    while True:
-        # Get user input
-        user_query = input("You: ")
-        if user_query.lower() in {"exit", "quit"}:
-            print("Chatbot: Goodbye!")
-            break
+#     # Conversation loop
+#     while True:
+#         # Get user input
+#         user_query = input("You: ")
+#         if user_query.lower() in {"exit", "quit"}:
+#             print("Chatbot: Goodbye!")
+#             break
 
-        # Input to the workflow
-        input_data = {"question": user_query}
+#         # Input to the workflow
+#         input_data = {"question": user_query}
 
-        # Run the workflow
-        log_message("---PROCESSING QUERY---")
-        for event in app.stream(input_data, thread, stream_mode="values"):
-            print(f"Chatbot: {event}")
+#         # Run the workflow
+#         log_message("---PROCESSING QUERY---")
+#         for event in app.stream(input_data, thread, stream_mode="values"):
+#             print(f"Chatbot: {event}")
 
-        # Check for clarifying questions
-        state = app.get_state(thread).values
-        clarifying_questions = state.get("clarifying_questions", [])
-        clarifications = []
+#         # Check for clarifying questions
+#         state = app.get_state(thread).values
+#         clarifying_questions = state.get("clarifying_questions", [])
+#         clarifications = []
 
-        if clarifying_questions:
-            log_message("---ASKING USER FOR CLARIFICATIONS---")
-            for question in clarifying_questions:
-                user_response = input(f"Chatbot (Clarification needed): {question}: ")
-                clarifications.append(f"{question}: {user_response}")
+#         if clarifying_questions:
+#             log_message("---ASKING USER FOR CLARIFICATIONS---")
+#             for question in clarifying_questions:
+#                 user_response = input(f"Chatbot (Clarification needed): {question}: ")
+#                 clarifications.append(f"{question}: {user_response}")
 
-            # Update state with clarifications
-            app.update_state(thread, {"clarifications": clarifications})
+#             # Update state with clarifications
+#             app.update_state(thread, {"clarifications": clarifications})
 
-            # Resume the workflow with clarifications
-            log_message("---RESUMING WITH CLARIFICATIONS---")
-            for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-                print(f"Chatbot: {event}")
-            state=app.get_state(thread).values
-            question=state.get("question","")
-            final_answer=state.get("final_answer","")
-            print("--------------FINAL ANSWER-------------")
-            print(final_answer)
-            # data={
-            #     "time_stamp": datetime.now().isoformat() ,
-            #     "User":HumanMessage(content=question,role="User"),
-            #     "Chatbot":AIMessage(content=final_answer,role="Chatbot")
-            # }
-            # conversation_id=str(uuid.uuid4())
+#             # Resume the workflow with clarifications
+#             log_message("---RESUMING WITH CLARIFICATIONS---")
+#             for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+#                 print(f"Chatbot: {event}")
+#             state=app.get_state(thread).values
+#             question=state.get("question","")
+#             final_answer=state.get("final_answer","")
+#             print("--------------FINAL ANSWER-------------")
+#             print(final_answer)
+#             # data={
+#             #     "time_stamp": datetime.now().isoformat() ,
+#             #     "User":HumanMessage(content=question,role="User"),
+#             #     "Chatbot":AIMessage(content=final_answer,role="Chatbot")
+#             # }
+#             # conversation_id=str(uuid.uuid4())
 
-            # with open(f"conversational_history/{conversation_id}.json", "w") as file:
-            #     json.dump(data, file, indent=4)
+#             # with open(f"conversational_history/{conversation_id}.json", "w") as file:
+#             #     json.dump(data, file, indent=4)
 
-    log_message("Chatbot session ended.")
+#     log_message("Chatbot session ended.")
 
 
-if __name__ == "__main__":
-    chatbot()
+# if __name__ == "__main__":
+#     chatbot()

@@ -13,6 +13,7 @@ class QuestionNode:
         self.answer = None
         self.child_answers = []
         self.children = []
+        self.citations = []
 
     def add_child(self, child):
         self.children.append(child)
@@ -103,7 +104,7 @@ class OverallState(TypedDict):
     subquestion_store: Annotated[List[str],operator.add]
     # MIGHT REMOVE SOON
     question_tree_store: Annotated[List[QuestionNode], operator.add]
-    analysis_required: bool # yes or no
+    # analysis_required: bool # yes or no
     analysis_suggestions: List[str]     # Suggestions of Analysis types that can be done on query (to ask user)
     analysis_type: List[str]            # analyis types to be done after being selected by user
 
@@ -116,6 +117,11 @@ class OverallState(TypedDict):
     supervisor_scratchpad: str ## scratchpad for the supervisor. We could also make it annotated list?
     last_supervisor_decision: Optional[str]
     next_agent: Optional[str]
+    
+    fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
+    normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
+
+
 
 
 class InternalRAGState(TypedDict):
@@ -123,7 +129,7 @@ class InternalRAGState(TypedDict):
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
-    question_group_id: str
+    question_group_id: str 
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
@@ -137,9 +143,11 @@ class InternalRAGState(TypedDict):
     ]  # for combining all the documents in overall state
     no_of_retrievals: int
     metadata: dict
+    formatted_metadata : str
     doc_grading_retries: int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
+    hallucination_reason : str
     hallucinations_retries: int
     answer_generation_retries: int
     prev_node: str
@@ -153,7 +161,10 @@ class InternalRAGState(TypedDict):
     analysis_subresponses: Annotated[
         List[str], operator.add
     ]  # responses from prefetched retreiver responses
-    
+    topics_union_set : List[str]
+    rewritten_question : str
+
+
 
 class QuestionDecomposer(TypedDict):
     subquestions: Annotated[List[str], operator.add]
