@@ -11,33 +11,33 @@ from langchain_core.messages import HumanMessage, AIMessage
 from workflows.repeater import repeater as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
 
-initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
+initial_input = {"question": "What was the aggregate market value of Nike, Inc.'s (NKE) Class A and Class B common stock held by non-affiliates as of November 30, 2022?"}
 
-# res = app.invoke(initial_input)
+res = app.invoke(initial_input)
 
-# print(res['answer'])
+print(res['answer'])
 
 
-thread = {"configurable": {"thread_id": "1"}}
+# thread = {"configurable": {"thread_id": "1"}}
 
-# # Run the graph until the first interruption
-for event in app.stream(initial_input, thread, stream_mode="values"):
-    print(event)
-log_message("---ASKING USER FOR CLARIFICATION---")
-state=app.get_state(thread).values
-clarifying_questions=state["clarifying_questions"]
-clarifications = []
+# # # Run the graph until the first interruption
+# for event in app.stream(initial_input, thread, stream_mode="values"):
+#     print(event)
+# log_message("---ASKING USER FOR CLARIFICATION---")
+# state=app.get_state(thread).values
+# clarifying_questions=state["clarifying_questions"]
+# clarifications = []
 
-for question in clarifying_questions:
-    # log_message("CLARIFYING QUESTION:"+ str(question))
-    user_response = input(f"{question}: ")
-    clarifications.append(f"{question}: {user_response}")
-app.update_state(
-    thread,
-    {"clarifications":clarifications}
-)
-for event in app.stream(None, thread, stream_mode="values",subgraphs=True):
-    pass
+# for question in clarifying_questions:
+#     # log_message("CLARIFYING QUESTION:"+ str(question))
+#     user_response = input(f"{question}: ")
+#     clarifications.append(f"{question}: {user_response}")
+# app.update_state(
+#     thread,
+#     {"clarifications":clarifications}
+# )
+# for event in app.stream(None, thread, stream_mode="values",subgraphs=True):
+#     pass
     # print(event)
     # print(event[1]['final_answer'])
 

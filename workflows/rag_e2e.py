@@ -11,8 +11,11 @@ graph.add_node(nodes.generate_answer_with_citation_state.__name__, nodes.generat
 if WORKFLOW_SETTINGS["assess_graded_documents"] or WORKFLOW_SETTINGS["assess_metadata_filters"] or WORKFLOW_SETTINGS["check_hallucination"] or WORKFLOW_SETTINGS["grade_answer"]:
     graph.add_node(nodes.generate_web_answer.__name__, nodes.generate_web_answer)
     graph.add_node(nodes.search_web.__name__, nodes.search_web)
+    graph.add_node(nodes.grade_web_answer.__name__ , nodes.grade_web_answer)
 
     graph.add_edge(nodes.search_web.__name__, nodes.generate_web_answer.__name__)
+    graph.add_edge(nodes.generate_web_answer.__name__ , nodes.grade_web_answer.__name__)
+    graph.add_edge(nodes.grade_web_answer.__name__ , END)
 
 if WORKFLOW_SETTINGS["rewrite_with_hyde"]:
     graph.add_node("query_rewriter", nodes.rewrite_with_hyde)

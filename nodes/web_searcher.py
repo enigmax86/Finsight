@@ -41,7 +41,7 @@ def search_web(state):
             docs
         )  # Assume docs is a list of strings or has content directly
         web_results = Document(page_content=web_results)
-        documents = web_results
+        documents = [web_results]
 
     # Wrap the final results in a Document
     # web_results = Document(page_content=web_results)

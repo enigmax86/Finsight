@@ -34,7 +34,7 @@ re_write_prompt_answergrader = ChatPromptTemplate.from_messages(
         ("system", _system_prompt_answergrader),
         (
             "human",
-            "Here is the initial question: \n\n {question}. Here is the generated answer: \n\n{answer}. Here is the reason for insufficiency: {reason}. \n Formulate an improved question.",
+            "Here is the initial question: \n\n {question}. \n\n Here is the generated answer: \n\n{answer}. Here is the reason for insufficiency: \n\n {reason}. \n Formulate an improved question.",
         ),
     ]
 )
@@ -48,7 +48,7 @@ re_write_prompt_gradedocs = ChatPromptTemplate.from_messages(
         ("system", _system_prompt_gradedocs),
         (
             "human",
-            "Here is the initial question: \n\n {question}. Here is the reason for the documents to be graded irrelevant: {reason}. \n Formulate an improved question.",
+            "Here is the initial question: \n\n {question}. \n\n Here is the reason for the documents to be graded irrelevant: {reason}. \n\n Formulate an improved question.",
         ),
     ]
 )

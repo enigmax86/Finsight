@@ -4,7 +4,7 @@ import state, config, nodes
 from retriever import retriever
 from utils import log_message
 from .quant_qual import qq_classifier
-from config import METADATA_FILTER_INIT
+from config import METADATA_FILTER_INIT , MAX_METADATA_FILTERING_RETRIES , MAX_DOC_GRADING_RETRIES
 
 
 def metadata_fallback(
@@ -16,12 +16,14 @@ def metadata_fallback(
     else:
         if len(metadata_filters) == 0:
             pass
+        elif metadata_retries == MAX_METADATA_FILTERING_RETRIES:
+            metadata_filters = []
         elif metadata_retries != 0:
             metadata_filters.pop()
-        elif doc_grading_retries == 1:
-            metadata_filters.pop()
-        elif doc_grading_retries == 2:
+        elif doc_grading_retries ==  MAX_DOC_GRADING_RETRIES:
             metadata_filters = []
+        elif doc_grading_retries!=0 :
+            metadata_filters.pop()
         else:
             pass
 
@@ -40,7 +42,7 @@ def retrieve_documents(state: state.InternalRAGState):
 
     question = clean_question_for_bm25(state["question"])
     documents = state.get("documents", ["None"])
-    metadata_filters = state.get("metadata_filters", ["company_name", "year", "intra"])
+    metadata_filters = state.get("metadata_filters",METADATA_FILTER_INIT )
     metadata_retries = state.get("metadata_retries", 0)
     doc_grading_retries = state.get("doc_grading_retries", 0)
     metadata_filters = metadata_fallback(
@@ -76,6 +78,8 @@ def retrieve_documents(state: state.InternalRAGState):
             config.NUM_DOCS_TO_RETRIEVE,
         )
 
+    if len(docs) == 0:
+        state['metadata_retries'] +=1
     state["documents"] = docs
     state["original_question"] = state.get("original_question", question)
     return state
@@ -92,8 +96,12 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     metadata = state["metadata"]
     documents = state.get("documents", ["None"])
     metadata_filters = state.get("metadata_filters", METADATA_FILTER_INIT)
+    
     metadata_retries = state.get("metadata_retries", 0)
     doc_grading_retries = state.get("doc_grading_retries", 0)
+    answer_grading_retries = state.get('answer_generation_retries',0)
+    if metadata_filters != METADATA_FILTER_INIT and not metadata_retries and not doc_grading_retries and not answer_grading_retries:
+        metadata_filters = METADATA_FILTER_INIT
     metadata_filters = metadata_fallback(
         metadata_filters, documents, metadata_retries, doc_grading_retries
     )
@@ -159,6 +167,8 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     #     quant_que, config.NUM_DOCS_TO_RETRIEVE, metadata_filter=formatted_metadata_table
     # )
 
+    if len(docs) == 0:
+        state['metadata_retries'] +=1
     state["documents"] = docs
     state["documents_after_metadata_filter"] = docs
     state["prev_node"] = nodes.retrieve_documents_with_metadata.__name__
@@ -315,7 +325,7 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
             docs.extend(
                 qq_helper(question, formatted_metadata_text, formatted_metadata_table, question_group_id)
             )
-            
+
 
     state["documents"] = docs
     state["documents_after_metadata_filter"] = docs
