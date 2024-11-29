@@ -38,25 +38,21 @@ def build_question_tree(
 ):
     if depth > max_depth:
         return None  # Stop building beyond max depth
-
-    # Create a node for the current question
-    
     
     current_node = QuestionNode(parent_question=parent_question, question=question, layer=depth)
-    
-    if(parent_question==None):
-        if(sufficient):
-            questions_str='\n'.join(list_subquestions)
-            subquestions = question_decomposer_v6.invoke({"question": question,"sub_ques":questions_str}).decomposed_questions
-        else:
-            subquestions = question_decomposer_v5.invoke(
-                {"question": question}
-            ).decomposed_questions
+    if (depth==max_depth):
+        return current_node
 
-    # If no subquestions or if the decomposition fails to produce new questions
-    if not subquestions or subquestions[0] == question:
-        return current_node  # Leaf node: no further decomposition
+    # Create a node for the current question
 
+    if(sufficient):
+        questions_str='\n'.join(list_subquestions)
+        subquestions = question_decomposer_v6.invoke({"question": question,"sub_ques":questions_str}).decomposed_questions
+    else:
+        subquestions = question_decomposer_v5.invoke(
+            {"question": question}
+        ).decomposed_questions
+        
     # Recursively build child nodes for each subquestion
     for subquestion in subquestions:
         child_node = build_question_tree(
