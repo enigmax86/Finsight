@@ -95,7 +95,6 @@ def extract_metadata_1(state: state.InternalRAGState):
         "metadata": {
             "company_name": company_name,
             "year": filing_year,
-            "is_table_value": False,
             # "topics": topics,
         },
     }

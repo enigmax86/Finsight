@@ -84,7 +84,7 @@ _create_analyst_prompt = """You are tasked with creating a set of expert analyst
 5. Assign one analyst to each theme. The analyst is as specialised as mandated by the question and theme."""
 
 
-def create_analysts(state: state.OverallState):
+def create_persona(state: state.OverallState):
     """Creates Analysts"""
     question = state["question"]
     max_analysts = state["max_analysts"]

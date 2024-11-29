@@ -38,7 +38,7 @@ def _rag_subgraph(state: state.InternalRAGState):
     }
 
 
-def _naive_rag_subgraph(state: state.InternalRAGState):
+def _standalone_rag_subgraph(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     answer = rag_e2e.invoke(
         {"question": state["question"], "question_group_id": question_group_id}[
@@ -74,10 +74,15 @@ def _web_subgraph(state: state.InternalRAGState):
         "clarifying_questions": [],
     }
 
+def dummy_KPI(state):
+    log_message("--- Entered Analysis ---")
+    return {}
 
-# fmt: off
+def dummy_persona(state):
+    log_message("--- Entered Persona ---")
+    return {}
 
-
+#fmt off
 # Main Path
 graph = StateGraph(state.OverallState)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
@@ -87,12 +92,13 @@ graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2
 graph.add_node(nodes.ask_clarifying_questions.__name__,nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__,nodes.refine_query)
 graph.add_node("rag", _rag_subgraph)
-graph.add_node("naive_rag", _naive_rag_subgraph)
+graph.add_node("standalone_rag", _standalone_rag_subgraph)
+# graph.add_node("naive_rag", _naive_rag_subgraph)
 graph.add_node("web_path", _web_subgraph)
 graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
 graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
-graph.add_node("KPI_analyst", nodes.generate_answer)
-graph.add_node("persona_rag", nodes.generate_answer)
+graph.add_node("KPI_analyst", dummy_KPI)
+graph.add_node("persona", dummy_persona)
 
 graph.add_edge(START, nodes.check_safety.__name__)
 graph.add_conditional_edges(
@@ -116,6 +122,7 @@ graph.add_conditional_edges(
     edges.path_decided,
     {
         nodes.ask_clarifying_questions.__name__:nodes.ask_clarifying_questions.__name__,
+        "rag":"standalone_rag",
         "web_path":"web_path",
         nodes.general_llm.__name__:nodes.general_llm.__name__,
     }
@@ -133,17 +140,21 @@ graph.add_conditional_edges(
     edges.naive_or_complex,
     {
         "analysis": "KPI_analyst",
-        "persona_rag": "persona_rag",
-        "naive_rag": "naive_rag",
+        "persona": "persona",
+        # "naive_rag": "naive_rag",
+        "rag": "standalone_rag",
         nodes.decompose_question_v2.__name__:nodes.decompose_question_v2.__name__,
     }
 )
 graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups, ["rag"]) # type: ignore
 graph.add_edge("rag", nodes.combine_answers.__name__)
-graph.add_edge("naive_rag", END)
+graph.add_edge("standalone_rag", END)
+# graph.add_edge("naive_rag", END)
 graph.add_edge(nodes.general_llm.__name__,END)
 graph.add_edge("web_path", END)
 graph.add_edge(nodes.combine_answers.__name__, END)
+graph.add_edge("KPI_analyst", END)
+graph.add_edge("persona", END)
 # fmt: on
 
 # Set up memory

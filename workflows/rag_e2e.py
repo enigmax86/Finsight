@@ -1,7 +1,7 @@
 from langgraph.graph import END, StateGraph, START
 
 import state, nodes, edges
-from config import WORKFLOW_SETTINGS, WORKFLOW_SETTINGS
+from config import WORKFLOW_SETTINGS
 
 # fmt: off
 graph = StateGraph(state.InternalRAGState)

@@ -6,14 +6,16 @@ load_dotenv()
 from utils import log_message
 import config
 # from workflows.final_workflow_without_hallucinator import final_workflow as app
-from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
+from workflows.split_path_decider import split_path_decider as app
 
 ques = input("User: ")
 # ques = "Compare the RnD activities of Apple and Google, and how do these affect the future outlook of the companies."
 initial_input = {
     "question": ques,
     "max_analysts": 3,
-    "analysis_required": "no"
+    # "analysis_required": "no",
+    "fast_vs_slow": "slow",
+    "normal_vs_research": "research",
 }  # "Compare the Research and Development expenses of Apple and Google"}
 
 # Thread

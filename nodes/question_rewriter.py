@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from utils import log_message
@@ -58,6 +60,7 @@ question_rewriter3 = re_write_prompt_gradedocs | llm | StrOutputParser()
 
 ### Not using rewrite_question
 
+
 def rewrite_question(state: state.InternalRAGState):
     """
     Transform the query to produce a better question.
@@ -74,9 +77,9 @@ def rewrite_question(state: state.InternalRAGState):
     question = state["original_question"]
     documents = state["documents"]
     loop_step = state.get("loop_step", 0)
-    prev_node = state.get("prev_node","")
-    answer = state.get("answer","")
-    insufficiency_reason = state.get("insufficiency_reason","")
+    prev_node = state.get("prev_node", "")
+    answer = state.get("answer", "")
+    insufficiency_reason = state.get("insufficiency_reason", "")
 
     # Re-write question
     if prev_node == "grade_answer":
@@ -140,25 +143,27 @@ def rewrite_with_hyde(state: state.InternalRAGState):
 
     # Generate hypothetical document and re-write question based on it
     # better_question = hyde_rewriter.invoke({"question": question})
-    hyde_better_question = hyde_rewriter.invoke({"question": question}).Hyde_ans
+    def get_hyde_question() -> str:
+        return hyde_rewriter.invoke({"question": question}).Hyde_ans
 
-    # better_question = better_question + 'xxxxxxxxxx'
+    def get_rewritten_question() -> str:
+        if prev_node == nodes.grade_answer.__name__:
+            return question_rewriter2.invoke(
+                {"question": question, "answer": answer, "reason": insufficiency_reason}
+            )
+        elif prev_node == nodes.grade_documents.__name__:
+            return question_rewriter3.invoke(
+                {"question": question, "reason": irrelevancy_reason}
+            )
+        else:
+            return question_rewriter.invoke({"question": question})
 
-    # rewriting_question = question_rewriter.invoke({"question": question})
+    with ThreadPoolExecutor() as executor:
+        hyde_question_future = executor.submit(get_hyde_question)
+        rewritten_question_future = executor.submit(get_rewritten_question)
 
-    if prev_node == nodes.grade_answer.__name__:
-        rewriting_question = question_rewriter2.invoke(
-            {"question": question, "answer": answer, "reason": insufficiency_reason}
-        )
-        # print(f"answer: {answer} \n reason: {insufficiency_reason} \n rewriting_question : {rewriting_question}")
-
-    elif prev_node == nodes.grade_documents.__name__:
-        rewriting_question = question_rewriter3.invoke(
-            {"question": question, "reason": irrelevancy_reason}
-        )
-
-    else:
-        rewriting_question = question_rewriter.invoke({"question": question})
+        hyde_better_question = hyde_question_future.result()
+        rewriting_question = rewritten_question_future.result()
 
     better_question = hyde_better_question + "xxxxxxxxxx" + rewriting_question
 
@@ -166,5 +171,5 @@ def rewrite_with_hyde(state: state.InternalRAGState):
         "question": better_question,
         "metadata_retries": metadata_retries,
         "prev_node": nodes.rewrite_with_hyde.__name__,
-        "rewritten_question" : rewriting_question ,
+        "rewritten_question": rewriting_question,
     }
