@@ -2,10 +2,6 @@ from dotenv import load_dotenv
 import os
 
 load_dotenv()
-os.environ['LANGCHAIN_TRACING_V2'] = 'true'
-os.environ['LANGCHAIN_ENDPOINT'] = "https://api.smith.langchain.com"
-os.environ['LANGCHAIN_API_KEY'] = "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" #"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"
-os.environ['LANGCHAIN_PROJECT'] = "pathway-testing-04"
 
 from utils import log_message
 import config
