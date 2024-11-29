@@ -30,8 +30,6 @@ MULTI_SERVER_PORT = 8080
 
 # Number of documents to retrieve from the vector store
 NUM_DOCS_TO_RETRIEVE = 5
-NUM_DOCS_TO_RETRIEVE_TABLE = 2
-NUM_DOCS_TO_RETRIEVE_KV = 30
 
 # Number of retries for anthropic
 MAX_RETRIES_ANTHROPIC = 5
@@ -72,7 +70,7 @@ WORKFLOW_SETTINGS = {
     "query_expansion": False,
     "metadata_filtering": True,
     "assess_metadata_filters": True,
-    "metadata_filtering_with_quant_qual": True,
+    "metadata_filtering_with_quant_qual": False,
     "reranking": False,
     "grade_documents": True,
     "assess_graded_documents": True,
@@ -81,7 +79,6 @@ WORKFLOW_SETTINGS = {
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": True,
     "grade_web_answer": False,
-    "with_table_for_quant_qual": True
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

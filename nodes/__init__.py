@@ -1,7 +1,7 @@
 from .document_grader import grade_documents
 from .document_reranker import rerank_documents
-# from .document_retriever import retrieve_documents, retrieve_documents_with_metadata
-from .document_retriever import retrieve_documents, retrieve_documents_with_metadata, retrieve_documents_with_quant_qual
+from .document_retriever import retrieve_documents, retrieve_documents_with_metadata
+# from .document_retriever import retrieve_documents, retrieve_documents_with_metadata, retrieve_documents_with_quant_qual
 from .answer_generator import (
     generate_answer,
     generate_web_answer,

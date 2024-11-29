@@ -71,7 +71,6 @@ def grade_documents(state: state.InternalRAGState):
     reasons = [res["reason"] for res in results if res["grade"] == "no"]
 
     concatenated_reasons = " | ".join(reasons)
-    filtered_docs.extend(state["documents_with_kv"])
     return {
         "documents": filtered_docs,
         "irrelevancy_reason": concatenated_reasons,
