@@ -115,6 +115,9 @@ if WORKFLOW_SETTINGS["check_hallucination"]:
     )
 
 if WORKFLOW_SETTINGS["grade_answer"]:
+    if not WORKFLOW_SETTINGS["check_hallucination"]:
+        graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.grade_answer.__name__)
+
     graph.add_conditional_edges(
         nodes.grade_answer.__name__, 
         edges.assess_answer,
