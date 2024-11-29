@@ -78,6 +78,7 @@ WORKFLOW_SETTINGS = {
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": False,
+    "grade_web_answer": False,
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {
