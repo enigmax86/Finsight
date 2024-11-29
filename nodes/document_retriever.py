@@ -136,23 +136,6 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
                 )
             )
 
-    # TODO: Enable this after the indexing part is done
-    # Quantitative and Qualitative Query
-    # _res = qq_converter.invoke({"question": question})
-    # quant_que = res.quantitative_part
-    # qual_que = res.qualitative_part
-    # formatted_metadata_text = formatted_metadata + " && variant == `\"{'text'}\"`"
-    # formatted_metadata_table = (
-    #     formatted_metadata
-    #     + " && (variant == `\"{'table'}\"` || variant == `\"{'text','table'}\"`)"
-    # )
-    # docs_text = retriever.similarity_search(
-    #     qual_que, config.NUM_DOCS_TO_RETRIEVE, metadata_filter=formatted_metadata_text
-    # )
-    # docs_table = retriever.similarity_search(
-    #     quant_que, config.NUM_DOCS_TO_RETRIEVE, metadata_filter=formatted_metadata_table
-    # )
-
     if len(docs) == 0:
         state["metadata_retries"] += 1
     state["documents"] = docs
