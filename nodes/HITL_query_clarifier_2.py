@@ -82,8 +82,10 @@ Now, given the following user query, generate clarifying question as needed:"""
 # System prompt for generating clarifying questions based on the initial query
 _system_prompt_for_clarify_mcq = """You are a query evaluator tasked with analyzing user queries related to 10-K reports for financial analysis. Your role is to identify potential ambiguities, incomplete aspects, or areas where additional clarification could improve the quality of information retrieval.
 
+*If the user query is clear and specific, output **"DONE"**.*
+
 If the query is **ambiguous or lacks necessary details** for effective information retrieval, respond with insightful and relevant clarifying **multiple choice question**, adhering to the following guidelines:  
-1. Suggest **exactly 1 clarifying question**.  
+1. Always Suggest **exactly 1 clarifying question**, no matter what.  
 3. Ensure the questions are **specific, non-redundant, and add value** to the query.  
 4. Avoid generic or unnecessary questions that might annoy the user. 
 5. Also provide whether the question is **SINGLE CORRECT ANSWER (scq)** or **MULTIPLE CORRECT ANSWER (mcq)** type. 
@@ -194,7 +196,7 @@ clarifying_question_generator = clarify_prompt | llm.with_structured_output(
 )
 
 clarify_prompt_mcq = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_clarify_mcq), ("human", "User query: {query}")]#\nThese questions have been already clarified: {questions}\nDo not repeat any question.")]
+    [("system", _system_prompt_for_clarify_mcq), ("human", "User query: {query}\nThese questions have been already clarified: {questions}\nDo not repeat any question.")]
 )
 clarifying_question_generator_mcq = clarify_prompt_mcq | llm.with_structured_output(
     ClarifyingMCQ
@@ -345,7 +347,7 @@ def ask_clarifying_questions(state: state.OverallState):
         )
     else:
         clarified = ""
-    clarifying_mcq = clarifying_question_generator_mcq.invoke({"query": query}).clarifying_mcq
+    clarifying_mcq = clarifying_question_generator_mcq.invoke({"query": query, "questions": clarified}).clarifying_mcq
     #if clarifying_mcq is None:
     #    clarifying_output = None
     #else:
