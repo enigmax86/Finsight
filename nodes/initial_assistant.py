@@ -51,7 +51,6 @@ def process_query(state: state.OverallState):
             for msg in state["messages"][-config.NUM_PREV_MESSAGES :]
         )
 
-
     new_query = state["question"]
     new_message = HumanMessage(role="User", content=new_query)
     log_message(f"User : {new_query}")

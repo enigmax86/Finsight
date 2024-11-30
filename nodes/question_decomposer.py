@@ -8,6 +8,7 @@ from config import NUM_PREV_MESSAGES
 import state
 from state import QuestionNode
 from llm import llm
+from retriever import cache_retreiver
 
 
 def get_questions_and_answers_by_layer(
@@ -272,6 +273,16 @@ What were General Motors’ net profits for the last five years?: General Motors
 Example 2:
 
 ##INPUT
+Question: In fiscal year 2023, what was the net cash provided by operating activities for Electronic Arts (EA)? Additionally, how much did EA spend on research and development in fiscal year 2023 according to their financial 10-K documents and reports
+"What was the net cash provided by operating activities for Electronic Arts (EA) in fiscal year 2023?: The net cash provided by operating activities for Electronic Arts (EA) in fiscal year 2023 totaled $1,520 million, which represents an increase from $1,397 million in 2022.",
+"What was the total amount spent by Electronic Arts (EA) on research and development in fiscal year 2023?: In fiscal year 2023, Electronic Arts (EA) spent a total of **$2,328 million** on research and development, which represents 31% of their net revenue."
+##Output:
+"justification" "The first subquestion and answer fully answer about the net cash for operating activites, and the second pair answers about the Research and development expense, hence the original question is answered'
+"sufficient_answer": "Yes"
+
+Example 3:
+
+##INPUT
 Question: How do the profitability and revenue growth rates of Tesla and General Motors compare over the last five years?
 What were Amazon’s revenues for the last five years?: Amazon’s revenues were $469 billion in 2022, $469 billion in 2021, and $386 billion in 2020, $469 billion in 2019, and $386 billion in 2023.
 What were Microsoft’s revenues for the last five years?: Microsoft’s revenues were $168 billion in 2022, $168 billion in 2021, and $143 billion in 2020, $469 billion in 2019, and $386 billion in 2023.
@@ -279,7 +290,7 @@ What were Microsoft’s revenues for the last five years?: Microsoft’s revenue
 "justification": "The subquestions provide sufficient data for the revenues of the companies over the last five years. While the question refers to Tesla and General Motors, the provided answers can still be logically used to compare the revenue growth.",
 "sufficient_answer": "Yes"
 
-Example 3:
+Example 4:
 
 ##INPUT
 Question: How do the market capitalizations of Meta and Netflix compare as of 2023?
@@ -289,7 +300,7 @@ What is Netflix’s market capitalization as of 2023?: Netflix’s market capita
 "justification": "The subquestions provide the market capitalization of both companies as of 2023, which fully addresses the original question"
 "sufficient_answer": "Yes"
 
-Example 4:
+Example 5:
 
 ##INPUT
 Question: What is the debt-to-equity ratio of IBM and Oracle, and how has it changed over the last five years?
@@ -949,10 +960,6 @@ answers_combination_prompt = ChatPromptTemplate.from_messages(
         ("system", _answer_combiner_system_prompt),
         (
             "human",
-            "Context: {image_desc}"
-        ),
-        (
-            "human",
             """Here are the decomposed questions and their answers: {decomposed_qa_pairs}
 
 Here is the original question: {original_question}""",
@@ -1207,7 +1214,6 @@ def combine_answers(state: state.OverallState):
         {
             "original_question": original_question,
             "decomposed_qa_pairs": decomposed_qa_pairs,
-            "image_desc": state.get("image_desc", ""),
         }
     )
     combined_answer = combined_answer.combined_answer
@@ -1283,3 +1289,86 @@ def combine_answer_v3(state: state.OverallState):
         "messages": [AIMessage(role="Chatbot", content=combined_answer)],
         "clarifying_questions": [],
     }
+
+## SEMANTIC CACHING
+
+class CacheSufficient(BaseModel):
+    """The Construct to determine if there is an answer which fully answers the question or not"""
+
+    index: int = Field(
+        description="Gives back the index of the right answer"
+    )
+
+cache_answer_system = """
+You are a question answer validation agent. 
+
+Follow these instructions
+1. Your job is to look at the given question and the set of possible answers given, and then choose which answer completely answers the question
+2. Return the answer number that it comes with
+3. If there is no answer which answers every part of the question well, then return -1
+
+Here are some examples
+
+Example 1
+##INPUT: 
+Question: "What was Apple's total revenue for the fiscal year 2023?"
+Answers:
+0.Apple's total revenue for fiscal year 2023 was $15 billion.
+
+
+###OUTPUT: 0
+
+Example 1
+##INPUT:
+Question: "What was Apple's total revenue for the fiscal year 2023?"
+Answers:
+0.Microsoft's total revenue for fiscal year 2023 was $15 billion.
+1.Google's total revenue for fiscal year 2023 was $20 billion.
+2.Apple's net expense on RnD is $5 billion.
+
+###OUTPUT: -1
+
+Now do it for this input
+
+"""
+
+# Modified human prompt to include child questions and answers
+cache_answer_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", cache_answer_system),
+        (
+            "human",
+            """##INPUT
+Question:{question}
+Answers:
+{answers}
+
+##OUTPUT: """,
+        ),
+    ]
+)
+
+cache_answer = cache_answer_prompt | llm.with_structured_output(
+    CacheSufficient
+)
+
+def cache_retreiver_call(query):
+    docs=cache_retreiver.similarity_search(query,3)
+    answers_str=[f"{no}. {i.metadata['answer']}" for no,i in enumerate(docs)]
+    index=cache_answer.invoke(
+        {
+            "question":query,
+            "answers":'\n'.join(answers_str)
+        }
+    ).index
+
+    if index==-1:
+        return 'No'
+
+    else:
+        entry=docs[index]
+        answer=entry.metadata['answer']
+        final={'answer':answer}
+
+    return final
+    

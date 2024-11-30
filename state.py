@@ -174,6 +174,8 @@ class InternalRAGState(TypedDict):
     query_type : Literal['Quantitative', 'Qualitative']
     urls: List[str]
     web_searched: bool
+    
+
     image_url: str
 
 
