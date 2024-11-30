@@ -220,7 +220,7 @@ def aggregate1(state: state.OverallState):
 
     new_question = combine_questions_v3(qa_pairs, main_question)
     answered = check_sufficient.invoke(
-        {"question": new_question, "qa_pairs": qa_pairs}
+        {"question": new_question, "qa_pairs": '\n'.join(qa_pairs)}
     ).sufficient_answer
 
     return {
@@ -250,7 +250,7 @@ def aggregate2(state: state.OverallState):
     new_question = combine_questions_v3(qa_pairs, main_question)
 
     answered = check_sufficient.invoke(
-        {"question": new_question, "qa_pairs": qa_pairs}
+        {"question": new_question, "qa_pairs": '\n'.join(qa_pairs)}
     ).sufficient_answer
 
     return {
