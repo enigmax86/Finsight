@@ -109,7 +109,7 @@ class OverallState(TypedDict):
     analysis_type: List[str]            # analyis types to be done after being selected by user
 
     clarifying_questions: Annotated[List[Dict], operator.add]
-    clarifications: List[Dict]
+    clarifications: List[str]
     
     # Supervisor for the task decomposing supervisor
     ## either fix circular imports

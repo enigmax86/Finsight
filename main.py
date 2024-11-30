@@ -54,20 +54,15 @@ while True:
 
         # Display the question and handle response based on the type
         if question_type in ["multiple-choice", "single-choice"] and question_options:
-            print(f"{question_text}\nOptions: {', '.join(question_options)}")
+            idx = list(range(1,len(question['options'])+1))
+            options = '\n'.join([f"({i}) {option}" for i, option in zip(idx, question['options'])])
+            user_response = input(f"{question['question']}\nOptions:\n{options}\nChoose any option: ").replace(" ", "").split(',')
+            answers = "; ".join([question['options'][int(i)-1] for i in user_response])
+            clarifications.append(answers)
         else:
-            print(question_text)
-
-        # Get the user's response
-        user_response = input("Your response: ")
-
-        # Append the response to clarifications
-        clarifications.append({
-            "question": question_text,
-            "response": user_response,
-            "question_type": question_type
-        })
-
+            user_response = input(f"{question['question']}: ")
+            clarifications.append(user_response)
+            
         # Update the state with the user's clarifications
         app.update_state(thread, {"clarifications": clarifications})
     else:
@@ -79,7 +74,8 @@ while True:
         print(event)
 
     # print(event[1]['final_answer'])
-
+for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+    print(event)
 
 # #########  ------------- Conversation Chatbot
 
