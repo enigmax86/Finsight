@@ -138,5 +138,28 @@ def image_to_description(image_path):
     # Extract the description
     description = response.choices[0].message.content
     # print(f"Desription: {description}")
-    return description
+    return base64_image, description
 
+def block_urls(urls, block_list, allow_list):
+    """
+    Block urls based on block_list and allow_list
+
+    Args:
+        urls (List[str]): List of urls
+        block_list (List[str]): List of urls to block
+        allow_list (List[str]): List of urls to allow
+
+    Returns:
+        List[str]: List of urls after blocking
+    """
+    query_urls = []
+    new_urls = []
+    for i in range(len(urls)):
+        if sum([urls[i] in block_domain for block_domain in block_list]):
+            continue
+        if sum([urls[i] in allow_domain for allow_domain in allow_list]):
+            new_urls.append(urls[i])
+        else:
+            query_urls.append(urls[i])
+            
+    return query_urls, new_urls

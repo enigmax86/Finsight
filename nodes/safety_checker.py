@@ -51,9 +51,9 @@ query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
 def check_safety(state: state.OverallState):
     log_message("---CHECKING FOR HARMFUL CONTENT---")
     query = state["question"]
-    image_desc = image_to_description(state.get("image_path", ""))
+    image_url, image_desc = image_to_description(state.get("image_path", ""))
     safety_output = query_safety_checker.invoke({"query": query, "image_desc": image_desc})
-
+    print(safety_output)
     # ##### log_tree part
     # curr_node = nodes.check_safety.__name__
     # prev_node = state.get("prev_node" , "START")
@@ -69,4 +69,5 @@ def check_safety(state: state.OverallState):
         "question": safety_output.modified_query,
         "final_answer": "I am unable to answer this question.",
         "image_desc": image_desc,
+        "image_url": image_url,
     }

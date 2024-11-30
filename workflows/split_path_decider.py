@@ -41,7 +41,7 @@ graph.add_conditional_edges(
     edges.route_initial_query,
     {
         nodes.general_llm.__name__: nodes.general_llm.__name__,
-        nodes.path_decider.__name__: nodes.split_path_decider_1.__name__
+        nodes.split_path_decider_1.__name__: nodes.split_path_decider_1.__name__
     }
 )
 graph.add_conditional_edges(
@@ -58,7 +58,7 @@ graph.add_conditional_edges(
         nodes.ask_clarifying_questions.__name__,
         edges.refine_query_or_not,
         {
-            nodes.decompose_question_v2.__name__: nodes.decompose_question_v2.__name__,
+            "decompose": nodes.decompose_question_v2.__name__,
             nodes.refine_query.__name__: nodes.refine_query.__name__
         }
 )

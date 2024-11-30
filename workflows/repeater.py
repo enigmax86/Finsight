@@ -287,13 +287,13 @@ def aggregate3(state: state.OverallState):
 
 
 graph = StateGraph(state.OverallState)
-graph.add_node(nodes.process_query.__name__, nodes.process_query)
-graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
-graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
+#graph.add_node(nodes.process_query.__name__, nodes.process_query)
+#graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
+#graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
 
-# graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
-# graph.add_node(decomposer_node_2.__name__, decomposer_node_2)
-# graph.add_node(decomposer_node_3.__name__, decomposer_node_3)
+graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
+graph.add_node(decomposer_node_2.__name__, decomposer_node_2)
+graph.add_node(decomposer_node_3.__name__, decomposer_node_3)
 
 graph.add_node(aggregate1.__name__, aggregate1)
 graph.add_node(aggregate2.__name__, aggregate2)
