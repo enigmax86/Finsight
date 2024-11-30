@@ -18,7 +18,7 @@ initial_input = {
     # "question": "In the 2023 financial reports of Alphabet Inc., the parent company of Google, what specific factors led to the growth in Google Services' operating income and what percentage did Google Cloud revenues increase by during the same year? Please provide insights into the overall financial performance and strategic developments that drove these results, as outlined in the company's 10-K documents for the year 2023."
     # "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
     # "question": "What was the Total Demand creation expense for NIKE for year ending May 31, 2023"
-    "question": "How many employees did apple have globally as of June 30, 2023?"
+    # "question": "How many employees did apple have globally as of June 30, 2023?"
     # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
     # "question": "What are the key software-enabled services General Motors(GM)  offers in its vehicles in 2023?"
     "question": "In the 2023 financial reports for Microsoft and Google, what was the percentage of Microsoft's total revenue that came from Intelligent Cloud and how much did it increase from last year. what is  the percentage increase in Google Cloud revenues from the last year."
