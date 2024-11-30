@@ -52,9 +52,12 @@ def check_safety(state: state.OverallState):
     log_message("---CHECKING FOR HARMFUL CONTENT---")
     query = state["question"]
     image_path = state.get("image_path", "")
-    if config.WORKFLOW_SETTINGS["vision"]:
+    
+    if not config.WORKFLOW_SETTINGS["vision"]:
         image_path = ""
-    image_url, image_desc = image_to_description()
+        
+    image_url, image_desc = image_to_description(image_path)
+    
     safety_output = query_safety_checker.invoke({"query": query, "image_desc": image_desc})
     print(safety_output)
     # ##### log_tree part
