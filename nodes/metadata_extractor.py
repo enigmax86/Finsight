@@ -5,7 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
 from database import FinancialDatabase
 
-import state
+import state , nodes
 from llm import llm
 from config import GLOBAL_SET_OF_FINANCE_TERMS
 
@@ -240,6 +240,7 @@ def extract_metadata(state: state.InternalRAGState):
             "year": filing_year,  # year_string / "None" / None
             "topics": valid_topics,  # list / empty list
         },
+        "prev_node" : nodes.extract_metadata.__name__
     }
 
 

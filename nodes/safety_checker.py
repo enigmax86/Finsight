@@ -1,9 +1,9 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-from utils import log_message
+from utils import log_message, image_to_description
 
-import state
+import state, nodes
 from llm import llm
 
 
@@ -34,6 +34,7 @@ _system_prompt_for_safety = """You are a safety checker tasked with identifying 
 
 3. **Output Specification**:
     - If the query is harmful, output nothing.
+    - Your output should remain a query if it was initially a query. It should not convert a query or a task into a statement. Don't modify the query, output_original if the image information is being used.
     - If it is a statement or greeting, output the original query.
     - If it is a question and can't be made strictly professional, output nothing.
     - Otherwise, provide the refined, professional query.
@@ -41,7 +42,7 @@ _system_prompt_for_safety = """You are a safety checker tasked with identifying 
 """
 
 safety_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_safety), ("human", "User query: {query}")]
+    [("system", _system_prompt_for_safety), ("human", "Context: {image_desc}"), ("human", "Query: {query}")],
 )
 
 query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
@@ -50,9 +51,22 @@ query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
 def check_safety(state: state.OverallState):
     log_message("---CHECKING FOR HARMFUL CONTENT---")
     query = state["question"]
-    safety_output = query_safety_checker.invoke({"query": query})
+    image_desc = image_to_description(state.get("image_path", ""))
+    safety_output = query_safety_checker.invoke({"query": query, "image_desc": image_desc})
+
+    # ##### log_tree part
+    # curr_node = nodes.check_safety.__name__
+    # prev_node = state.get("prev_node" , "START")
+    # # state["question"] = better_question
+    # # state["metadata_retries"] = metadata_retries
+    # # state["rewritten_question"] = rewriting_question
+    # state['modifie']
+    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
+    # state["prev_node"] = curr_node
+    # #####
     return {
         "modified_query": safety_output.modified_query,
         "question": safety_output.modified_query,
         "final_answer": "I am unable to answer this question.",
+        "image_desc": image_desc,
     }

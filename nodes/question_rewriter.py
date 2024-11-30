@@ -136,8 +136,11 @@ def rewrite_with_hyde(state: state.InternalRAGState):
 
     metadata_retries = state["metadata_retries"]
     if (
-        len(state["documents"]) == 0
-        and prev_node == nodes.retrieve_documents_with_metadata.__name__
+        len(state["documents"]) + len(state.get("documents_with_kv", [])) == 0
+        and (prev_node == nodes.retrieve_documents_with_metadata.__name__
+             or 
+             prev_node == nodes.retrieve_documents_with_quant_qual.__name__
+        )
     ):
         metadata_retries += 1
 
@@ -166,6 +169,16 @@ def rewrite_with_hyde(state: state.InternalRAGState):
         rewriting_question = rewritten_question_future.result()
 
     better_question = hyde_better_question + "xxxxxxxxxx" + rewriting_question
+
+    # ##### log_tree part
+    # curr_node = nodes.rewrite_with_hyde.__name__
+    # prev_node = state.get("prev_node" , "START")
+    # state["question"] = better_question
+    # state["metadata_retries"] = metadata_retries
+    # state["rewritten_question"] = rewriting_question
+    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
+    # state["prev_node"] = curr_node
+    # #####
 
     return {
         "question": better_question,

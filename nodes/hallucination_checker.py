@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from typing import Optional
 
-import state
+import state , nodes
 from llm import llm
 from utils import log_message
 
@@ -101,5 +101,12 @@ def check_hallucination(state: state.InternalRAGState):
 
     state["hallucinations_retries"] = state.get("hallucinations_retries", 0)
     state["hallucinations_retries"] += 1
+
+    # ##### log_tree part
+    # curr_node = nodes.check_hallucination.__name__
+    # prev_node = state.get("prev_node" , "")
+    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
+
+    # #####
 
     return state

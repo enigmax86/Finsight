@@ -1,6 +1,9 @@
 import aiohttp
 import asyncio
 from datetime import datetime, timezone
+import os
+import openai
+import base64
 
 from langgraph.graph.graph import CompiledGraph
 from langchain_core.runnables.graph import MermaidDrawMethod
@@ -71,3 +74,69 @@ def get_from_tools(name,lst):
 def get_closest_from_analysts(name, lst):
     """TODO: perhaps just do a soft search over roles"""
     return 
+
+
+def image_to_description(image_path):
+    if not image_path:
+        return ""
+
+    client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+    THIS_MODEL = "gpt-4o"
+    # Function to encode the image
+    def encode_image(image_path):
+        with open(image_path, "rb") as image_file:
+            return base64.b64encode(image_file.read()).decode('utf-8')
+
+    # image_path = "image.png"
+
+    # Getting the base64 string
+    base64_image = encode_image(image_path)
+
+    # Send the request to the API
+    response = client.chat.completions.create(
+            model=THIS_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": [
+                        {"type": "text",
+                        "text": """
+                        You are a part of the financial assistant built by our team. Your goal is to describe what is in the image provided as a file to the greatest detail possible. If it contains any numbers or has informatics, ypu should include that in your description. If it has any text, please include that as well. No information is too small. Please provide a detailed description of the image.
+                        You should include every little detail you can see in the image.
+                        You need to keep in mind that every text and number in the image is important.
+                        
+                        It should include:
+                        - Detailed description of the image in high detail
+                        - Text in the image - Don't miss any text with explanation and analysis
+                        - Numbers in the image - This is very important - These should be understandable to the user individually like not just random numbers but it should be explained
+                        - Detailed Analysis of the details in the image
+                        
+                        Strictly follow all the instructions given above.
+                        """
+                        }
+                    ],
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type":"text",
+                            "text": "Do your job on the image"
+                            },
+                        {
+                            "type": "image_url",
+                            "image_url": 
+                                {
+                                    "url": f"data:image/jpeg;base64,{base64_image}"
+                                }
+                        }
+                    ]
+                }
+            ],
+        )
+    # print(f"response: {response}")
+    # Extract the description
+    description = response.choices[0].message.content
+    # print(f"Desription: {description}")
+    return description
+

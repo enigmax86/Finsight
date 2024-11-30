@@ -2,7 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
-
+.sh
 # C extensions
 *.so
 
@@ -184,3 +184,4 @@ experiments/indexing/*
 financial_reports.db
 exposekeys.sh
 hub/
+testing2.py

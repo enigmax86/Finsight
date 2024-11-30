@@ -110,4 +110,12 @@ def expand_question(state: state.OverallState):
     log_message(f"Expanded question: {expanded_questions}")
 
     state["expanded_question"] = expanded_questions.elaborated_questions
+
+    # ##### log_tree part
+    # curr_node = nodes.expand_question.__name__
+    # prev_node = state.get("prev_node" , "START")
+    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
+
+    # state["prev_node"] = curr_node
+    # #####
     return state

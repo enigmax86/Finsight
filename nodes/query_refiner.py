@@ -20,22 +20,21 @@ final_query_generator = final_query_prompt | llm
 
 
 def refine_query(state: state.OverallState):
+    # Fetch clarifying questions and responses from the state
     clarifying_questions = state["clarifying_questions"]
     query = state["question"]
     clarifications = state["clarifications"]
 
-    # Combine clarifying questions and responses for LLM refinement
+    # Process clarifying questions and responses into a structured format
     combined_clarifications = " | ".join(
-        f"Q: {q} A: {a}" for q, a in zip(clarifying_questions, clarifications)  if type(q) == str
-    ) 
-    combined_clarifications += " | "
-    combined_clarifications += " | ".join(
-        f"Q: {q['question']} A: {a}" for q, a in zip(clarifying_questions, clarifications) if type(q) != str
+        f"Q: {q['question']}   A: {a}"
+        for q, a in zip(clarifying_questions, clarifications)
     )
     # Generate the final refined query using the original query and the combined clarifications
     final_query = final_query_generator.invoke(
         {"original_query": query, "clarifications": combined_clarifications}
     )
+    
     log_message("----FINAL REFINED QUERY FOR RETRIEVAL---")
     log_message("----" + final_query.content)
 

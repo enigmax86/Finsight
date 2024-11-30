@@ -12,13 +12,12 @@ import openparse
 from pypdf import PdfReader
 from .static_metadata import *
 from .dynamic_metadata import *
-import json
 
 db = FinancialDatabase()
 db.reset_database()
 
-os.environ["TESSDATA_PREFIX"] = "/home/ganeshr/miniconda3/envs/harshit/share/tessdata/"
-os.environ["OPENAI_API_KEY"] = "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"
+os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata"
+
 
 class CustomOpenParse(OpenParse):
     """
@@ -67,7 +66,7 @@ class CustomOpenParse(OpenParse):
                                         "quarter": quarter,
                                         "topic": response.topic,
                                         "item_10K": response.item_10K,
-                                        "is_table_value": True,
+                                        "is_table_value": "true",
                                         "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
                                     },
                                 )
@@ -84,7 +83,7 @@ class CustomOpenParse(OpenParse):
                                         "quarter": quarter,
                                         "topic": response.topic,
                                         "item_10K": response.item_10K,
-                                        "is_table_value": False,
+                                        "is_table_value": "false",
                                         "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
                                     },
                                 )
@@ -105,7 +104,7 @@ class CustomOpenParse(OpenParse):
                                             "quarter": quarter,
                                             "topic": "Other",
                                             "item_10K": "Other",
-                                            "is_table_value": False,
+                                            "is_table_value": "false",
                                             "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
                                         },
                                     )
@@ -128,7 +127,7 @@ class CustomOpenParse(OpenParse):
                                         "quarter": quarter,
                                         "topic": response.topic,
                                         "item_10K": response.item_10K,
-                                        "is_table_value": False,
+                                        "is_table_value": "false",
                                         "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
                                     },
                                 )
@@ -149,7 +148,7 @@ class CustomOpenParse(OpenParse):
                                             "quarter": quarter,
                                             "topic": "Other",
                                             "item_10K": "Other",
-                                            "is_table_value": False,
+                                            "is_table_value": "false",
                                             "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
                                         },
                                     )
@@ -174,7 +173,7 @@ class CustomOpenParse(OpenParse):
                                     "quarter": quarter,
                                     "topic": response.topic,
                                     "item_10K": None,
-                                    "is_table_value": False,
+                                    "is_table_value": "false",
                                     "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
                                 },
                             )
@@ -195,7 +194,7 @@ class CustomOpenParse(OpenParse):
                                         "quarter": quarter,
                                         "topic": "Other",
                                         "item_10K": None,
-                                        "is_table_value": False,
+                                        "is_table_value": "false",
                                         "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
                                     },
                                 )
@@ -286,7 +285,8 @@ if __name__ == "__main__":
     )
     doc_store.run_server(
         VECTOR_STORE_HOST,
-        VECTOR_STORE_PORT,
+        5000,
         # threaded=True,
         with_cache=True,
+        cache_backend=pw.persistence.Backend.filesystem("./Cache-keyval-str"),
     )

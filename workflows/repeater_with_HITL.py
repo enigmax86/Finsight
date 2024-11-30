@@ -295,6 +295,10 @@ graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
+graph.add_node(nodes.identify_missing_reports.__name__, nodes.identify_missing_reports)
+graph.add_node(nodes.download_missing_reports.__name__ , nodes.download_missing_reports
+               )
+graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
 
 graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
 graph.add_node(decomposer_node_2.__name__, decomposer_node_2)
@@ -317,8 +321,8 @@ graph.add_conditional_edges(
     edges.route_initial_query,
     {
         nodes.ask_clarifying_questions.__name__: nodes.ask_clarifying_questions.__name__,
-        "end_workflow": END,
-    },
+        nodes.general_llm.__name__:nodes.general_llm.__name__
+    }
 )
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
@@ -329,11 +333,13 @@ graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
     edges.refine_query_or_not,
     {
-        "decompose": decomposer_node_1.__name__,
+        "decompose": nodes.identify_missing_reports.__name__,
         nodes.refine_query.__name__: nodes.refine_query.__name__,
     },
 )
-graph.add_edge(nodes.refine_query.__name__, decomposer_node_1.__name__)
+graph.add_edge(nodes.identify_missing_reports.__name__  , nodes.download_missing_reports.__name__)
+graph.add_edge(nodes.download_missing_reports.__name__ , decomposer_node_1.__name__)
+graph.add_edge(nodes.refine_query.__name__, nodes.ask_clarifying_questions.__name__)
 graph.add_conditional_edges(
     decomposer_node_1.__name__, edges.repeat_1, [rag_1_time.__name__]
 )
@@ -366,6 +372,7 @@ graph.add_conditional_edges(decomposer_node_3.__name__, edges.repeat_3)
 graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
 graph.add_edge(aggregate3.__name__, nodes.combine_answer_v3.__name__)
 graph.add_edge(nodes.combine_answer_v3.__name__, END)
+graph.add_edge(nodes.general_llm.__name__,END)
 
 # fmt: on
 # Set up memory
@@ -373,5 +380,5 @@ from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
 repeater_with_HITL = graph.compile(
-    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
+    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__ , nodes.download_missing_reports.__name__] 
 )
