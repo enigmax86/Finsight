@@ -211,6 +211,8 @@ generate_answer_from_kpis_prompt = ChatPromptTemplate.from_template(
 3. Make sure that you don't provide any unnecessary information.
 4. Make sure that you don't use any facts that are not provided/inferred from the given KPIs.
 
+NOTE: You will be strictly punished if you provide any information that is not provided or cannot be inferred from the information provided.
+
 Here are the KPIs calculated for the companies:
 {kpis}
 
