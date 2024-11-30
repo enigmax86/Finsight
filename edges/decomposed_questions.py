@@ -13,8 +13,6 @@ def send_decomposed_questions(state: state.OverallState):
     """
     log_message("---SEND DECOMPOSED QUESTIONS---")
     image_url = state.get("image_url", "")
-    print("Sending decomposed questions to RAG")
-    print("Image URL: ", image_url)
     questions = state["decomposed_questions"]
     return [Send("rag", {"question": question, "image_url": image_url}) for question in questions]
 
@@ -26,8 +24,6 @@ def send_decomposed_question_groups(state: state.OverallState):
     """
     log_message("---SEND DECOMPOSED QUESTION GROUPS---")
     image_url = state.get("image_url", "")
-    print("Sending decomposed question groups to RAG")
-    print("Image URL: ", image_url)
     question_groups = state["decomposed_question_groups"]
     return [Send("rag", {"question_group": group, "image_url": image_url}) for group in question_groups] 
 

@@ -10,19 +10,12 @@ import config
 from langchain_core.messages import HumanMessage, AIMessage
 # from workflows.repeater_with_HITL import repeater_with_HITL as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
-from workflows.rag_e2e import rag_e2e as app
+from workflows.repeater_with_HITL import repeater_with_HITL as app
 
 ####### Debugging ####
 
 initial_input = {
-    # "question": "In the 2023 financial reports of Alphabet Inc., the parent company of Google, what specific factors led to the growth in Google Services' operating income and what percentage did Google Cloud revenues increase by during the same year? Please provide insights into the overall financial performance and strategic developments that drove these results, as outlined in the company's 10-K documents for the year 2023."
-    # "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
-    # "question": "What was the Total Demand creation expense for NIKE for year ending May 31, 2023"
-    # "question": "Give me the revenue of apple for 2021 , 2025 and msft for 2022 , 2023?"
-    "question" : "Where does donald trumpt live ?"
-    # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
-    # "question": "What are the key software-enabled services General Motors(GM)  offers in its vehicles in 2023?"
-    # "question": "What were Apple's total employee count and why it is small?"
+    "question": "How many employees did apple have globally as of June 30, 2023?"
 }
 
 # res = app.invoke(initial_input)
@@ -45,9 +38,8 @@ while True:
     # Get the latest state
     state = app.get_state(thread).values
     clarifying_questions = state.get("clarifying_questions", [])
-
     # Check if the last clarifying question exists and requires clarification
-    if clarifying_questions and clarifying_questions[-1]["question_type"] != "none" and len(clarifying_questions) <3:
+    if clarifying_questions and clarifying_questions[-1]["question_type"] != "none" and len(clarifying_questions)<3:
         question = clarifying_questions[-1]
         question_text = question.get("question", "")
         question_options = question.get("options", None)
@@ -77,23 +69,34 @@ while True:
 
     # Run the graph to generate subsequent clarifying questions
     for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-        # print(event)
-        pass
+        print(event)
+state=app.get_state(thread).values
+analysis_suggestions=state.get("analysis_suggestions",[])
+path_decided=state.get("path_decided","")
+if path_decided=="analysis":
+    analysis_or_not=input("Do you want to get analysis done for a particular year/company?(Y/N)")
+    if analysis_or_not.strip()=="y":
+        combined_metadata=state["combined_metadata"]
+        options=[{x.company_name:x.filing_year} for x in combined_metadata]
+        analysis_subject=input(f"Select the company/yearyou want to run analysis on : {options}")
+        analysis_topic=input(f"Select the type of analysis you want to get done: {analysis_suggestions}")
+        app.update_state(thread,{"analysis_topic":analysis_topic, "analysis_subject":analysis_subject})
+
 
 for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-    # print(event)
-    pass
+    print(event)
 state = app.get_state(thread).values
 missing_company_year_pairs = state.get("missing_company_year_pairs", [])
 reports_to_download=[]
 if missing_company_year_pairs:
     for x in missing_company_year_pairs:
-        company=x["company_name"]
+        company=x["company_year"]
         year=x["filing_year"]
         print(f"We dont have data for {company} for year {year}")
         response_download=input("Do you want to download it from the web? (Y/N)")
         if response_download.strip() == "y":
             reports_to_download.append(x)
+        
 if reports_to_download:
     app.update_state(thread, {"reports_to_download":reports_to_download})
 for event in app.stream(None, thread, stream_mode="values", subgraphs=True):

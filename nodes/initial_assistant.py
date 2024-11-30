@@ -1,5 +1,5 @@
-from langchain_core.messages import HumanMessage
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.prompts import ChatPromptTemplate, HumanMessagePromptTemplate
 from pydantic import BaseModel, Field
 
 import state
@@ -36,17 +36,6 @@ Respond strictly in the following format:
 """
 
 
-decision_prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", _system_prompt),
-        (
-            "human",
-            "Conversation history: \n\n {conversation_history} \n\n New query: {image_desc} {question}",
-        ),
-    ]
-)
-query_decider = decision_prompt | llm.with_structured_output(QueryDraftDecision)
-
 
 def process_query(state: state.OverallState):
     num_messages = len(state["messages"])
@@ -62,15 +51,41 @@ def process_query(state: state.OverallState):
             for msg in state["messages"][-config.NUM_PREV_MESSAGES :]
         )
 
+
     new_query = state["question"]
     new_message = HumanMessage(role="User", content=new_query)
     log_message(f"User : {new_query}")
     log_message("-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----")
-
-    # Invoke the LLM for decision-making and query drafting
-    decision_data = query_decider.invoke(
-        {"conversation_history": conversation_history, "question": new_query, "image_desc": state.get("image_desc", "")}
-    )
+    image_url = state.get("image_path", "")
+    if (image_url!=""):
+        image_url = f"data:image/jpeg;base64,{image_url}"
+        decision_prompt = ChatPromptTemplate.from_messages(
+            [
+                ("system", _system_prompt),
+                ("human", "Conversation history: {conversation_history}\nImage URL: {image_url}\nQuestion: {new_query}"),
+            ],
+        )
+        query_decider = decision_prompt | llm.with_structured_output(QueryDraftDecision)
+        # Invoke the LLM for decision-making and query drafting
+        decision_data: QueryDraftDecision = query_decider.invoke({
+            "conversation_history": conversation_history,
+            "new_query": new_query,
+            "image_url": image_url,
+        })
+    else:
+        decision_prompt = ChatPromptTemplate.from_messages(
+            [
+                ("system", _system_prompt),
+                ("human", "Conversation history: {conversation_history}\nQuestion: {new_query}"),
+            ]
+        )
+        query_decider = decision_prompt | llm.with_structured_output(QueryDraftDecision)
+        # Invoke the LLM for decision-making and query drafting
+        decision_data: QueryDraftDecision = query_decider.invoke({
+            "conversation_history": conversation_history,
+            "new_query": new_query,
+        })
+    
 
     # print(decision_data)
     

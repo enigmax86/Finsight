@@ -78,7 +78,7 @@ def get_closest_from_analysts(name, lst):
 
 def image_to_description(image_path):
     if not image_path:
-        return ""
+        return "", ""
 
     client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
     THIS_MODEL = "gpt-4o"
