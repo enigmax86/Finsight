@@ -137,7 +137,6 @@ class InternalRAGState(TypedDict):
     analysis_question_groups: List[str]
     answer: str
     documents: List[Document]
-    documents_with_kv: List[Document]
     documents_after_metadata_filter: List[Document]
     combined_documents: Annotated[
         List[Document], operator.add

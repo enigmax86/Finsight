@@ -149,11 +149,11 @@ def grade_web_answer(state: state.InternalRAGState):
         return {"answer" : web_answer}
 
 
-    web_answer_grader.invoke({"question" : question  , "rag_answer" : rag_answer , "web_answer": web_answer} )
+    res = web_answer_grader.invoke({"question" : question  , "rag_answer" : rag_answer , "web_answer": web_answer} )
 
     try:
-        rag_score = web_answer_grader.rag_score 
-        web_score = web_answer_grader.web_score 
+        rag_score = res.rag_score 
+        web_score = res.web_score 
 
         log_message(
             f"RAG Answer Score: {rag_score}, Web Answer Score: {web_score}",
