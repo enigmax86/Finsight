@@ -79,9 +79,11 @@ WORKFLOW_SETTINGS = {
     "rewrite_with_hyde": True,
     "check_hallucination": True,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": True,
-    "grade_web_answer": True,
-    "with_table_for_quant_qual": False
+    "grade_answer": False,
+    "grade_web_answer": False,
+    "with_table_for_quant_qual": False,
+    "with_site_blocker": False,
+    "vision": True,
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {
