@@ -325,7 +325,7 @@ def ask_clarifying_questions(state: state.OverallState):
     
     if analysis_required:
         analysis_suggestions = analysis_suggestion_generator.invoke({'query': query}).analysis_suggestions
-    return {"clarifying_questions": clar_out, "analysis_suggestions": analysis_suggestions}
+    return {"clarifying_questions": [clar_out], "analysis_suggestions": analysis_suggestions}
 
 class AnalysisSuggestion(BaseModel):
     analysis_suggestions: Optional[List[str]] = Field(

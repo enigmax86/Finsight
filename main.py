@@ -15,40 +15,58 @@ initial_input = {"question": "How did Google perform financially?"}
 
 # res = app.invoke(initial_input)
 
-print(res['answer'])
+# print(res['answer'])
 
 
-# thread = {"configurable": {"thread_id": "1"}}
+thread = {"configurable": {"thread_id": "1"}}
 
-# # # Run the graph until the first interruption
-# for event in app.stream(initial_input, thread, stream_mode="values"):
-#     print(event)
-# log_message("---ASKING USER FOR CLARIFICATION---")
-# state=app.get_state(thread).values
-# clarifying_questions=state["clarifying_questions"]
-# clarifications = []
+# Initialize clarifications list
+clarifications = []
 
-if clarifying_questions and clarifying_questions[-1]["question_type"]!="none":
-    question = clarifying_questions[-1]
-    # log_message("CLARIFYING QUESTION:"+ str(question))
-    user_response = input(f"{question}: ")
-    clarifications.append(f"{question}: {user_response}")
-app.update_state(
-    thread,
-    {"clarifications":clarifications}
-)
+# Run the graph until the first interruption
+for event in app.stream(initial_input, thread, stream_mode="values"):
+    print(event)
+
+log_message("---ASKING USER FOR CLARIFICATION---")
+
 while True:
-    for event in app.stream(None, thread, stream_mode="values",subgraphs=True):
-        print(event)
-    if clarifying_questions and clarifying_questions[-1]["question_type"]!="none":
+    # Get the latest state
+    state = app.get_state(thread).values
+    clarifying_questions = state.get("clarifying_questions", [])
+
+    # Check if the last clarifying question exists and requires clarification
+    if clarifying_questions and clarifying_questions[-1]["question_type"] != "none":
         question = clarifying_questions[-1]
-        # log_message("CLARIFYING QUESTION:"+ str(question))
-        user_response = input(f"{question}: ")
-        clarifications.append(f"{question}: {user_response}")
-    app.update_state(
-        thread,
-        {"clarifications":clarifications}
-    )
+        question_text = question.get("question", "")
+        question_options = question.get("options", None)
+        question_type = question.get("question_type", "direct-answer")
+
+        # Display the question and handle response based on the type
+        if question_type in ["multiple-choice", "single-choice"] and question_options:
+            print(f"{question_text}\nOptions: {', '.join(question_options)}")
+        else:
+            print(question_text)
+
+        # Get the user's response
+        user_response = input("Your response: ")
+
+        # Append the response to clarifications
+        clarifications.append({
+            "question": question_text,
+            "response": user_response,
+            "question_type": question_type
+        })
+
+        # Update the state with the user's clarifications
+        app.update_state(thread, {"clarifications": clarifications})
+    else:
+        log_message("No further clarifications required.")
+        break
+
+    # Run the graph to generate subsequent clarifying questions
+    for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+        print(event)
+
     # print(event[1]['final_answer'])
 
 

@@ -3,7 +3,7 @@ import state, nodes
 def refine_query_or_not(state: state.OverallState):
     clarifying_questions = state["clarifying_questions"]
     if not clarifying_questions or clarifying_questions[-1]["question_type"]=="none" or  len(clarifying_questions)>3:
-        return nodes.decompose_question_v2.__name__
+        return "decompose"
     else:
         return nodes.refine_query.__name__
 
