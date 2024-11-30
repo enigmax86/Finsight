@@ -62,23 +62,23 @@ _system_prompt_for_clarify = """You are a highly precise query evaluator special
 }}
 
 **Example 2:**
-**User Query:** *"Can you provide insights on Apple's revenue trends?"*
+**User Query:** *"Can you provide insights on Apple's revenue?"*
 **Response:** 
 
 ```json
 {{
     "question_type": "multiple-choice",
-    "question": "What aspects of Apple's revenue trends should the analysis focus on?",
-    "options": ["Year-on-year trends", "Quarterly trends", "Segment-wise revenue"]
+    "question": "For what year do you want Apple's revenue insights?",
+    "options": ["2023", "2022", "2021"]
 }}
 **Example 3:**
-**User Query:** *"How has Amazon's operating margin evolved over time?"*
+**User Query:** *"What is Amazon's operating margin?"*
 **Response:** 
 ```json
 {{
     "question_type": "single-choice",
-    "question": "What time frame should the analysis focus on?",
-    "options": ["Past 3 years", "Past 5 years", "Specific fiscal periods"]
+    "question": "What year do you want Amazon's operating margin for?",
+    "options": ["2023", "2021", "2022"]
 }}
 **Example 4:**
 **User Query:** *"What is Microsoft's strategy for addressing environmental risks?"*
@@ -281,6 +281,14 @@ analysis_suggestion_prompt = ChatPromptTemplate.from_messages(
 analysis_suggestion_generator = analysis_suggestion_prompt | llm.with_structured_output(
     AnalysisSuggestion
 )
+def type_of_analysis(state:state.OverallState):
+    question=state["question"]
+    topics=analysis_suggestion_generator.invoke({
+        "query":question
+    }).analysis_suggestions
+    return {
+        "analysis_suggestions":topics
+    }
 
 class AnalysisQuestion(BaseModel):
     analysis_question: Optional[str] = Field(

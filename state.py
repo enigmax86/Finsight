@@ -109,7 +109,7 @@ class OverallState(TypedDict):
     # analysis_required: bool # yes or no
     analysis_suggestions: List[str]     # Suggestions of Analysis types that can be done on query (to ask user)
     analysis_type: List[str]            # analyis types to be done after being selected by user
-
+    
     clarifying_questions: Annotated[List[Dict], operator.add]
     clarifications: List[Dict]
     
