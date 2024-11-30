@@ -77,6 +77,8 @@ class OverallState(TypedDict):
     final_answer: str
     final_answer_with_citations: str
     combined_documents: Annotated[List[Document], operator.add]
+    missing_company_year_pairs : List[dict]
+    reports_to_download : List[dict]
 
     db_state: List[dict]
 
@@ -109,7 +111,7 @@ class OverallState(TypedDict):
     analysis_type: List[str]            # analyis types to be done after being selected by user
 
     clarifying_questions: Annotated[List[Dict], operator.add]
-    clarifications: List[str]
+    clarifications: List[Dict]
     
     # Supervisor for the task decomposing supervisor
     ## either fix circular imports
@@ -120,7 +122,7 @@ class OverallState(TypedDict):
     
     fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
     normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
-
+    # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
     image_desc: str
 
@@ -165,7 +167,6 @@ class InternalRAGState(TypedDict):
     ]  # responses from prefetched retreiver responses
     topics_union_set : List[str]
     rewritten_question : str
-    query_type : Literal['Quantitative', 'Qualitative']
 
 
 

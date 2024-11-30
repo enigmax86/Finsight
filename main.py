@@ -24,7 +24,7 @@ initial_input = {
     # "question": "What were Apple's total employee count and why it is small?"
 }
 
-res = app.invoke(initial_input)
+# res = app.invoke(initial_input)
 
 # print(res['answer'])
 
@@ -76,6 +76,13 @@ while True:
     # print(event[1]['final_answer'])
 for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
     print(event)
+state = app.get_state(thread).values
+missing_company_year_pairs = state.get("missing_company_year_pairs", [])
+if missing_company_year_pairs:
+    for x in missing_company_year_pairs:
+        company=x["company_year"]
+        year=x["filing_year"]
+        print(f"We dont have data for")
 
 # #########  ------------- Conversation Chatbot
 
