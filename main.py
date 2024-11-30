@@ -8,9 +8,9 @@ from utils import log_message
 from datetime import datetime
 import config
 from langchain_core.messages import HumanMessage, AIMessage
-from workflows.repeater import repeater as app
+# from workflows.repeater import repeater as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
-# from workflows.rag_e2e import rag_e2e as app
+from workflows.rag_e2e import rag_e2e as app
 
 ####### Debugging ####
 
@@ -18,10 +18,9 @@ initial_input = {
     # "question": "In the 2023 financial reports of Alphabet Inc., the parent company of Google, what specific factors led to the growth in Google Services' operating income and what percentage did Google Cloud revenues increase by during the same year? Please provide insights into the overall financial performance and strategic developments that drove these results, as outlined in the company's 10-K documents for the year 2023."
     # "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
     # "question": "What was the Total Demand creation expense for NIKE for year ending May 31, 2023"
-    # "question": "How many employees did apple have globally as of June 30, 2023?"
+    "question": "How many employees did apple have globally as of June 30, 2023?"
     # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
     # "question": "What are the key software-enabled services General Motors(GM)  offers in its vehicles in 2023?"
-    "question": "In the 2023 financial reports for Microsoft and Google, what was the percentage of Microsoft's total revenue that came from Intelligent Cloud and how much did it increase from last year. what is  the percentage increase in Google Cloud revenues from the last year."
     # "question": "What were Apple's total employee count and why it is small?"
 }
 
@@ -80,7 +79,15 @@ while True:
         print(event)
 
     # print(event[1]['final_answer'])
-
+for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+    print(event)
+state = app.get_state(thread).values
+missing_company_year_pairs = state.get("missing_company_year_pairs", [])
+if missing_company_year_pairs:
+    for x in missing_company_year_pairs:
+        company=x["company_year"]
+        year=x["filing_year"]
+        print(f"We dont have data for")
 
 # #########  ------------- Conversation Chatbot
 
