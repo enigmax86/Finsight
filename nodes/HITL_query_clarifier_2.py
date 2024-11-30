@@ -202,6 +202,32 @@ clarifying_question_generator_mcq = clarify_prompt_mcq | llm.with_structured_out
     ClarifyingMCQ
 )
 
+def ask_clarifying_questions(state: state.OverallState):
+    """
+    A Human-in-the-Loop function that:
+    1. Generates clarifying questions based on the user's initial query.
+    2. Interacts with the user to collect responses to these questions.
+    3. Uses an LLM to combine the original query, clarifying questions, and user responses into a refined final query.
+    """
+    log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
+    query = state["question"]
+    if state['num_cq'] > 0:
+        #clarified = state['clarifying_questions']
+        #clarified = ' | '.join([q for q in clarified])
+        clarified = " | ".join(
+            f"Q: {q} A: {a}" for q, a in zip(state['clarifying_questions'], state['clarifications'])  if type(q) == str
+        )
+    else:
+        clarified = ""
+    clarifying_mcq = clarifying_question_generator_mcq.invoke({"query": query, "questions": clarified}).clarifying_mcq
+    #if clarifying_mcq is None:
+    #    clarifying_output = None
+    #else:
+    #    clarifying_output = [clarifying_mcq]
+    #analysis_suggestions = analysis_suggestion_generator.invoke({'query': query}).analysis_suggestions
+    return {"clarifying_questions": [clarifying_mcq]}#, "analysis_suggestions": analysis_suggestions}
+
+
 class AnalysisSuggestion(BaseModel):
     analysis_suggestions: Optional[List[str]] = Field(
         default=None,
@@ -329,32 +355,6 @@ analysis_suggestion_prompt = ChatPromptTemplate.from_messages(
 analysis_suggestion_generator = analysis_suggestion_prompt | llm.with_structured_output(
     AnalysisSuggestion
 )
-
-def ask_clarifying_questions(state: state.OverallState):
-    """
-    A Human-in-the-Loop function that:
-    1. Generates clarifying questions based on the user's initial query.
-    2. Interacts with the user to collect responses to these questions.
-    3. Uses an LLM to combine the original query, clarifying questions, and user responses into a refined final query.
-    """
-    log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
-    query = state["question"]
-    if state['num_cq'] > 0:
-        #clarified = state['clarifying_questions']
-        #clarified = ' | '.join([q for q in clarified])
-        clarified = " | ".join(
-            f"Q: {q} A: {a}" for q, a in zip(state['clarifying_questions'], state['clarifications'])  if type(q) == str
-        )
-    else:
-        clarified = ""
-    clarifying_mcq = clarifying_question_generator_mcq.invoke({"query": query, "questions": clarified}).clarifying_mcq
-    #if clarifying_mcq is None:
-    #    clarifying_output = None
-    #else:
-    #    clarifying_output = [clarifying_mcq]
-    #analysis_suggestions = analysis_suggestion_generator.invoke({'query': query}).analysis_suggestions
-    return {"clarifying_questions": [clarifying_mcq]}#, "analysis_suggestions": analysis_suggestions}
-
 
 class AnalysisQuestion(BaseModel):
     analysis_question: Optional[str] = Field(

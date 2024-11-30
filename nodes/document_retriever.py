@@ -107,8 +107,6 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     metadata_filters = metadata_fallback(
         metadata_filters, documents, metadata_retries, doc_grading_retries
     )
-    ##For kv cache:
-    metadata_filters 
     state["metadata_retries"] = metadata_retries
     state["doc_grading_retries"] = doc_grading_retries
     state["metadata_filters"] = metadata_filters
@@ -137,8 +135,6 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
                 )
             )
 
-    if len(docs) == 0:
-        state["metadata_retries"] += 1
     state["documents"] = docs
     state["documents_after_metadata_filter"] = docs
     state["prev_node"] = nodes.retrieve_documents_with_metadata.__name__
@@ -192,8 +188,6 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     metadata_table = "(variant == `\"{'table'}\"` || variant == `\"{'text','table'}\"`)"
     metadata_kv = "is_table_value == `true`"
     formatted_metadata = ""
-
-    
 
     if metadata_filters:
         formatted_metadata = nodes.convert_metadata_to_jmespath(
@@ -259,8 +253,8 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
                     retriever, question, config.NUM_DOCS_TO_RETRIEVE, formatted_metadata
                 )
             )
-    if (len(docs)+len(docs_kv)) == 0:
-        state["metadata_retries"] += 1
+    # if (len(docs)+len(docs_kv)) == 0:
+    #     state["metadata_retries"] += 1
     state["documents"] = docs
     state["documents_after_metadata_filter"] = docs
     state["documents_with_kv"] = docs_kv
