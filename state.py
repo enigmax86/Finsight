@@ -79,6 +79,7 @@ class OverallState(TypedDict):
     combined_documents: Annotated[List[Document], operator.add]
     missing_company_year_pairs : List[dict]
     reports_to_download : List[dict]
+    combined_metadata : List[dict]
 
     db_state: List[dict]
 
