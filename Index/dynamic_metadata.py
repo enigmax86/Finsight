@@ -1,16 +1,14 @@
-import re
 import anthropic
 import instructor
-from langchain_openai import ChatOpenAI
 from database import *
 from config import *
 from pydantic import BaseModel, Field
-from typing import Literal, List, Set, Optional
+from typing import Literal, List, Set
 import os
-from llm import *
 
-os.environ["TESSDATA_PREFIX"] = "/home/ganeshr/miniconda3/envs/harshit/share/tessdata/"
-os.environ["OPENAI_API_KEY"] = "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"
+client = instructor.from_anthropic(anthropic.Anthropic())
+
+os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata"
 
 FINANCE_TERMS_LITERALS = Literal[
     "financial_accounting",
