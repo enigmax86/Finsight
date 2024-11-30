@@ -79,6 +79,7 @@ class OverallState(TypedDict):
     combined_documents: Annotated[List[Document], operator.add]
     missing_company_year_pairs : List[dict]
     reports_to_download : List[dict]
+    combined_metadata : List[dict]
 
     db_state: List[dict]
 
@@ -125,6 +126,9 @@ class OverallState(TypedDict):
     # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
     image_desc: str
+    image_url: str
+    
+    urls: List[str]
 
 
 
@@ -167,6 +171,10 @@ class InternalRAGState(TypedDict):
     ]  # responses from prefetched retreiver responses
     topics_union_set : List[str]
     rewritten_question : str
+    query_type : Literal['Quantitative', 'Qualitative']
+    urls: List[str]
+    web_searched: bool
+    image_url: str
 
 
 

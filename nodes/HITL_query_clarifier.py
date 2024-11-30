@@ -1,3 +1,4 @@
+import json
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from database import FinancialDatabase
@@ -7,11 +8,20 @@ import state
 from llm import llm
 from utils import log_message
 
-from .KPIs import possible_KPIs
+with open("experiments/kpis/kpis.json") as f:
+    data = json.load(f)
+available_financial_analyses = "\n".join(
+    [f"\t{n+1}. {val['topic']}" for n, val in enumerate(data)]
+)
 
-KPIs = "\n".join([f"\t{n+1}. {k}" for n, k in enumerate(possible_KPIs.keys())])
 db = FinancialDatabase()
-company_year_data = ', '.join([f"({d['company_name']}, {d['filing_year']})" for d in db.get_all_company_year_pairs()])
+company_year_data = ", ".join(
+    [
+        f"({d['company_name']}, {d['filing_year']})"
+        for d in db.get_all_company_year_pairs()
+    ]
+)
+
 
 class ClarifyingQuestion(BaseModel):
     """Generates a single clarifying question based on the initial user query, strictly ensuring the question is essential."""
@@ -28,6 +38,7 @@ class ClarifyingQuestion(BaseModel):
         default=None,
         description="List of options if the question is of type 'multiple-choice' or 'single-choice'. Leave null if not applicable.",
     )
+
 
 # System prompt for generating clarifying questions based on the initial query
 _system_prompt_for_clarify = """You are a highly precise query evaluator specializing in financial analysis of 10-K reports. Your primary goal is to decide whether a user query requires clarification to ensure accurate and relevant information retrieval.
@@ -124,11 +135,15 @@ _system_prompt_for_clarify = """You are a highly precise query evaluator special
 """
 
 clarify_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_clarify), ("human", "**User Query:** *{query}\n**Data Available**: {company_year_data}")]
+    [
+        ("system", _system_prompt_for_clarify),
+        ("human", "**User Query:** *{query}\n**Data Available**: {company_year_data}"),
+    ]
 )
 clarifying_question_generator = clarify_prompt | llm.with_structured_output(
     ClarifyingQuestion
 )
+
 
 def ask_clarifying_questions(state: state.OverallState):
     """
@@ -139,20 +154,31 @@ def ask_clarifying_questions(state: state.OverallState):
     """
     log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
     query = state["question"]
-    clarifying_output = clarifying_question_generator.invoke({"query": query, "company_year_data": company_year_data})
+    clarifying_output = clarifying_question_generator.invoke(
+        {"query": query, "company_year_data": company_year_data}
+    )
     analysis_suggestions = None
     clar_out = {
         "question": getattr(clarifying_output, "question", None),
         "question_type": getattr(clarifying_output, "question_type", None),
         "options": getattr(clarifying_output, "options", None),
     }
-    
+
     ## modify this
-    analysis_required: bool = state.get("fast_vs_slow",None) == "slow" or state.get("path_decided",None)=="analysis"
-    
+    analysis_required: bool = (
+        state.get("fast_vs_slow", None) == "slow"
+        or state.get("path_decided", None) == "analysis"
+    )
+
     if analysis_required:
-        analysis_suggestions = analysis_suggestion_generator.invoke({'query': query}).analysis_suggestions
-    return {"clarifying_questions": [clar_out], "analysis_suggestions": analysis_suggestions}
+        analysis_suggestions = analysis_suggestion_generator.invoke(
+            {"query": query}
+        ).analysis_suggestions
+    return {
+        "clarifying_questions": [clar_out],
+        "analysis_suggestions": analysis_suggestions,
+    }
+
 
 class AnalysisSuggestion(BaseModel):
     analysis_suggestions: Optional[List[str]] = Field(
@@ -160,9 +186,10 @@ class AnalysisSuggestion(BaseModel):
         description="Suggest specific types of analysis to be done for answering the query and ask/confirm with the user",
     )
 
+
 _system_prompt_for_analysis_suggestion = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.
 The types of Financial Analysis that can be performed are:
-{KPIs}
+{available_financial_analyses}
 
 If the query does not need any such analysis and can be directly answered from retrieval without reasoning, respond with an **EMPTY** list.
 Otherwise, if answering the query REQUIRES any type of Financial Analysis from the above list, then output a **Ordered List** of **Financial Analysis in Order of Relevance** from the **most relevant analysis to least relevant** that can be performed on the query.
@@ -276,7 +303,10 @@ Note that the number of elements of this list should be *16* and sorted such tha
 Now, given the following user query, generate list of types of financial analysis required:"""
 
 analysis_suggestion_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_analysis_suggestion), ("human", "**User Query:** *{query}")]
+    [
+        ("system", _system_prompt_for_analysis_suggestion),
+        ("human", "**User Query:** *{query}"),
+    ]
 )
 analysis_suggestion_generator = analysis_suggestion_prompt | llm.with_structured_output(
     AnalysisSuggestion
@@ -290,6 +320,7 @@ def type_of_analysis(state:state.OverallState):
         "analysis_suggestions":topics
     }
 
+
 class AnalysisQuestion(BaseModel):
     analysis_question: Optional[str] = Field(
         default=None,
@@ -301,7 +332,7 @@ _system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding
 If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".
 Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.
 Types of Financial Analysis that can be performed are:
-{KPIs}
+{available_financial_analyses}
 
 You can also suggest other financial analysis as well based on the query asked by the user.
 

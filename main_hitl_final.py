@@ -3,19 +3,14 @@ import os
 
 load_dotenv()
 
-os.environ['LANGCHAIN_TRACING_V2'] = 'true'
-os.environ['LANGCHAIN_ENDPOINT'] = "https://api.smith.langchain.com"
-os.environ['LANGCHAIN_API_KEY'] = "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" #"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"
-os.environ['LANGCHAIN_PROJECT'] = "pathway-testing-04"
-
 from utils import log_message
 import config
 from workflows.repeater_with_HITL import repeater_with_HITL as app
 
-ques = input("User: ") #"Compare Investments of Google and Apple"#input("User: ") #"In what aspects is Apple ahead of Google?"#"Compare the RnD activities of Apple and Google, and how do these affect the future outlook of the companies."
+ques = input("User: ") 
 initial_input = {
     "question": ques,
-}  # "Compare the Research and Development expenses of Apple and Google"}
+}  
 
 # Initialize clarifications list
 clarifications = []

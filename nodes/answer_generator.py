@@ -1,17 +1,18 @@
 from pydantic import BaseModel, Field, root_validator
 from typing import Optional
-from langchain.prompts import ChatPromptTemplate
+from langchain.prompts import ChatPromptTemplate, HumanMessagePromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import AIMessage
+from langchain.agents import AgentExecutor, create_openai_tools_agent
+from langchain_core.messages import SystemMessage, HumanMessage
 
-import state
+import state, config
 from llm import llm
 from utils import log_message
 
 
-basic_citation_prompt = ChatPromptTemplate.from_template(
-    """
-You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
+basic_citation_prompt = """
+You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know. You are also provided an image which the user has uploaded and may or may not be relevant to the question.
 
 - Provide clear and concise answers.
 - Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.                                                          
@@ -24,15 +25,25 @@ Sources : ( [1] Parent Document Title, path to the document , Page Number )
 
 Make sure to include the actual filename , filepath , page number and not just this string. 
 
-Question: {question}
-
-Context: {context}
-
-Answer: 
 """
+
+
+chat_prompt_template = ChatPromptTemplate.from_messages(
+    messages = [
+        SystemMessage(content=basic_citation_prompt),
+        HumanMessagePromptTemplate.from_template(
+            [
+                {
+                    "image_url": "", 
+                    "Question": "",
+                    "Context": ""
+                }
+            ]
+        )
+    ]
 )
 
-rag_chain_basic = basic_citation_prompt | llm | StrOutputParser()
+rag_chain_basic = chat_prompt_template | llm | StrOutputParser()
 
 
 def generate_answer(state: state.InternalRAGState):
@@ -43,9 +54,11 @@ def generate_answer(state: state.InternalRAGState):
     log_message("---GENERATE---")
     question = state["original_question"]
     documents = state["documents"]
+    image_url = state.get("image_url", "")
 
     # RAG generation
-    answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
+    print(image_url)
+    answer: str = rag_chain_basic.invoke({"context": documents, "question": question, "image_url": image_url})
     return {"answer": answer, "citation": []}
 
 
@@ -109,8 +122,7 @@ class WebAnswerOutput(BaseModel):
     )
 
 
-prompt = ChatPromptTemplate.from_template(
-    """You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
+prompt = """You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
 
 **Instructions:**
 - Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.  
@@ -136,13 +148,10 @@ prompt = ChatPromptTemplate.from_template(
   ]
 }}
 
-Question: {question}
+"""
 
-Context: {context}
 
-Answer: """
-)
-rag_chain = prompt | llm.with_structured_output(GeneratedAnswerOutput)
+
 
 
 def generate_answer_with_citation_state(state: state.InternalRAGState):
@@ -152,17 +161,41 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     """
     question = state["original_question"]
     documents = state["documents"]
+    image_url = state.get("image_url", "")
 
-    res: GeneratedAnswerOutput = rag_chain.invoke({"context": documents, "question": question})  # type: ignore
+    print(image_url)
+
+    image_url = f"data:image/jpeg;base64,{image_url}"
+
+    chat_prompt_template = ChatPromptTemplate.from_messages(
+        messages = [
+            SystemMessage(content=basic_citation_prompt),
+            HumanMessage(content=[
+                {
+                    "type": "text",
+                    "text": f"Question: {question} \nContext: {documents}",
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"{image_url}"}
+                }
+            ])
+        ]
+    )
+    rag_chain = chat_prompt_template | llm.with_structured_output(GeneratedAnswerOutput)
+    res: GeneratedAnswerOutput = rag_chain.invoke({})  # type: ignore
 
     state["doc_generated_answer"] = res.main_answer
     state["answer"] = res.main_answer
+    # if res.citations :
     if res.citations:
         state["citations"] = [
             citation.model_dump() for citation in res.citations
         ]  # Convert Citation objects to dictionaries
     else:
         state["citations"] = []
+    # else :
+    #     state["citations"] = None
 
     return state
 
@@ -256,6 +289,10 @@ def append_citations(state: state.OverallState):
     """
     combined_citations = state["combined_citations"]
     final_answer = state["final_answer"]
+
+    # for citation in combined_citations:
+    #     if citation
+    # Prepare input for the LLM
     input_data = {
         "final_answer": final_answer,
         # "combined_citations": [
@@ -272,11 +309,12 @@ def append_citations(state: state.OverallState):
         "format2": format2,
     }
 
+    # Invoke the LLM with the prompt
     result = citation_adder.invoke(input_data)
 
-    # state["final_answer_with_citations"] = result.final_answer
+    state["final_answer_with_citations"] = result.final_answer
 
-    return {"final_answer_with_citations" : result.final_answer}
+    return state
 
 
 ## WEB ANSWER TEMPLATE
@@ -328,6 +366,12 @@ def generate_web_answer(state: state.InternalRAGState):
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["original_question"]
     documents = state["documents"]
+
+    if (config.WORKFLOW_SETTINGS["with_site_blocker"]):
+        for doc in documents:
+            url = doc.metadata["url"]
+            if sum([allowed_url in url for allowed_url in state.get("urls", [])]) == 0:
+                documents.remove(doc)
 
     log_message(f"web_documents: {documents}", f"question_group{question_group_id}")
     answer: str = rag_chain_web.invoke({"context": documents, "question": question})
