@@ -157,15 +157,12 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
 
     state["doc_generated_answer"] = res.main_answer
     state["answer"] = res.main_answer
-    # if res.citations :
     if res.citations:
         state["citations"] = [
             citation.model_dump() for citation in res.citations
         ]  # Convert Citation objects to dictionaries
     else:
         state["citations"] = []
-    # else :
-    #     state["citations"] = None
 
     return state
 
@@ -259,10 +256,6 @@ def append_citations(state: state.OverallState):
     """
     combined_citations = state["combined_citations"]
     final_answer = state["final_answer"]
-
-    # for citation in combined_citations:
-    #     if citation
-    # Prepare input for the LLM
     input_data = {
         "final_answer": final_answer,
         # "combined_citations": [
@@ -279,12 +272,11 @@ def append_citations(state: state.OverallState):
         "format2": format2,
     }
 
-    # Invoke the LLM with the prompt
     result = citation_adder.invoke(input_data)
 
-    state["final_answer_with_citations"] = result.final_answer
+    # state["final_answer_with_citations"] = result.final_answer
 
-    return state
+    return {"final_answer_with_citations" : result.final_answer}
 
 
 ## WEB ANSWER TEMPLATE

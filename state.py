@@ -77,6 +77,7 @@ class OverallState(TypedDict):
     final_answer: str
     final_answer_with_citations: str
     combined_documents: Annotated[List[Document], operator.add]
+    missing_company_year_pairs : List[dict]
 
     db_state: List[dict]
 
@@ -120,7 +121,7 @@ class OverallState(TypedDict):
     
     fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
     normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
-
+    # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
     image_desc: str
 
@@ -165,7 +166,6 @@ class InternalRAGState(TypedDict):
     ]  # responses from prefetched retreiver responses
     topics_union_set : List[str]
     rewritten_question : str
-    query_type : Literal['Quantitative', 'Qualitative']
 
 
 
@@ -241,4 +241,5 @@ class PersonaState(TypedDict):
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[list[str], operator.add]
+   
    

@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message, image_to_description
 
-import state
+import state, nodes
 from llm import llm
 
 
@@ -53,6 +53,17 @@ def check_safety(state: state.OverallState):
     query = state["question"]
     image_desc = image_to_description(state.get("image_path", ""))
     safety_output = query_safety_checker.invoke({"query": query, "image_desc": image_desc})
+
+    # ##### log_tree part
+    # curr_node = nodes.check_safety.__name__
+    # prev_node = state.get("prev_node" , "START")
+    # # state["question"] = better_question
+    # # state["metadata_retries"] = metadata_retries
+    # # state["rewritten_question"] = rewriting_question
+    # state['modifie']
+    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
+    # state["prev_node"] = curr_node
+    # #####
     return {
         "modified_query": safety_output.modified_query,
         "question": safety_output.modified_query,

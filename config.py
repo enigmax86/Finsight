@@ -77,7 +77,7 @@ WORKFLOW_SETTINGS = {
     "grade_documents": True,
     "assess_graded_documents": True,
     "rewrite_with_hyde": True,
-    "check_hallucination": False,
+    "check_hallucination": True,
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": False,
     "grade_web_answer": False,

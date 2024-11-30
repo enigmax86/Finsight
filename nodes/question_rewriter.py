@@ -170,6 +170,16 @@ def rewrite_with_hyde(state: state.InternalRAGState):
 
     better_question = hyde_better_question + "xxxxxxxxxx" + rewriting_question
 
+    # ##### log_tree part
+    # curr_node = nodes.rewrite_with_hyde.__name__
+    # prev_node = state.get("prev_node" , "START")
+    # state["question"] = better_question
+    # state["metadata_retries"] = metadata_retries
+    # state["rewritten_question"] = rewriting_question
+    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
+    # state["prev_node"] = curr_node
+    # #####
+
     return {
         "question": better_question,
         "metadata_retries": metadata_retries,
