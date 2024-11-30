@@ -56,7 +56,7 @@ def process_query(state: state.OverallState):
     new_message = HumanMessage(role="User", content=new_query)
     log_message(f"User : {new_query}")
     log_message("-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----")
-    image_url = state.get("image_path", "")
+    image_url = state.get("image_url", "")
     if (image_url!=""):
         image_url = f"data:image/jpeg;base64,{image_url}"
         decision_prompt = ChatPromptTemplate.from_messages(
