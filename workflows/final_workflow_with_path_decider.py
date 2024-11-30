@@ -3,7 +3,7 @@ import uuid
 from langgraph.checkpoint.memory import MemorySaver
 from langchain_core.messages import AIMessage
 
-import state, nodes, edges
+import state, nodes, edges, config
 from utils import log_message
 from nodes.question_decomposer import question_combiner
 from .rag_e2e import rag_e2e
@@ -61,7 +61,12 @@ path_for_web.add_edge(START, nodes.search_web.__name__)
 path_for_web.add_edge(nodes.search_web.__name__, nodes.generate_web_answer.__name__)
 path_for_web.add_edge(nodes.generate_web_answer.__name__, END)
 
-path_for_web_ = path_for_web.compile()
+if (config.WORKFLOW_SETTINGS["with_site_blocker"]):
+    path_for_web_ = path_for_web.compile(
+        interrupt_after=[nodes.search_web.__name__],
+    )
+else:
+    path_for_web_ = path_for_web.compile()
     
 def _web_subgraph(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
@@ -131,7 +136,7 @@ graph.add_conditional_edges(
         nodes.ask_clarifying_questions.__name__,
         edges.refine_query_or_not,
         {
-            nodes.decompose_question_v2.__name__: nodes.decompose_question_v2.__name__,
+            "decompose": nodes.decompose_question_v2.__name__,
             nodes.refine_query.__name__: nodes.refine_query.__name__
         }
 )

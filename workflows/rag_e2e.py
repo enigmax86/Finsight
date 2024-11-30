@@ -141,4 +141,9 @@ if not WORKFLOW_SETTINGS["grade_answer"] and not WORKFLOW_SETTINGS["check_halluc
     graph.add_edge(nodes.generate_answer_with_citation_state.__name__, END)
 # fmt: on
 
-rag_e2e = graph.compile()
+if (WORKFLOW_SETTINGS["with_site_blocker"]):
+    rag_e2e = graph.compile(
+        interrupt_after=[nodes.search_web.__name__,]
+    )
+else:
+    rag_e2e = graph.compile()

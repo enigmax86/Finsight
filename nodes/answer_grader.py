@@ -143,7 +143,7 @@ def grade_web_answer(state: state.InternalRAGState):
 
     if rag_answer == "":
         log_message(
-            "------NO RAG ANSWER FOUND------",
+            "------NO RAG ANSWER FOUND : RETURNING WEB GENERATED ANSWER------",
             f"question_group{question_group_id}",
         )
         return {"answer" : web_answer}

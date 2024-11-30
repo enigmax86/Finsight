@@ -9,4 +9,4 @@ def route_initial_query(state: state.OverallState):
         return nodes.general_llm.__name__
     else:
         log_message("Querying the RAG pipeline for an answer.")
-        return nodes.ask_clarifying_questions.__name__
+        return nodes.split_path_decider_1.__name__
