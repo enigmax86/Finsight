@@ -28,21 +28,8 @@ Make sure to include the actual filename , filepath , page number and not just t
 """
 
 
-chat_prompt_template = ChatPromptTemplate.from_messages(
-    messages = [
-        SystemMessage(content=basic_citation_prompt),
-        HumanMessagePromptTemplate.from_template(
-            [
-                {
-                    "Question": "",
-                    "Context": ""
-                }
-            ]
-        )
-    ]
-)
 
-rag_chain_basic = chat_prompt_template | llm | StrOutputParser()
+
 
 
 def generate_answer(state: state.InternalRAGState):
@@ -55,6 +42,25 @@ def generate_answer(state: state.InternalRAGState):
     documents = state["documents"]
     image_url = state.get("image_url", "")
 
+    chat_prompt_template = ChatPromptTemplate.from_messages(
+        messages = [
+            SystemMessage(content=basic_citation_prompt),
+            HumanMessage(content=[
+                {
+                    "type": "text",
+                    "text": f"Context: {documents}",
+                },
+                {
+                    "type": "text",
+                    "text": f"Question: {question}"
+                }
+            ])
+        ]
+    )
+    
+    print(chat_prompt_template)
+    rag_chain_basic = chat_prompt_template | llm | StrOutputParser()
+    print(rag_chain_basic)
     # RAG generation
     answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
     return {"answer": answer, "citation": []}
