@@ -159,6 +159,16 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     state["prev_node"] = nodes.retrieve_documents_with_metadata.__name__
     state["original_question"] = state.get("original_question", question)
 
+    # ##### log_tree part
+    # state["log_tree"] = {}
+    # curr_node = nodes.retrieve_documents_with_metadata.__name__
+    # prev_node = state.get("prev_node" , "START")
+    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
+
+    # state["prev_node"]  = curr_node
+
+    # #####
+
     return state
 
 

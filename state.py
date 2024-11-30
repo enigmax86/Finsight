@@ -77,6 +77,7 @@ class OverallState(TypedDict):
     final_answer: str
     final_answer_with_citations: str
     combined_documents: Annotated[List[Document], operator.add]
+    missing_company_year_pairs : List[dict]
 
     db_state: List[dict]
 
@@ -120,7 +121,7 @@ class OverallState(TypedDict):
     
     fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
     normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
-
+    # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
 
 
 
@@ -164,7 +165,9 @@ class InternalRAGState(TypedDict):
     ]  # responses from prefetched retreiver responses
     topics_union_set : List[str]
     rewritten_question : str
-
+    web_generated_answer : str
+    doc_generated_answer : str
+    # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add] # dict : { <node_name> : children list of dict [{"<node_name>" : state},{"<node_name_2>" : state}] ,  }
 
 
 class QuestionDecomposer(TypedDict):

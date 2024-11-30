@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 
-import state
+import state , nodes
 from llm import llm
 from utils import log_message
 
@@ -104,8 +104,8 @@ For each question-answer pair:
    - '0' means the answer is less relevant or doesn't resolve the question as well.
 2. Provide a brief explanation for your scoring.
 3. If one answer is clearly better than the other, give it a score of '1', and the other a score of '0'.
-4. If both answers are equally relevant or inadequate, give them both a score of '0' (or '1' if both answers are perfectly resolving the question).
-5. The answer that addresses the most important aspects of the question (e.g., mentions specific details, facts, or directly answers the question) should get a score of '1'.
+4. If both answers are equally relevant or inadequate, give them both a score of '1' if both answers are perfectly resolving the question.
+5. The answer that addresses the most important aspects of the question (e.g., mentions specific details, facts, or directly answers the question) should get a score of '1' and the other should get '0'.
 
 ### Instructions:
 - Question: {question}
@@ -141,7 +141,7 @@ def grade_web_answer(state: state.InternalRAGState):
     rag_answer = state.get("doc_generated_answer", "")
     web_answer = state.get("web_generated_answer", "")
 
-    if not rag_answer:
+    if rag_answer == "":
         log_message(
             "------NO RAG ANSWER FOUND------",
             f"question_group{question_group_id}",
@@ -149,11 +149,11 @@ def grade_web_answer(state: state.InternalRAGState):
         return {"answer" : web_answer}
 
 
-    web_answer_grader.invoke({"question" : question  , "rag_answer" : rag_answer , "web_answer": web_answer} )
+    res = web_answer_grader.invoke({"question" : question  , "rag_answer" : rag_answer , "web_answer": web_answer} )
 
     try:
-        rag_score = web_answer_grader.rag_score 
-        web_score = web_answer_grader.web_score 
+        rag_score = res.rag_score 
+        web_score = res.web_score 
 
         log_message(
             f"RAG Answer Score: {rag_score}, Web Answer Score: {web_score}",
@@ -169,5 +169,12 @@ def grade_web_answer(state: state.InternalRAGState):
     except Exception as e:
         log_message(f"Error grading answers: {str(e)}", f"question_group{question_group_id}")
         state['answer'] = state.get("answer" , "")
+
+    # ##### log_tree part
+    # curr_node = nodes.grade_web_answer.__name__
+    # prev_node = state.get("prev_node" , "START")
+    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
+    # state["prev_node"] = curr_node
+    # #####
 
     return state

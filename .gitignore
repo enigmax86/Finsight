@@ -181,3 +181,4 @@ experiments/indexing/*
 financial_reports.db
 exposekeys.sh
 hub/
+testing2.py

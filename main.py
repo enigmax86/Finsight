@@ -8,9 +8,9 @@ from utils import log_message
 from datetime import datetime
 import config
 from langchain_core.messages import HumanMessage, AIMessage
-# from workflows.repeater import repeater as app
+from workflows.repeater import repeater as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
-from workflows.rag_e2e import rag_e2e as app
+# from workflows.rag_e2e import rag_e2e as app
 
 ####### Debugging ####
 
@@ -21,15 +21,15 @@ initial_input = {
     # "question": "In Greater China the reveneues for NIKE. Inc. increased for 2023 and 2022 by what amount and primarily due to higher revenues in which brand"
     # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
     # "question": "What are the key software-enabled services General Motors(GM)  offers in its vehicles in 2023?"
-    "question": "What were Apple's total employee count and why it is small?"
+    "question": "In the 2023 financial reports for Microsoft and Google, what was the percentage of Microsoft's total revenue that came from Intelligent Cloud and how much did it increase from last year. what is  the percentage increase in Google Cloud revenues from the last year."
 }
 
 res = app.invoke(initial_input)
 
-print(res['answer'])
+print(res['final_answer_with_citations'])
 
 
-exit(0)
+# exit(0)
 # initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
 
 # # res = app.invoke(initial_input)
