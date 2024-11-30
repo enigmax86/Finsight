@@ -116,7 +116,7 @@ class CustomOpenParse(OpenParse):
 
 
 folder = pw.io.fs.read(
-    path="./data/",
+    path=config.GLOBAL_DATA_Folder,
     format="binary",
     with_metadata=True,
 )
