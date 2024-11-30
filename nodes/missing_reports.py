@@ -42,7 +42,7 @@ For each company mentioned in the query, return the corresponding year if it is 
 - For each company mentioned, return the name of the parent company and the corresponding year.
 - Make sure you always convert the company name to name of parent company always. (Eg: Always Change Google/GoogleLLC to Alphabet , Change facebook to meta etc.)
 - If the year is explicitly mentioned for a company, use that year.
-- If no year is mentioned for a company return "None".
+- If no year is mentioned for a company return None.
 - Ensure the pairs are accurate, with the parent company name as company name and year matching the information in the query.
 - The output should be a list of dictionaries with "company_name" (Names of parent companies of the companies mentioned in the question) and "filing_year" for each company mentioned in the query.
 
