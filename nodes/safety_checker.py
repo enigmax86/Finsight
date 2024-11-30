@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message, image_to_description
 
-import state, nodes
+import state, nodes, config
 from llm import llm
 
 
@@ -51,7 +51,13 @@ query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
 def check_safety(state: state.OverallState):
     log_message("---CHECKING FOR HARMFUL CONTENT---")
     query = state["question"]
-    image_url, image_desc = image_to_description(state.get("image_path", ""))
+    image_path = state.get("image_path", "")
+    
+    if not config.WORKFLOW_SETTINGS["vision"]:
+        image_path = ""
+        
+    image_url, image_desc = image_to_description(image_path)
+    
     safety_output = query_safety_checker.invoke({"query": query, "image_desc": image_desc})
     print(safety_output)
     # ##### log_tree part

@@ -28,22 +28,8 @@ Make sure to include the actual filename , filepath , page number and not just t
 """
 
 
-chat_prompt_template = ChatPromptTemplate.from_messages(
-    messages = [
-        SystemMessage(content=basic_citation_prompt),
-        HumanMessagePromptTemplate.from_template(
-            [
-                {
-                    "image_url": "", 
-                    "Question": "",
-                    "Context": ""
-                }
-            ]
-        )
-    ]
-)
 
-rag_chain_basic = chat_prompt_template | llm | StrOutputParser()
+
 
 
 def generate_answer(state: state.InternalRAGState):
@@ -56,9 +42,27 @@ def generate_answer(state: state.InternalRAGState):
     documents = state["documents"]
     image_url = state.get("image_url", "")
 
+    chat_prompt_template = ChatPromptTemplate.from_messages(
+        messages = [
+            SystemMessage(content=basic_citation_prompt),
+            HumanMessage(content=[
+                {
+                    "type": "text",
+                    "text": f"Context: {documents}",
+                },
+                {
+                    "type": "text",
+                    "text": f"Question: {question}"
+                }
+            ])
+        ]
+    )
+    
+    print(chat_prompt_template)
+    rag_chain_basic = chat_prompt_template | llm | StrOutputParser()
+    print(rag_chain_basic)
     # RAG generation
-    print(image_url)
-    answer: str = rag_chain_basic.invoke({"context": documents, "question": question, "image_url": image_url})
+    answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
     return {"answer": answer, "citation": []}
 
 
@@ -122,7 +126,7 @@ class WebAnswerOutput(BaseModel):
     )
 
 
-prompt = """You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
+prompt = """You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know. You are also provided an image which the user has uploaded and may or may not be relevant to the question.
 
 **Instructions:**
 - Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.  
@@ -163,25 +167,43 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     documents = state["documents"]
     image_url = state.get("image_url", "")
 
-    print(image_url)
-
-    image_url = f"data:image/jpeg;base64,{image_url}"
-
-    chat_prompt_template = ChatPromptTemplate.from_messages(
-        messages = [
-            SystemMessage(content=basic_citation_prompt),
-            HumanMessage(content=[
-                {
-                    "type": "text",
-                    "text": f"Question: {question} \nContext: {documents}",
-                },
-                {
-                    "type": "image_url",
-                    "image_url": {"url": f"{image_url}"}
-                }
-            ])
-        ]
-    )
+    if image_url == "":
+        chat_prompt_template = ChatPromptTemplate.from_messages(
+            messages = [
+                SystemMessage(content=basic_citation_prompt),
+                HumanMessage(content=[
+                    {
+                        "type": "text",
+                        "text": f"Context: {documents}",
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Question: {question}"
+                    }
+                ])
+            ]
+        )
+    else:
+        image_url = f"data:image/jpeg;base64,{image_url}"
+        chat_prompt_template = ChatPromptTemplate.from_messages(
+            messages = [
+                SystemMessage(content=basic_citation_prompt),
+                HumanMessage(content=[
+                    {
+                        "type": "text",
+                        "text": f"Context: {documents} \nImage being shared may or may not be relevant to the question.",
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"{image_url}"}
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Question: {question}"
+                    }
+                ])
+            ]
+        )
     rag_chain = chat_prompt_template | llm.with_structured_output(GeneratedAnswerOutput)
     res: GeneratedAnswerOutput = rag_chain.invoke({})  # type: ignore
 
