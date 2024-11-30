@@ -72,7 +72,7 @@ def process_query(state: state.OverallState):
         {"conversation_history": conversation_history, "question": new_query, "image_desc": state.get("image_desc", "")}
     )
 
-    print(decision_data)
+    # print(decision_data)
     
     log_message(f"Refined Question: {decision_data.refined_question}")
     log_message(f"Trigger RAG Pipeline: {decision_data.trigger_rag_pipeline}")

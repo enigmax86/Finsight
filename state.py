@@ -123,6 +123,8 @@ class OverallState(TypedDict):
 
     image_path: str
     image_desc: str
+    
+    urls: List[str]
 
 
 
@@ -166,6 +168,8 @@ class InternalRAGState(TypedDict):
     topics_union_set : List[str]
     rewritten_question : str
     query_type : Literal['Quantitative', 'Qualitative']
+    urls: List[str]
+    web_searched: bool
 
 
 

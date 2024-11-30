@@ -4,7 +4,7 @@ from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import AIMessage
 
-import state
+import state, config
 from llm import llm
 from utils import log_message
 
@@ -336,6 +336,12 @@ def generate_web_answer(state: state.InternalRAGState):
     # log_message("---GENERATE---",f"question_group{question_group_id}")
     question = state["original_question"]
     documents = state["documents"]
+
+    if (config.WORKFLOW_SETTINGS["with_site_blocker"]):
+        for doc in documents:
+            url = doc.metadata["url"]
+            if sum([allowed_url in url for allowed_url in state.get("urls", [])]) == 0:
+                documents.remove(doc)
 
     log_message(f"web_documents: {documents}", f"question_group{question_group_id}")
     answer: str = rag_chain_web.invoke({"context": documents, "question": question})

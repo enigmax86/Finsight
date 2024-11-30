@@ -1,5 +1,9 @@
 from langchain.schema import Document
 from langchain_community.tools.tavily_search import TavilySearchResults
+from langgraph.errors import NodeInterrupt
+import tldextract
+import config
+
 from nodes.data_loaders import (
     extract_clean_html_data,
     extract_pdf_content,
@@ -8,7 +12,7 @@ from nodes.data_loaders import (
 from langchain_google_community import GoogleSearchAPIWrapper
 from utils import log_message
 
-web_search_tool = TavilySearchResults(max_results=3)
+web_search_tool = TavilySearchResults(max_results=1)
 
 
 def search_web(state):
@@ -25,9 +29,15 @@ def search_web(state):
     log_message("---WEB SEARCH---")
     question = state["original_question"]
 
+    # print("Inside search_web")
     # Perform web search
     docs = web_search_tool.invoke({"query": question})
-
+    
+    if (config.WORKFLOW_SETTINGS["with_site_blocker"]):
+        urls = [doc["url"] for doc in docs]
+        urls = [tldextract.extract(url) for url in urls]
+        urls = [".".join([url.subdomain, url.domain, url.suffix]) for url in urls]
+    
     documents = []
     # Process docs based on its actual structure
     if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
@@ -52,7 +62,7 @@ def search_web(state):
 
     log_message(f" \n\n Web Results : \n\n {documents} \n\n")
 
-    return {"documents": documents, "original_question": question}
+    return {"documents": documents, "original_question": question, "web_searched": True, "urls": urls}
 
 
 google_search_retriever = GoogleSearchAPIWrapper(
