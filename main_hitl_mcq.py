@@ -126,7 +126,7 @@ state = app.get_state(thread, subgraphs=True).values
 print(state)
 print("QUESTION:", state["question"])
 print("FINAL ANSWER:", state["final_answer"])
-print(state["combined_citations"])
+# print(state["combined_citations"])
 
 with open("pipeline_log.txt", "w") as file:
     pass

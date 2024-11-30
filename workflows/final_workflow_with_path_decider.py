@@ -13,11 +13,12 @@ def _rag_subgraph(state: state.InternalRAGState):
     prev_question = None
     prev_answer = None
     question_group_id = str(uuid.uuid4())
+    print(state["image_url"][:20])
     for question in state["question_group"]:
         # question_group_id=state.get("question_group_id", 1)
         if prev_answer:
             question = question_combiner.invoke(
-                {
+                {   
                     "next_question": question,
                     "prev_question": prev_question,
                     "prev_answer": prev_answer,
@@ -29,7 +30,7 @@ def _rag_subgraph(state: state.InternalRAGState):
 
         prev_question = question
         prev_answer = rag_e2e.invoke(
-            {"question": question, "question_group_id": question_group_id}
+            {"question": question, "question_group_id": question_group_id, "image_url": state["image_url"]}
         )["answer"]
 
     return {
