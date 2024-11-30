@@ -187,6 +187,8 @@ class InternalRAGState(TypedDict):
     topics_union_set : List[str]
     urls: List[str]
     web_searched: bool
+    
+
     image_url: str
     
 
