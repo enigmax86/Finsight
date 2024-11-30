@@ -200,6 +200,10 @@ def identify_missing_reports(state: state.OverallState):
     query = state["question"]
     company_set_1 = db.get_all_company_year_pairs()
     company_set_2 = extract_company_year_pairs(query)
+    combined_metadata = []
+    for pair in company_set_2:
+        combined_metadata.append({"company_name": pair.company_name , "filing_year": pair.filing_year})
+    # state["combined_metadata"] = combined_metadata
 
     company_set_1_str = ", ".join([f"{{{pair['company_name']} : {pair['filing_year']} }}" for pair in company_set_1])
     company_set_2_str = ", ".join([f"{{{pair.company_name} : {pair.filing_year}}}" for pair in company_set_2])
@@ -227,10 +231,10 @@ def identify_missing_reports(state: state.OverallState):
     # [{company_name='apple', filing_year='2023'} {company_name='google', filing_year='2022'}]
     # To get a company : extracted_pairs[0].company_name
 
-    return {"missing_company_year_pairs" : missing_company_year_pairs}
+    return {"combined_metadata": combined_metadata , "missing_company_year_pairs" : missing_company_year_pairs}
 
 def download_missing_reports(state: state.OverallState):
-    missing_company_year_pairs = state['reports_to_download']
+    missing_company_year_pairs = state.get('reports_to_download' , [])
     for pair in missing_company_year_pairs:
         financial_report_agent(pair['company_name'] , pair['filing_year'])
 

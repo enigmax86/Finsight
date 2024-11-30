@@ -79,8 +79,8 @@ WORKFLOW_SETTINGS = {
     "rewrite_with_hyde": True,
     "check_hallucination": True,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": False,
-    "grade_web_answer": False,
+    "grade_answer": True,
+    "grade_web_answer": True,
     "with_table_for_quant_qual": False
 }
 
