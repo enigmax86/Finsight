@@ -2,6 +2,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from typing import Literal
 from pydantic import BaseModel, Field
 from llm import llm
+import state
 
 _system_prompt = """
 You are an intelligent assistant specialized in analyzing financial documents like 10-K and 10-Q reports. 
@@ -62,4 +63,3 @@ routing_prompt_template = ChatPromptTemplate.from_messages(
 
 # Define the routing pipeline
 qq_classifier = routing_prompt_template | llm.with_structured_output(RouteSchema)
-
