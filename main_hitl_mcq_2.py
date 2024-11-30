@@ -12,7 +12,8 @@ initial_input = {
     "question": ques,
     "max_analysts": 3,
     "analysis_required": True,
-    "num_cq": 0
+    "num_cq": 0,
+    "image_path": "./images/image3.jpeg",
 }  # "Compare the Research and Development expenses of Apple and Google"}
 
 # Thread

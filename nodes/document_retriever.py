@@ -1,6 +1,5 @@
 import re
 from copy import copy
-
 import state, config, nodes
 from retriever import retriever
 from utils import log_message
@@ -136,48 +135,12 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
                 )
             )
 
-    if len(docs) == 0:
-        state["metadata_retries"] += 1
     state["documents"] = docs
     state["documents_after_metadata_filter"] = docs
     state["prev_node"] = nodes.retrieve_documents_with_metadata.__name__
     state["original_question"] = state.get("original_question", question)
 
     return state
-
-
-# def qq_helper(
-#     questions, formatted_metadata_text, formatted_metadata_table, question_group_id
-# ):
-#     res = qq_classifier.invoke({"question": questions})
-#     cat = res.category
-#     resioning = res.reason
-#     docs_text = []
-#     docs_table = []
-#     if cat == "Quantitative":
-#         # quant_que = res.quantitative_part
-#         # qual_que = res.qualitative_part
-#         docs_text = retriever.similarity_search(
-#             questions,
-#             config.NUM_DOCS_TO_RETRIEVE,
-#             metadata_filter=formatted_metadata_text,
-#         )
-#         docs_table = retriever.similarity_search(
-#             questions,
-#             config.NUM_DOCS_TO_RETRIEVE,
-#             metadata_filter=formatted_metadata_table,
-#         )
-#     else:
-#         docs_text = retriever.similarity_search(
-#             questions,
-#             config.NUM_DOCS_TO_RETRIEVE,
-#             metadata_filter=formatted_metadata_text,
-#         )
-#     docs = docs_text + docs_table
-#     meta_text = [str(i.metadata) for i in docs_text]
-#     meta_table = [str(i.metadata) for i in docs_table]
-
-#     return docs
 
 
 def retriever_helper(retriever, question, num_docs, filter):
@@ -195,7 +158,7 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     log_message(
         f"------RETRIEVING DOCUMENTS------", f"question_group{question_group_id}"
     )
-    print(f"------RETRIEVING DOCUMENTS------")
+    # print(f"------RETRIEVING DOCUMENTS------")
 
     question = clean_question_for_bm25(state["question"])
     metadata = state["metadata"]
@@ -203,29 +166,38 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     metadata_filters = state.get("metadata_filters", copy(config.METADATA_FILTER_INIT))
     metadata_retries = state.get("metadata_retries", 0)
     doc_grading_retries = state.get("doc_grading_retries", 0)
-    metadata_filters = metadata_fallback(
-        metadata_filters, documents, metadata_retries, doc_grading_retries
-    )
+    answer_grading_retries = state.get("answer_generation_retries", 0)
+
     state["metadata_retries"] = metadata_retries
     state["doc_grading_retries"] = doc_grading_retries
     state["metadata_filters"] = metadata_filters
 
+    if (
+        metadata_filters != config.METADATA_FILTER_INIT
+        and not metadata_retries
+        and not doc_grading_retries
+        and not answer_grading_retries
+    ):
+        metadata_filters = config.METADATA_FILTER_INIT
+    metadata_filters = metadata_fallback(
+        metadata_filters, documents, metadata_retries, doc_grading_retries
+    )
+
     ## Metadata Filters
     metadata_text = "variant == `\"{'text'}\"`"
     metadata_table = "(variant == `\"{'table'}\"` || variant == `\"{'text','table'}\"`)"
-    metadata_kv = "is_key_value == `True`"
+    metadata_kv = "is_table_value == `true`"
     formatted_metadata = ""
 
     if metadata_filters:
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
         )
-        formatted_metadata_text = formatted_metadata + " && variant == `\"{'text'}\"`"
-        formatted_metadata_table = (
-            formatted_metadata
-            + " && (variant == `\"{'table'}\"` || variant == `\"{'text','table'}\"`)"
-        )
-
+        metadata_text += " && " + formatted_metadata
+        metadata_table += " && " + formatted_metadata
+        metadata_kv += " && " + formatted_metadata
+        formatted_metadata += " && is_table_value == `false`"
+    # print(formatted_metadata)
     ## Retrieval using rewriting and hyde
     questions = question.split("xxxxxxxxxx")
     docs = []
@@ -236,28 +208,21 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
         res = qq_classifier.invoke({"question": questions})
         cat = res.category
         reasioning = res.reason
-        # print("Que: ", question)
-        # print("Routing: ", cat)
+        # print(cat)
         if cat == "Quantitative":
             ## Quantitative
-            if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:
+            if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:  
                 ## For text ##
                 docs.extend(
-                    retriever_helper(
-                        retriever, question, config.NUM_DOCS_TO_RETRIEVE, metadata_text
-                    )
-                )
-                # print(retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, metadata_text))
-
+                    retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, metadata_text)
+                )       
+                # print(retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, ""))
+                
                 ## For table ##
                 docs.extend(
-                    retriever_helper(
-                        retriever,
-                        question,
-                        config.NUM_DOCS_TO_RETRIEVE_TABLE,
-                        metadata_table,
-                    )
+                    retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE_TABLE, metadata_table)
                 )
+
                 # print(retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE_TABLE, metadata_table))
 
                 ## For key-value
@@ -271,57 +236,28 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
                 for question in questions:
                     ## For text/table ##
                     docs.extend(
-                        retriever_helper(
-                            retriever,
-                            question,
-                            config.NUM_DOCS_TO_RETRIEVE,
-                            formatted_metadata,
-                        )
-                    )
+                        retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, formatted_metadata)
+                    )  
+                    # print(docs)
+
                     ## For key-value
                     docs_kv.extend(
-                        retriever_helper(
-                            retriever,
-                            question,
-                            config.NUM_DOCS_TO_RETRIEVE_KV,
-                            metadata_kv,
-                        )
-                    )
-        else:
-            ## Qualitative
+                        retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv)
+                    ) 
+
+        else:       
+            ## Qualitative 
             ## For text/table ##
             docs.extend(
                 retriever_helper(
                     retriever, question, config.NUM_DOCS_TO_RETRIEVE, formatted_metadata
                 )
             )
-        # print()
-        state["documents"] = docs
-        state["documents_after_metadata_filter"] = docs
-        state["prev_node"] = nodes.retrieve_documents_with_quant_qual.__name__
-        state["original_question"] = state.get("original_question", question)
-
-        return state
-
-    docs = []
-    if len(metadata_filters) == 0:
-        for question in questions:
-            docs.extend(
-                retriever.similarity_search(question, config.NUM_DOCS_TO_RETRIEVE)
-            )
-    else:
-        for question in questions:
-            docs.extend(
-                qq_helper(
-                    question,
-                    formatted_metadata_text,
-                    formatted_metadata_table,
-                    question_group_id,
-                )
-            )
-
+    # if (len(docs)+len(docs_kv)) == 0:
+    #     state["metadata_retries"] += 1
     state["documents"] = docs
     state["documents_after_metadata_filter"] = docs
+    state["documents_with_kv"] = docs_kv
     state["prev_node"] = nodes.retrieve_documents_with_quant_qual.__name__
     state["original_question"] = state.get("original_question", question)
 

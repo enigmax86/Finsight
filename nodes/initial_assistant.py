@@ -20,8 +20,9 @@ class QueryDraftDecision(BaseModel):
 
 
 _system_prompt = """
-You are a conversational system tasked with determining whether the user's input requires a retrieval process. 
+You are a conversational system tasked with determining whether the user's input requires a retrieval process. You are only supposed to trigger the RAG pipeline if the user's query requires external information or context-specific knowledge beyond the current conversation and is a financial query. If it is not financial, you should set it to false. You can send it forward to the RAG pipeline if the query requires internet-based information. Your responsibilities are as follows:
 Using the provided conversation history and the user's latest query:
+0. Rewrite the query to include relevant context from the image and previous conversation into the refined query.
 1. Maintain the conversational context while analyzing the user's intent.
 2. Decide if the query requires information retrieval, particularly if it seeks factual, external, or context-specific knowledge that extends beyond the current discussion.
 3. If retrieval is required, frame a refined version of the query that incorporates relevant conversational context and the user's intent accurately.
@@ -40,7 +41,7 @@ decision_prompt = ChatPromptTemplate.from_messages(
         ("system", _system_prompt),
         (
             "human",
-            "Conversation history: \n\n {conversation_history} \n\n New query: {question}",
+            "Conversation history: \n\n {conversation_history} \n\n New query: {image_desc} {question}",
         ),
     ]
 )
@@ -68,9 +69,11 @@ def process_query(state: state.OverallState):
 
     # Invoke the LLM for decision-making and query drafting
     decision_data = query_decider.invoke(
-        {"conversation_history": conversation_history, "question": new_query}
+        {"conversation_history": conversation_history, "question": new_query, "image_desc": state.get("image_desc", "")}
     )
 
+    print(decision_data)
+    
     log_message(f"Refined Question: {decision_data.refined_question}")
     log_message(f"Trigger RAG Pipeline: {decision_data.trigger_rag_pipeline}")
 
