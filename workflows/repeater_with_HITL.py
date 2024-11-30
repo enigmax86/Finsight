@@ -295,6 +295,9 @@ graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
+graph.add_node(nodes.identify_missing_reports.__name__, nodes.identify_missing_reports)
+graph.add_node(nodes.download_missing_reports.__name__ , nodes.download_missing_reports
+               )
 graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
 
 graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
@@ -330,10 +333,12 @@ graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
     edges.refine_query_or_not,
     {
-        "decompose": decomposer_node_1.__name__,
+        "decompose": nodes.identify_missing_reports.__name__,
         nodes.refine_query.__name__: nodes.refine_query.__name__,
     },
 )
+graph.add_edge(nodes.identify_missing_reports.__name__  , nodes.download_missing_reports.__name__)
+graph.add_edge(nodes.download_missing_reports.__name__ , decomposer_node_1.__name__)
 graph.add_edge(nodes.refine_query.__name__, nodes.ask_clarifying_questions.__name__)
 graph.add_conditional_edges(
     decomposer_node_1.__name__, edges.repeat_1, [rag_1_time.__name__]
@@ -375,5 +380,5 @@ from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
 repeater_with_HITL = graph.compile(
-    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__]
+    checkpointer=memory, interrupt_before=[nodes.refine_query.__name__ , nodes.download_missing_reports.__name__] 
 )

@@ -79,6 +79,24 @@ while True:
         print(event)
 
     # print(event[1]['final_answer'])
+for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+    print(event)
+state = app.get_state(thread).values
+missing_company_year_pairs = state.get("missing_company_year_pairs", [])
+reports_to_download=[]
+if missing_company_year_pairs:
+    for x in missing_company_year_pairs:
+        company=x["company_year"]
+        year=x["filing_year"]
+        print(f"We dont have data for {company} for year {year}")
+        response_download=input("Do you want to download it from the web? (Y/N)")
+        if response_download.strip() == "y":
+            reports_to_download.append(x)
+if reports_to_download:
+    app.update_state(thread, {"reports_to_download":reports_to_download})
+for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+    print(event)
+
 
 
 # #########  ------------- Conversation Chatbot

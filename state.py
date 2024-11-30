@@ -77,6 +77,8 @@ class OverallState(TypedDict):
     final_answer: str
     final_answer_with_citations: str
     combined_documents: Annotated[List[Document], operator.add]
+    missing_company_year_pairs : List[dict]
+    reports_to_download : List[dict]
 
     db_state: List[dict]
 
@@ -120,7 +122,7 @@ class OverallState(TypedDict):
     
     fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
     normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
-
+    # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
     image_desc: str
     
