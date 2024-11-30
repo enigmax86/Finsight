@@ -222,6 +222,8 @@ def identify_missing_reports(state: state.OverallState):
         filing_year = pair.filing_year
         
         if (company_name, filing_year) not in company_set_1_tuples:
+            if not company_name or not filing_year or company_name.lower() == "none" or filing_year.lower() == "none":
+                continue
             missing_company_year_pairs.append({
                 'company_name': company_name,
                 'filing_year': filing_year,
@@ -231,7 +233,10 @@ def identify_missing_reports(state: state.OverallState):
     # [{company_name='apple', filing_year='2023'} {company_name='google', filing_year='2022'}]
     # To get a company : extracted_pairs[0].company_name
 
-    return {"combined_metadata": combined_metadata , "missing_company_year_pairs" : missing_company_year_pairs}
+    return {
+        "combined_metadata": combined_metadata , 
+        "missing_company_year_pairs" : missing_company_year_pairs
+    }
 
 def download_missing_reports(state: state.OverallState):
     missing_company_year_pairs = state.get('reports_to_download' , [])

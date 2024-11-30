@@ -58,9 +58,9 @@ def generate_answer(state: state.InternalRAGState):
         ]
     )
     
-    print(chat_prompt_template)
+    # print(chat_prompt_template)
     rag_chain_basic = chat_prompt_template | llm | StrOutputParser()
-    print(rag_chain_basic)
+    # print(rag_chain_basic)
     # RAG generation
     answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
     return {"answer": answer, "citation": []}
@@ -207,19 +207,23 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     rag_chain = chat_prompt_template | llm.with_structured_output(GeneratedAnswerOutput)
     res: GeneratedAnswerOutput = rag_chain.invoke({})  # type: ignore
 
-    state["doc_generated_answer"] = res.main_answer
-    state["answer"] = res.main_answer
+    doc_generated_answer = res.main_answer
+    answer = res.main_answer
     # if res.citations :
     if res.citations:
-        state["citations"] = [
+        citations = [
             citation.model_dump() for citation in res.citations
         ]  # Convert Citation objects to dictionaries
     else:
-        state["citations"] = []
+        citations = []
     # else :
     #     state["citations"] = None
 
-    return state
+    return {
+        "answer" : answer ,
+        "doc_generated_answer" : doc_generated_answer ,
+        "citations" : citations ,
+    }
 
 
 class AnswerWithCitationOutput(BaseModel):
@@ -333,10 +337,11 @@ def append_citations(state: state.OverallState):
 
     # Invoke the LLM with the prompt
     result = citation_adder.invoke(input_data)
+    final_answer_with_citations = result.final_answer
 
-    state["final_answer_with_citations"] = result.final_answer
-
-    return state
+    return { 
+        "final_answer_with_citations" : final_answer_with_citations ,
+    }
 
 
 ## WEB ANSWER TEMPLATE
@@ -402,10 +407,14 @@ def generate_web_answer(state: state.InternalRAGState):
         f"question_group{question_group_id}",
     )
 
-    state["web_generated_answer"] = answer.main_answer
-    state["answer"] = answer.main_answer
-    state["citations"] = answer.citations
+    web_generated_answer = answer.main_answer
+    answer = answer.main_answer
+    citations = answer.citations
 
     # TODO : Adding web answer grader to compare tavily's answer and generated answer 
     # TODO : ADD web answer grader after every web search node otherwise there would be an error
-    return state
+    return {
+        "web_generated_answer" : web_generated_answer , 
+        "answer" : answer ,
+        "citations" : citations ,
+    }

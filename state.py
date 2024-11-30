@@ -133,6 +133,7 @@ class OverallState(TypedDict):
 
 
 class InternalRAGState(TypedDict):
+    ## Ques
     original_question: str
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
@@ -143,15 +144,33 @@ class InternalRAGState(TypedDict):
     question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
+    expanded_question: str
+    rewritten_question : str
+    analysis_subquestions: Annotated[List[str], operator.add]
+    analysis_subresponses: Annotated[
+        List[str], operator.add
+    ]  # responses from prefetched retreiver responses
+    query_type : Literal['Quantitative', 'Qualitative']
+
+    ## Metadata
+    metadata: dict
+    formatted_metadata : str
+    metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
+
+    ## Answer 
     answer: str
-    documents: List[Document]
-    documents_after_metadata_filter: List[Document]
+    doc_generated_answer : str
+    web_generated_answer : str
+
+    ## Documents
+    documents: List[Document] # Changes after doc grading are made here 
+    documents_after_metadata_filter: List[Document] # Retains docs after metadata filtering
     combined_documents: Annotated[
         List[Document], operator.add
     ]  # for combining all the documents in overall state
+
+    ## Retries/Sufficiency/Reason
     no_of_retrievals: int
-    metadata: dict
-    formatted_metadata : str
     doc_grading_retries: int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
@@ -161,20 +180,17 @@ class InternalRAGState(TypedDict):
     prev_node: str
     insufficiency_reason: str
     irrelevancy_reason: str
-    expanded_question: str
-    metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
     metadata_retries: int
+
+    ## Misc
     citations: List[dict]
-    analysis_subquestions: Annotated[List[str], operator.add]
-    analysis_subresponses: Annotated[
-        List[str], operator.add
-    ]  # responses from prefetched retreiver responses
     topics_union_set : List[str]
-    rewritten_question : str
-    query_type : Literal['Quantitative', 'Qualitative']
     urls: List[str]
     web_searched: bool
     image_url: str
+    
+
+    
 
 
 
