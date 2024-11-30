@@ -20,7 +20,7 @@ final_query_generator = final_query_prompt | llm
 
 
 def refine_query(state: state.OverallState):
-    clarifying_questions = state["clarifying_questions"]
+    clarifying_questions = state["clarifying_questions"][-1].question
     query = state["question"]
     clarifications = state["clarifications"]
 

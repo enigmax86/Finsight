@@ -8,10 +8,10 @@ from utils import log_message
 from datetime import datetime
 import config
 from langchain_core.messages import HumanMessage, AIMessage
-from workflows.repeater import repeater as app
+from workflows.repeater_with_HITL import repeater_with_HITL as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
 
-initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
+initial_input = {"question": "How did Google perform financially?"}
 
 # res = app.invoke(initial_input)
 
@@ -28,7 +28,8 @@ state=app.get_state(thread).values
 clarifying_questions=state["clarifying_questions"]
 clarifications = []
 
-for question in clarifying_questions:
+if clarifying_questions and clarifying_questions[-1]["question_type"]!="none":
+    question = clarifying_questions[-1]
     # log_message("CLARIFYING QUESTION:"+ str(question))
     user_response = input(f"{question}: ")
     clarifications.append(f"{question}: {user_response}")
@@ -36,9 +37,18 @@ app.update_state(
     thread,
     {"clarifications":clarifications}
 )
-for event in app.stream(None, thread, stream_mode="values",subgraphs=True):
-    pass
-    # print(event)
+while True:
+    for event in app.stream(None, thread, stream_mode="values",subgraphs=True):
+        print(event)
+    if clarifying_questions and clarifying_questions[-1]["question_type"]!="none":
+        question = clarifying_questions[-1]
+        # log_message("CLARIFYING QUESTION:"+ str(question))
+        user_response = input(f"{question}: ")
+        clarifications.append(f"{question}: {user_response}")
+    app.update_state(
+        thread,
+        {"clarifications":clarifications}
+    )
     # print(event[1]['final_answer'])
 
 
