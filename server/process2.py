@@ -18,23 +18,23 @@ async def process_message(chat_id: int, message_text: str, websocket, db: Sessio
                 'type': 'error',
                 'content': 'Message cannot be empty'
             })
-            return
-        
-        user_message = models.Message(
-            chat_id=chat_id,
-            content=message_text,
-            is_user=True,
-            mode="chat"
-        )
-        db.add(user_message)
-        db.commit()
-        db.refresh(user_message)
-        
-        await websocket.send_json({
-            'type': 'message_received',
-            'message_id': user_message.id,
-            'message': message_text
-        })
+        else:
+            user_message = models.Message(
+                chat_id=chat_id,
+                content=message_text,
+                is_user=True,
+                mode="chat"
+            )
+
+            db.add(user_message)
+            db.commit()
+            db.refresh(user_message)
+
+            await websocket.send_json({
+                'type': 'message_received',
+                'message_id': user_message.id,
+                'message': message_text
+            })
 
         res = app.invoke({"question": message_text})
         response_content = res["answer"]

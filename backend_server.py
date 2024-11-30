@@ -40,48 +40,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Helper function to serialize message
-def serialize_message(message: models.Message) -> Dict[str, Any]:
-    try:
-        return {
-            'id': message.id,
-            'content': message.content,
-            'role': 'user' if message.is_user else 'assistant',
-            'mode': message.mode,
-            'research_mode': message.research_mode,
-            'created_at': message.created_at.isoformat() if message.created_at else None,
-            'intermediate_questions': [
-                {
-                    'id': q.id,
-                    'question': q.question,
-                    'answer': q.answer,
-                    'question_type': q.question_type,
-                    'options': json.loads(q.options) if q.options else []
-                }
-                for q in message.intermediate_questions
-            ] if message.intermediate_questions else []
-        }
-    except json.JSONDecodeError as e:
-        logger.error(f"Error decoding options JSON: {e}")
-        return {
-            'id': message.id,
-            'content': message.content,
-            'role': 'user' if message.is_user else 'assistant',
-            'mode': message.mode,
-            'research_mode': message.research_mode,
-            'created_at': message.created_at.isoformat() if message.created_at else None,
-            'intermediate_questions': [
-                {
-                    'id': q.id,
-                    'question': q.question,
-                    'answer': q.answer,
-                    'question_type': q.question_type,
-                    'options': []
-                }
-                for q in message.intermediate_questions
-            ] if message.intermediate_questions else []
-        }
-
 # Error handlers -------------------------------------------------------------------------------------------------
 
 @app.exception_handler(RequestValidationError)
@@ -156,13 +114,13 @@ async def websocket_endpoint(websocket: WebSocket, chat_id: int):
         while True:
             data = await websocket.receive_json()
             logger.info(f"Received data: {data}")  # Debug log
-            message = data.get("message", "")
-            logger.info(f"Extracted message: {message}")  # Debug log
+            message_text = data.get("message", "")
+            logger.info(f"Extracted message: {message_text}")  # Debug log
             
             # Create a new database session for each message
             db = SessionLocal()
-            try:
-                await process_message(chat_id, message, websocket, db)
+            try:               
+                await process_message(chat_id, message_text, websocket, db)
             finally:
                 db.close()
                 
