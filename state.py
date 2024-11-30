@@ -121,6 +121,8 @@ class OverallState(TypedDict):
     fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
     normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
 
+    image_path: str
+    image_desc: str
 
 
 

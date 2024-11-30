@@ -14,17 +14,20 @@ initial_input = {
     "question": ques,
     "max_analysts": 3,
     # "analysis_required": "no",
-    "fast_vs_slow": "slow",
-    "normal_vs_research": "research",
+    "fast_vs_slow": "fast",
+    "normal_vs_research": "normal",
+    "image_path": "./images/image3.jpeg",
+    # "image_path": "",
 }  # "Compare the Research and Development expenses of Apple and Google"}
+
 
 # Thread
 thread = {"configurable": {"thread_id": "1"}}
 
 # Run the graph until the first interruption
-for event in app.stream(initial_input, thread, stream_mode="values"):
-    # print(event)
-    print(event.get("path_decided",None))
+for event in app.stream(initial_input, thread, stream_mode="updates"):
+    print(event)
+    # print(event.get("path_decided",None))
 
 log_message("---ASKING USER FOR CLARIFICATION---")
 try:
