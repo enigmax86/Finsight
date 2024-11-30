@@ -15,18 +15,18 @@ initial_input = {"question": "How did Google perform financially?"}
 
 # res = app.invoke(initial_input)
 
-# print(res['answer'])
+print(res['answer'])
 
 
-thread = {"configurable": {"thread_id": "1"}}
+# thread = {"configurable": {"thread_id": "1"}}
 
-# # Run the graph until the first interruption
-for event in app.stream(initial_input, thread, stream_mode="values"):
-    print(event)
-log_message("---ASKING USER FOR CLARIFICATION---")
-state=app.get_state(thread).values
-clarifying_questions=state["clarifying_questions"]
-clarifications = []
+# # # Run the graph until the first interruption
+# for event in app.stream(initial_input, thread, stream_mode="values"):
+#     print(event)
+# log_message("---ASKING USER FOR CLARIFICATION---")
+# state=app.get_state(thread).values
+# clarifying_questions=state["clarifying_questions"]
+# clarifications = []
 
 if clarifying_questions and clarifying_questions[-1]["question_type"]!="none":
     question = clarifying_questions[-1]

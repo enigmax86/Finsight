@@ -15,7 +15,7 @@ You are an assistant for question-answering tasks, and you can refer to the foll
 
 - Provide clear and concise answers.
 - Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.                                                          
-- Do not hallucinate. 
+- Do not hallucinate ( Make sure that you use the exact values from the context in the generated answer always. You can't afford a mistake here )
 - If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
 - Use inline citations in the text (e.g., [[1/<filename.txt>/<page_no.>]], [[2/<filename2.txt/<page_no2.>]], etc.) to refer to specific sources in the citation list.
 - In the citations list make sure to include the parent document (PDF) title and page number
@@ -155,6 +155,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
 
     res: GeneratedAnswerOutput = rag_chain.invoke({"context": documents, "question": question})  # type: ignore
 
+    state["doc_generated_answer"] = res.main_answer
     state["answer"] = res.main_answer
     # if res.citations :
     if res.citations:
@@ -301,6 +302,8 @@ You are an assistant for question-answering tasks, and you can refer to the foll
     - "website" : exact website url from where context is retrived.
 3. Do not hallucinate. 
 4. If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
+5. Make sure you make things absolute in the final answer : Whenever you are generating answer with values which contain relative terms ( Eg : last year , previous year, next year) using the present year data of the context and make all those relative terms absolute specially in the case of years. 
+
 **Output Format:**
 {{
   "main_answer": "<Main Answer>",
@@ -341,7 +344,10 @@ def generate_web_answer(state: state.InternalRAGState):
         f"question_group{question_group_id}",
     )
 
+    state["web_generated_answer"] = answer.main_answer
     state["answer"] = answer.main_answer
     state["citations"] = answer.citations
 
+    # TODO : Adding web answer grader to compare tavily's answer and generated answer 
+    # TODO : ADD web answer grader after every web search node otherwise there would be an error
     return state
