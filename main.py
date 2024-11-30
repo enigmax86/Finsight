@@ -25,7 +25,7 @@ initial_input = {
     # "question": "What were Apple's total employee count and why it is small?"
 }
 
-res = app.invoke(initial_input)
+# res = app.invoke(initial_input)
 
 # print(res['answer'])
 
