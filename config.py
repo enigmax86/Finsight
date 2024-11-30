@@ -79,8 +79,8 @@ WORKFLOW_SETTINGS = {
     "rewrite_with_hyde": True,
     "check_hallucination": True,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": False,
-    "grade_web_answer": False,
+    "grade_answer": True,
+    "grade_web_answer": True,
     "with_table_for_quant_qual": False
 }
 
@@ -100,7 +100,8 @@ GLOBAL_SET_OF_FINANCE_TERMS = {
     "central_banking_and_monetary_policy",
     "credit_analysis",
     "trade_finance",
-    "payments_and_settlement_systems",
+    "payments_and_settlement_systems",# Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
+
     "economic_analysis",
     "taxation_and_public_finance",
     "financial_regulation",
@@ -146,3 +147,5 @@ GLOBAL_SET_OF_10K_ITEMS = {
     "item_15_exhibits_financial_statement_schedules",
     "item_16_form_10k_summary" "Other",
 }
+
+GLOBAL_DATA_Folder = "./data/"
