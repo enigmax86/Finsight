@@ -78,6 +78,7 @@ class OverallState(TypedDict):
     final_answer_with_citations: str
     combined_documents: Annotated[List[Document], operator.add]
     missing_company_year_pairs : List[dict]
+    reports_to_download : List[dict]
 
     db_state: List[dict]
 
@@ -241,5 +242,4 @@ class PersonaState(TypedDict):
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[list[str], operator.add]
-   
    
