@@ -8,6 +8,7 @@ from config import NUM_PREV_MESSAGES
 import state
 from state import QuestionNode
 from llm import llm
+from retriever import cache_retreiver
 
 
 def get_questions_and_answers_by_layer(
@@ -1288,3 +1289,86 @@ def combine_answer_v3(state: state.OverallState):
         "messages": [AIMessage(role="Chatbot", content=combined_answer)],
         "clarifying_questions": [],
     }
+
+## SEMANTIC CACHING
+
+class CacheSufficient(BaseModel):
+    """The Construct to determine if there is an answer which fully answers the question or not"""
+
+    index: int = Field(
+        description="Gives back the index of the right answer"
+    )
+
+cache_answer_system = """
+You are a question answer validation agent. 
+
+Follow these instructions
+1. Your job is to look at the given question and the set of possible answers given, and then choose which answer completely answers the question
+2. Return the answer number that it comes with
+3. If there is no answer which answers every part of the question well, then return -1
+
+Here are some examples
+
+Example 1
+##INPUT: 
+Question: "What was Apple's total revenue for the fiscal year 2023?"
+Answers:
+0.Apple's total revenue for fiscal year 2023 was $15 billion.
+
+
+###OUTPUT: 0
+
+Example 1
+##INPUT:
+Question: "What was Apple's total revenue for the fiscal year 2023?"
+Answers:
+0.Microsoft's total revenue for fiscal year 2023 was $15 billion.
+1.Google's total revenue for fiscal year 2023 was $20 billion.
+2.Apple's net expense on RnD is $5 billion.
+
+###OUTPUT: -1
+
+Now do it for this input
+
+"""
+
+# Modified human prompt to include child questions and answers
+cache_answer_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", cache_answer_system),
+        (
+            "human",
+            """##INPUT
+Question:{question}
+Answers:
+{answers}
+
+##OUTPUT: """,
+        ),
+    ]
+)
+
+cache_answer = cache_answer_prompt | llm.with_structured_output(
+    CacheSufficient
+)
+
+def cache_retreiver_call(query):
+    docs=cache_retreiver.similarity_search(query,3)
+    answers_str=[f"{no}. {i.metadata['answer']}" for no,i in enumerate(docs)]
+    index=cache_answer.invoke(
+        {
+            "question":query,
+            "answers":'\n'.join(answers_str)
+        }
+    ).index
+
+    if index==-1:
+        return 'No'
+
+    else:
+        entry=docs[index]
+        answer=entry.metadata['answer']
+        final={'answer':answer}
+
+    return final
+    
