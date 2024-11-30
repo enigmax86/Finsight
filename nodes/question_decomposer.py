@@ -949,6 +949,10 @@ answers_combination_prompt = ChatPromptTemplate.from_messages(
         ("system", _answer_combiner_system_prompt),
         (
             "human",
+            "Context: {image_desc}"
+        ),
+        (
+            "human",
             """Here are the decomposed questions and their answers: {decomposed_qa_pairs}
 
 Here is the original question: {original_question}""",
@@ -1203,6 +1207,7 @@ def combine_answers(state: state.OverallState):
         {
             "original_question": original_question,
             "decomposed_qa_pairs": decomposed_qa_pairs,
+            "image_desc": state.get("image_desc", ""),
         }
     )
     combined_answer = combined_answer.combined_answer

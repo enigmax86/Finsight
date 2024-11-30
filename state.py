@@ -1,5 +1,5 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional, Dict
+from typing import List, TypedDict, Annotated, Optional, Dict, Literal
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
@@ -108,8 +108,8 @@ class OverallState(TypedDict):
     analysis_suggestions: List[str]     # Suggestions of Analysis types that can be done on query (to ask user)
     analysis_type: List[str]            # analyis types to be done after being selected by user
 
-    clarifying_questions: List[Dict[str, str]]
-    clarifications: List[str]
+    clarifying_questions: Annotated[List[Dict], operator.add]
+    clarifications: List[Dict]
     
     # Supervisor for the task decomposing supervisor
     ## either fix circular imports
@@ -121,6 +121,8 @@ class OverallState(TypedDict):
     fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
     normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
 
+    image_path: str
+    image_desc: str
 
 
 
@@ -163,6 +165,7 @@ class InternalRAGState(TypedDict):
     ]  # responses from prefetched retreiver responses
     topics_union_set : List[str]
     rewritten_question : str
+    query_type : Literal['Quantitative', 'Qualitative']
 
 
 
