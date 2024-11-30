@@ -68,6 +68,21 @@ def merge_question_nodes(
 
     return existing_node
 
+def add_child_to_node(log_tree: Dict[str, List[str]], parent_node: str, child_node: str) -> None:
+    """
+    Adds a child node to the given parent node in the log_tree.
+    If the parent node doesn't exist, it creates the entry with the child.
+    
+    Args:
+        log_tree: The dictionary representing the log tree.
+        parent_node: The parent node (key).
+        child_node: The child node (value to append).
+    """
+    if parent_node not in log_tree:
+        log_tree[parent_node] = []
+    
+    # Append the child to the list of children for the parent node
+    log_tree[parent_node].append(child_node)
 
 class OverallState(TypedDict):
     messages: Annotated[List[str], operator.add]
@@ -187,9 +202,8 @@ class InternalRAGState(TypedDict):
     topics_union_set : List[str]
     urls: List[str]
     web_searched: bool
-    
-
     image_url: str
+    log_tree: Dict[str, List[str] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
     
 
     

@@ -72,7 +72,7 @@ EVAL_QUERY_BATCH_SIZE = 10
 LOG_FILE_NAME = "pipeline_log.txt"
 
 WORKFLOW_SETTINGS = {
-    "query_expansion": True,
+    "query_expansion": False,
     "metadata_filtering": True,
     "assess_metadata_filters": True,
     "metadata_filtering_with_quant_qual": False,

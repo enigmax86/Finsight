@@ -401,15 +401,15 @@ def generate_web_answer(state: state.InternalRAGState):
                 documents.remove(doc)
 
     log_message(f"web_documents: {documents}", f"question_group{question_group_id}")
-    answer: str = rag_chain_web.invoke({"context": documents, "question": question})
+    res: str = rag_chain_web.invoke({"context": documents, "question": question})
     log_message(
         f"-------FINAL ANSWER GENERATION--------\n------ {answer}",
         f"question_group{question_group_id}",
     )
 
-    web_generated_answer = answer.main_answer
-    answer = answer.main_answer
-    citations = answer.citations
+    web_generated_answer = res.main_answer
+    answer = res.main_answer
+    citations = res.citations
 
     # TODO : Adding web answer grader to compare tavily's answer and generated answer 
     # TODO : ADD web answer grader after every web search node otherwise there would be an error
