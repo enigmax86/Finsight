@@ -18,47 +18,68 @@ initial_input = {
     # "question": "In the 2023 financial reports of Alphabet Inc., the parent company of Google, what specific factors led to the growth in Google Services' operating income and what percentage did Google Cloud revenues increase by during the same year? Please provide insights into the overall financial performance and strategic developments that drove these results, as outlined in the company's 10-K documents for the year 2023."
     # "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
     # "question": "What was the Total Demand creation expense for NIKE for year ending May 31, 2023"
-    # "question": "In Greater China the reveneues for NIKE. Inc. increased for 2023 and 2022 by what amount and primarily due to higher revenues in which brand"
+    "question": "How many employees did apple have globally as of June 30, 2023?"
     # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
     # "question": "What are the key software-enabled services General Motors(GM)  offers in its vehicles in 2023?"
     "question": "In the 2023 financial reports for Microsoft and Google, what was the percentage of Microsoft's total revenue that came from Intelligent Cloud and how much did it increase from last year. what is  the percentage increase in Google Cloud revenues from the last year."
+    # "question": "What were Apple's total employee count and why it is small?"
 }
 
 res = app.invoke(initial_input)
 
-print(res['final_answer_with_citations'])
+# print(res['answer'])
 
 
-# exit(0)
-# initial_input = {"question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"}
+thread = {"configurable": {"thread_id": "1"}}
 
-# # res = app.invoke(initial_input)
+# Initialize clarifications list
+clarifications = []
 
-# # print(res['answer'])
+# Run the graph until the first interruption
+for event in app.stream(initial_input, thread, stream_mode="values"):
+    print(event)
 
+log_message("---ASKING USER FOR CLARIFICATION---")
 
-# thread = {"configurable": {"thread_id": "1"}}
+while True:
+    # Get the latest state
+    state = app.get_state(thread).values
+    clarifying_questions = state.get("clarifying_questions", [])
 
-# # # Run the graph until the first interruption
-# for event in app.stream(initial_input, thread, stream_mode="values"):
-#     print(event)
-# log_message("---ASKING USER FOR CLARIFICATION---")
-# state=app.get_state(thread).values
-# clarifying_questions=state["clarifying_questions"]
-# clarifications = []
+    # Check if the last clarifying question exists and requires clarification
+    if clarifying_questions and clarifying_questions[-1]["question_type"] != "none":
+        question = clarifying_questions[-1]
+        question_text = question.get("question", "")
+        question_options = question.get("options", None)
+        question_type = question.get("question_type", "direct-answer")
 
-# for question in clarifying_questions:
-#     # log_message("CLARIFYING QUESTION:"+ str(question))
-#     user_response = input(f"{question}: ")
-#     clarifications.append(f"{question}: {user_response}")
-# app.update_state(
-#     thread,
-#     {"clarifications":clarifications}
-# )
-# for event in app.stream(None, thread, stream_mode="values",subgraphs=True):
-#     pass
-#     # print(event)
-#     # print(event[1]['final_answer'])
+        # Display the question and handle response based on the type
+        if question_type in ["multiple-choice", "single-choice"] and question_options:
+            print(f"{question_text}\nOptions: {', '.join(question_options)}")
+        else:
+            print(question_text)
+
+        # Get the user's response
+        user_response = input("Your response: ")
+
+        # Append the response to clarifications
+        clarifications.append({
+            "question": question_text,
+            "response": user_response,
+            "question_type": question_type
+        })
+
+        # Update the state with the user's clarifications
+        app.update_state(thread, {"clarifications": clarifications})
+    else:
+        log_message("No further clarifications required.")
+        break
+
+    # Run the graph to generate subsequent clarifying questions
+    for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+        print(event)
+
+    # print(event[1]['final_answer'])
 
 
 # #########  ------------- Conversation Chatbot

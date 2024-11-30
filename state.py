@@ -1,5 +1,5 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional, Dict
+from typing import List, TypedDict, Annotated, Optional, Dict, Literal
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
@@ -109,8 +109,8 @@ class OverallState(TypedDict):
     analysis_suggestions: List[str]     # Suggestions of Analysis types that can be done on query (to ask user)
     analysis_type: List[str]            # analyis types to be done after being selected by user
 
-    clarifying_questions: List[Dict[str, str]]
-    clarifications: List[str]
+    clarifying_questions: Annotated[List[Dict], operator.add]
+    clarifications: List[Dict]
     
     # Supervisor for the task decomposing supervisor
     ## either fix circular imports
@@ -122,6 +122,8 @@ class OverallState(TypedDict):
     fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
     normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
     # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
+    image_path: str
+    image_desc: str
 
 
 
@@ -138,7 +140,6 @@ class InternalRAGState(TypedDict):
     analysis_question_groups: List[str]
     answer: str
     documents: List[Document]
-    documents_with_kv: List[Document]
     documents_after_metadata_filter: List[Document]
     combined_documents: Annotated[
         List[Document], operator.add
@@ -165,9 +166,7 @@ class InternalRAGState(TypedDict):
     ]  # responses from prefetched retreiver responses
     topics_union_set : List[str]
     rewritten_question : str
-    web_generated_answer : str
-    doc_generated_answer : str
-    # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add] # dict : { <node_name> : children list of dict [{"<node_name>" : state},{"<node_name_2>" : state}] ,  }
+
 
 
 class QuestionDecomposer(TypedDict):

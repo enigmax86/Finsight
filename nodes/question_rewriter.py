@@ -136,10 +136,11 @@ def rewrite_with_hyde(state: state.InternalRAGState):
 
     metadata_retries = state["metadata_retries"]
     if (
-        len(state["documents"]) == 0
-        and ( prev_node == nodes.retrieve_documents_with_metadata.__name__
-             or prev_node == nodes.retrieve_documents_with_quant_qual.__name__
-            )
+        len(state["documents"]) + len(state.get("documents_with_kv", [])) == 0
+        and (prev_node == nodes.retrieve_documents_with_metadata.__name__
+             or 
+             prev_node == nodes.retrieve_documents_with_quant_qual.__name__
+        )
     ):
         metadata_retries += 1
 

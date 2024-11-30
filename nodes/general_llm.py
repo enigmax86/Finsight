@@ -37,7 +37,7 @@ You should be polite, friendly, professional, and provide accurate information.
 """
 
 prompt = ChatPromptTemplate.from_messages(
-    [("system", _general_llm_system_prompt), ("human", "Current Mode:{run_mode} \nUser query: {query}")]
+    [("system", _general_llm_system_prompt), ("human", "Current Mode:{run_mode} \nUser query: {image_desc} {query}")]
 )
 
 llm_response = prompt | llm.with_structured_output(LLM_Response)
@@ -50,9 +50,11 @@ def general_llm(state: state.OverallState):
 
     llm_output = llm_response.invoke(
         {"query": query,
-         "run_mode": mode}
+         "run_mode": mode,
+        "image_desc": state["image_desc"]
+        }
     )
-
+    
     return {
         "final_answer": llm_output.answer,
         "messages": [AIMessage(role="Chatbot", content=llm_output.answer)],
