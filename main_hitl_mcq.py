@@ -16,7 +16,7 @@ initial_input = {
     # "analysis_required": "no",
     "fast_vs_slow": "fast",
     "normal_vs_research": "normal",
-    # "image_path": "./images/image4.png",
+    "image_path": "./images/image4.png",
     # "image_path": "",
 }  # "Compare the Research and Development expenses of Apple and Google"}
 
@@ -52,9 +52,11 @@ try:
     # print("INSIDE 2" + "\n"*5)
     for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
         # print(event)
+        print(app.get_state(thread).next)
         pass
 except Exception as e:
     print(e)
+    print("No Clarifying Questions")
     log_message("---NO CLARIFYING QUESTIONS---")
 
 
@@ -69,9 +71,11 @@ try:
         log_message("---NO ANALYSIS QUESTIONS---")
     for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
         # print(event)
+        print(app.get_state(thread).next)
         pass
 except Exception as e:
     print(e)
+    print("No Analysis Questions")
     log_message("---NO ANALYSIS QUESTIONS---")
 
         
@@ -111,6 +115,8 @@ if (config.WORKFLOW_SETTINGS["with_site_blocker"]):
             
         for event in app.stream(None, thread, stream_mode="values"):
             pass
+            print(app.get_state(thread).next)
+            
     except Exception as e:
         print(e)
         log_message("No Clue How It can ever reach here")
@@ -118,8 +124,9 @@ if (config.WORKFLOW_SETTINGS["with_site_blocker"]):
 
 state = app.get_state(thread, subgraphs=True).values
 print(state)
-# print("FINAL ANSWER:", state["final_answer"])
-# print(state["combined_citations"])
+print("QUESTION:", state["question"])
+print("FINAL ANSWER:", state["final_answer"])
+print(state["combined_citations"])
 
 with open("pipeline_log.txt", "w") as file:
     pass

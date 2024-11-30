@@ -138,7 +138,7 @@ def image_to_description(image_path):
     # Extract the description
     description = response.choices[0].message.content
     # print(f"Desription: {description}")
-    return description
+    return base64_image, description
 
 def block_urls(urls, block_list, allow_list):
     """

@@ -125,6 +125,7 @@ class OverallState(TypedDict):
     # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
     image_desc: str
+    image_url: str
     
     urls: List[str]
 
@@ -172,6 +173,7 @@ class InternalRAGState(TypedDict):
     query_type : Literal['Quantitative', 'Qualitative']
     urls: List[str]
     web_searched: bool
+    image_url: str
 
 
 

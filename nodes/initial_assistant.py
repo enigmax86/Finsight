@@ -22,7 +22,7 @@ class QueryDraftDecision(BaseModel):
 _system_prompt = """
 You are a conversational system tasked with determining whether the user's input requires a retrieval process. You are only supposed to trigger the RAG pipeline if the user's query requires external information or context-specific knowledge beyond the current conversation and is a financial query. If it is not financial, you should set it to false. You can send it forward to the RAG pipeline if the query requires internet-based information. Your responsibilities are as follows:
 Using the provided conversation history and the user's latest query:
-0. Rewrite the query to include relevant context from the image and previous conversation into the refined query.
+0. Rewrite the query to include relevant context from the image and previous conversation into the refined query. Don't add any new question or expand the question but only refine the existing one with some relevant context.
 1. Maintain the conversational context while analyzing the user's intent.
 2. Decide if the query requires information retrieval, particularly if it seeks factual, external, or context-specific knowledge that extends beyond the current discussion.
 3. If retrieval is required, frame a refined version of the query that incorporates relevant conversational context and the user's intent accurately.

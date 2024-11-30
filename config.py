@@ -83,6 +83,7 @@ WORKFLOW_SETTINGS = {
     "grade_web_answer": False,
     "with_table_for_quant_qual": False,
     "with_site_blocker": False,
+    "vision": True,
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

@@ -33,10 +33,11 @@ def search_web(state):
     # Perform web search
     docs = web_search_tool.invoke({"query": question})
     
-    if (config.WORKFLOW_SETTINGS["with_site_blocker"]):
-        urls = [doc["url"] for doc in docs]
-        urls = [tldextract.extract(url) for url in urls]
-        urls = [".".join([url.subdomain, url.domain, url.suffix]) for url in urls]
+    
+    # print([doc["url"] for doc in docs])
+    urls = [doc["url"] for doc in docs]
+    urls = [tldextract.extract(url) for url in urls]
+    urls = [".".join([url.subdomain, url.domain, url.suffix]) for url in urls]
     
     documents = []
     # Process docs based on its actual structure
