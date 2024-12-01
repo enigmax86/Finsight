@@ -218,31 +218,12 @@ class QuestionDecomposer(TypedDict):
     decompose_further: bool
 
 
-class Metric(BaseModel):
-    metric_name: str
-    metric_description: str
-    data_required: str
-
-
-class Value(BaseModel):
-    name_of_the_metric: str =""
-    value: float = 0
-
-
-# class Chart(BaseModel):
-#     type: str
-#     data: str
-#     instructions: str
-# Bar Chart Definition
-
-
 class BarChart(BaseModel):
     type: Literal["Bar Chart"]  # Default type for BarChart
     data: Dict[str, List[List[float]]]
     x_label: str
     y_label: str
     title: str
-
 
 # Line Chart Definition
 class LineChart(BaseModel):
@@ -252,7 +233,6 @@ class LineChart(BaseModel):
     y_label: str
     title: str
 
-
 # Pie Chart Definition
 class PieChart(BaseModel):
     type: Literal["Pie Chart"]  # Default type for PieChart
@@ -260,13 +240,11 @@ class PieChart(BaseModel):
     values: List[float]  # Values for each section (percentages or actual amounts)
     title: str
 
-
 # General Chart Class that accepts any type of chart
 class Chart(BaseModel):
     chart: List[
         Union[BarChart, LineChart, PieChart, Literal[""]]
     ]  # Chart type can be any of the above
-
 
 # General Chart Class that accepts any type of chart
 class Chart_Name(BaseModel):
@@ -276,56 +254,58 @@ class Chart_Name(BaseModel):
     ]  # Chart type can be any of the above
     reason: str  # Reason for choosing the chart type
 
-
 class Chart_Name_data(BaseModel):
     data: List[Chart_Name]  # A list of Chart_Name objects
-
 
 class Chart_Name_for_data(BaseModel):
     input_data: str
     state: Chart_Name
 
-
 class CodeFormat(BaseModel):
     pngfilename: str
     code: str
 
+class Metric(BaseModel):
+    metric_name: str
+    metric_description: str
+    data_required: str
+
+class Value(BaseModel):
+    name_of_the_metric: str =""
+    value: float | int = 0
+
+class Metric_Value(BaseModel):
+    metric : Metric
+    input_data : str
 
 class Metrics(BaseModel):
     output: List[Metric]
 
-
 class Metrics_with_values(BaseModel):
     values: List[Value]
-
 
 class Insights(BaseModel):
     insights: str
     grade: float
 
-
 class GenCharts_instructions(BaseModel):
     charts: List[Chart]
 
-
-class FileName(BaseModel):
-    pngfilename: str
-
+class Give_Output(BaseModel):
+    output: str
 
 class Visualizable(BaseModel):
     is_visualizable: bool
     reason: str
-
 
 class VisualizerState(TypedDict):
     input_data: str
     is_visualizable: Visualizable
     metrics: list[Metric]
     values: Annotated[list[Value], operator.add]
-    final_insights: list[str]
+    final_insights: Annotated[list[str], operator.add]
     chart_names: List[Chart_Name]
     charts: Annotated[list[Chart], operator.add]
-    final_chart_names: Annotated[list[FileName], operator.add]
     final_output: str
 
 

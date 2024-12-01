@@ -7,32 +7,33 @@ import config
 # from workflows.series_parallel import final_workflow as app
 from workflows.post_processing import visual_workflow as visual_workflow_app
 from workflows.rag_e2e import rag_e2e as app
+import time
 
 ####### Debugging ####
 
 # initial_input = {
-#     # "question": "In the 2023 financial reports of Alphabet Inc., the parent company of Google, what specific factors led to the growth in Google Services' operating income and what percentage did Google Cloud revenues increase by during the same year? Please provide insights into the overall financial performance and strategic developments that drove these results, as outlined in the company's 10-K documents for the year 2023."
-#     # "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
-#     # "question": "What was the Total Demand creation expense for NIKE for year ending May 31, 2023"
-#     # "question": "How many employees did apple have globally as of June 30, 2023?"
-#     "question": "What was the effective tax rate for Apple in 2023?"
-#     # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
-#     # "question": "What are the key software-enabled services General Motors(GM)  offers in its vehicles in 2023?"
-#     # "question": "What were Apple's total employee count and why it is small?"
+# #     # "question": "In the 2023 financial reports of Alphabet Inc., the parent company of Google, what specific factors led to the growth in Google Services' operating income and what percentage did Google Cloud revenues increase by during the same year? Please provide insights into the overall financial performance and strategic developments that drove these results, as outlined in the company's 10-K documents for the year 2023."
+# #     # "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
+# #     # "question": "What was the Total Demand creation expense for NIKE for year ending May 31, 2023"
+# #     # "question": "How many employees did apple have globally as of June 30, 2023?"
+# #     "question": "What was the effective tax rate for Apple in 2023?"
+# #     # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
+# #     # "question": "What are the key software-enabled services General Motors(GM)  offers in its vehicles in 2023?"
+#     "question": "What were Apple's total employee count and why it is small?"
 # }
 
 # res = app.invoke(initial_input)
 # answer = {"input_data":res['answer']}
+# print(answer)
 
 answer = {"input_data":"From September 2018 to September 2023, Apple Inc. saw its value increase from $100 in September 2018 to $317 in September 2023. Over the same period, the S&P 500 Index grew from $100 in September 2018 to $160 in September 2023, while the Dow Jones U.S. Technology Supersector Index rose from $100 in September 2018 to $226 in September 2023. In September 2019, Apple’s value was $98, compared to the S&P 500 Index at $104 and the Dow Jones U.S. Technology Supersector Index at $105. By September 2020, Apple’s value had surged to $204, while the S&P 500 Index reached $118 and the Dow Jones U.S. Technology Supersector Index increased to $154. In September 2021, Apple’s value continued to rise to $269, with the S&P 500 Index at $161 and the Dow Jones U.S. Technology Supersector Index at $227. By September 2022, Apple had reached $277, while the S&P 500 Index had decreased to $136 and the Dow Jones U.S. Technology Supersector Index stood at $164."}
+
+
 vis = visual_workflow_app.invoke(answer)
-# visualize_workflow(visual_workflow_app)
-# print(vis.get("charts", []))
-# print(vis.get("final_chart_names", []))  
-print(vis.get("final_insights", []))     
-# print(vis.get("final_output", []))
-# print(res['answer'])
+print(vis.get("charts", []))    
+print(vis.get("final_output", []))
 exit(0)
+
 ######################
 # Debug to plot
 import os

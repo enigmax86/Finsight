@@ -9,7 +9,7 @@ import base64
 from e2b_code_interpreter import Sandbox
 from pydantic import BaseModel
 import os
-from state import Value
+from state import Value, Give_Output
 from .calculator import execute_task_and_get_result
 
 # ----------------- prompts -----------------#
@@ -43,6 +43,7 @@ You are a financial data expert tasked with generating set of financial metrics 
 ########
 Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions. 
 Note that you need to provide all the data required to calculate the corresponding metric.
+Choose the metric from which a singular numerical value could be calculated.
 ########
 
 
@@ -347,32 +348,11 @@ Return a dictionary which should contain the following keys:
 }}
 """
 
-# ----------------- tool -----------------#
-
-
-# @tool
-# def calculator(expression: str) -> float:
-#     """Calculate a financial metric using a mathematical expression.
-#     Expression should be a mathematical formula that gives the metric value.
-#     Example: "250000000/100000000*100" for percentage calculation"""
-#     local_dict = {"pi": math.pi, "e": math.e}
-#     cleaned_expr = expression.strip()
-#     try:
-#         result = float(
-#             numexpr.evaluate(cleaned_expr, global_dict={}, local_dict=local_dict)
-#         )
-#         return result
-#     except:
-#         return 0.0
-
 
 # ----------------- llm -----------------#
 
 llm_bool = llm.with_structured_output(state.Visualizable)
 llm_metrics_structured = llm.with_structured_output(state.Metrics)
-# llm_calculator_structured = llm.bind_tools([calculator]).with_structured_output(
-#     state.Value
-# )
 llm_insights_structured = llm.with_structured_output(state.Insights)
 llm_gen_charts_structured = llm.with_structured_output(state.GenCharts_instructions)
 llm_code_structured = llm.with_structured_output(state.CodeFormat)
@@ -393,12 +373,11 @@ def is_visualizable_route(state: state.VisualizerState):
         ]
     )
     is_visualizable_route = prompt | llm_bool
+    #2sec to exec
     response = is_visualizable_route.invoke({"input": state["input_data"]})
     return {"is_visualizable": response}
 
-
 def get_metrics(state: state.VisualizerState):
-
     log_message("--- GET METRICS ---")
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -407,44 +386,38 @@ def get_metrics(state: state.VisualizerState):
         ]
     )
     metrics_descriptor = prompt | llm_metrics_structured
+    #8sec to exec
     response = metrics_descriptor.invoke({"input": state["input_data"]})
     return {"metrics": response.output}
 
-
-def get_metric_value(state: state.Metric):
-
+def get_metric_value(state: state.Metric_Value):
     log_message("--- GET METRIC VALUE ---")
     task = f"""
         Given the following details:
 
-        - **Metric Name**: {state.metric_name}
-        - **Metric Description**: {state.metric_description}
-        - **Data Required**: {state.data_required}
+        - **Metric Name**: {state["metric"].metric_name}
+        - **Metric Description**: {state["metric"].metric_description}
+        - **Data Required**: {state["metric"].data_required}
 
         Calculate the value of the metric using the provided data and return the result.
         """
+    #3sec * 6
     answer = execute_task_and_get_result(task)['answer']
     return_ans = Value()
-    # print(task, answer, type(answer))
-    # print()
     if isinstance(answer, float) or isinstance(answer, int):
-        return_ans.name_of_the_metric = state.metric_name
+        return_ans.name_of_the_metric = state["metric"].metric_name
         return_ans.value = answer
-        return {"values": [return_ans]}
-    
-    return {"values": [return_ans]}
+        ans = get_insights(state["metric"].metric_name, answer, state["input_data"])
+        return {"values": [return_ans], "final_insights" : ans["final_insights"]}
+    return {"values": [return_ans], "final_insights" : [""]}
 
-
-def get_insights(state: state.VisualizerState):
+def get_insights(metric_name, metric_value, input_data):
     log_message("--- GET INSIGHTS ---")
-    prompt_for_insight = """
+    prompt_for_insight = f"""
         Given the following details:
-
         - **Metric Name**: {metric_name}
-        - **Metric Description**: {metric_value}
+        - **Metric Value**: {metric_value}
         - **All the data**: {input_data}
-
-        Calculate the value of the metric using the provided data and return the result.
         """
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -453,26 +426,36 @@ def get_insights(state: state.VisualizerState):
         ]
     )
     insights_generator = prompt | llm_insights_structured
+    if(metric_name == ""):
+        {"final_insights" : [""]} 
+    response = insights_generator.invoke(
+                    {
+                        "input_data": input_data,
+                        "metric_name": metric_name,
+                        "metric_value": metric_value,
+                    }
+                )
+    if(response.grade<=2):
+        return {"final_insights" : [""]}        
+    return {"final_insights" : [response.insights]}
 
-    final_answer = []
-    for v in state["values"]:
-        if(v.name_of_the_metric == ""):
-            continue
-        name = v.name_of_the_metric
-        value = v.value
-        response = insights_generator.invoke(
-                        {
-                            "input_data": state["input_data"],
-                            "metric_name": name,
-                            "metric_value": value,
-                        }
-                    )
-        if(response.grade<=2):
-            continue
-        final_answer.append(response.insights)
-    
-    return {"final_insights": final_answer}
-
+def get_final_insights(state: state.VisualizerState):
+    final_answer = state["final_insights"]
+    prompt_for_final_answer = "The following insights have been noted, listed in no particular order:\n"
+    prompt_for_final_answer += '\n'.join([f"{i+1}. {final_answer[i]}" for i in range(len(final_answer))])
+    prompt_for_summary = """
+    Extract the key points from the following insights, focusing on results that are important for financial analysis. Present them in a concise and easy-to-read bullet point format. If multiple insights convey similar information, or if they are sequential or imply each other, combine them into a single point. Avoid repeating similar information or stating redundant points. Ensure each point is based only on the provided data, with no additional generation or assumptions. Make the key points clear, distinct, and straightforward to help quickly grasp the essential insights, emphasizing the financial outcomes and implications.
+  """
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", prompt_for_summary),
+            ("user", prompt_for_final_answer)
+        ]
+    )
+    #5sec
+    final_answer_generator = prompt | llm.with_structured_output(Give_Output)
+    result = final_answer_generator.invoke({})
+    return {"final_output":result.output}
 
 def get_charts_name(state: state.VisualizerState):
     log_message("--- GENERATING CHART NAMES ---")
@@ -483,9 +466,9 @@ def get_charts_name(state: state.VisualizerState):
         ]
     )
     chart_name_generator = prompt | llm_gen_charts_name_structured
+    #2sec
     response = chart_name_generator.invoke({"input_data": state["input_data"]})
     return {"chart_names": response.data}
-
 
 def get_charts_data(state: state.Chart_Name_for_data):
     log_message("--- GET CHARTS DATA ---")
@@ -519,6 +502,7 @@ def get_charts_data(state: state.Chart_Name_for_data):
         
     generator = prompt | structured
     try:
+        #2.6sec * 2
         response = generator.invoke({"input_data": state["input_data"], "title" : state["state"].title})
     except:
         response = ""
