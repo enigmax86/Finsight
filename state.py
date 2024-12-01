@@ -68,11 +68,14 @@ def merge_question_nodes(
 
     return existing_node
 
-def add_child_to_node(log_tree: Dict[str, List[str]], parent_node: str, child_node: str) -> None:
+
+def add_child_to_node(
+    log_tree: Dict[str, List[str]], parent_node: str, child_node: str
+) -> None:
     """
     Adds a child node to the given parent node in the log_tree.
     If the parent node doesn't exist, it creates the entry with the child.
-    
+
     Args:
         log_tree: The dictionary representing the log tree.
         parent_node: The parent node (key).
@@ -80,9 +83,10 @@ def add_child_to_node(log_tree: Dict[str, List[str]], parent_node: str, child_no
     """
     if parent_node not in log_tree:
         log_tree[parent_node] = []
-    
+
     # Append the child to the list of children for the parent node
     log_tree[parent_node].append(child_node)
+
 
 class OverallState(TypedDict):
     messages: Annotated[List[str], operator.add]
@@ -92,8 +96,8 @@ class OverallState(TypedDict):
     final_answer: str
     final_answer_with_citations: str
     combined_documents: Annotated[List[Document], operator.add]
-    missing_company_year_pairs : List[dict]
-    reports_to_download : List[dict]
+    missing_company_year_pairs: List[dict]
+    reports_to_download: List[dict]
 
     db_state: List[dict]
 
@@ -118,30 +122,28 @@ class OverallState(TypedDict):
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     qa_pairs: Annotated[List[str], operator.add]
     question_store: Annotated[List[str], operator.add]
-    subquestion_store: Annotated[List[str],operator.add]
+    subquestion_store: Annotated[List[str], operator.add]
     # MIGHT REMOVE SOON
     question_tree_store: Annotated[List[QuestionNode], operator.add]
     # analysis_required: bool # yes or no
-    analysis_suggestions: List[str]     # Suggestions of Analysis types that can be done on query (to ask user)
-    analysis_type: List[str]  
-    analysis_subject: List[Dict]          # analyis types to be done after being selected by user
+    analysis_suggestions: List[
+        str
+    ]  # Suggestions of Analysis types that can be done on query (to ask user)
+    analysis_type: List[str]
+    analysis_subject: List[
+        Dict
+    ]  # analyis types to be done after being selected by user
 
     clarifying_questions: Annotated[List[Dict], operator.add]
     clarifications: List[Dict]
-    
-    # Supervisor for the task decomposing supervisor
-    ## either fix circular imports
-    # supervisor_messages: Annotated[List[SupervisorOutput], operator.add] ## might not be needed yet
-    supervisor_scratchpad: str ## scratchpad for the supervisor. We could also make it annotated list?
-    last_supervisor_decision: Optional[str]
-    next_agent: Optional[str]
-    
-    fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
-    normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
+
+    fast_vs_slow: str  ## "fast" or "slow", type will be fixed to enum later
+    normal_vs_research: str  ## "answer" or "research", type will be fixed to enum later
     # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
     image_desc: str
 
+    urls: List[str]
 
 
 class InternalRAGState(TypedDict):
@@ -150,33 +152,33 @@ class InternalRAGState(TypedDict):
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
-    question_group_id: str 
+    question_group_id: str
     question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
     expanded_question: str
-    rewritten_question : str
     analysis_subquestions: Annotated[List[str], operator.add]
     analysis_subresponses: Annotated[
         List[str], operator.add
     ]  # responses from prefetched retreiver responses
-    query_type : Literal['Quantitative', 'Qualitative']
 
     ## Metadata
     metadata: dict
-    formatted_metadata : str
+    formatted_metadata: str
     metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
 
-    ## Answer 
+    ## Answer
     answer: str
-    doc_generated_answer : str
-    web_generated_answer : str
+    doc_generated_answer: str
+    web_generated_answer: str
 
     ## Documents
-    documents: List[Document] # Changes after doc grading are made here 
-    documents_after_metadata_filter: List[Document] # Retains docs after metadata filtering
+    documents: List[Document]  # Changes after doc grading are made here
+    documents_after_metadata_filter: List[
+        Document
+    ]  # Retains docs after metadata filtering
     combined_documents: Annotated[
         List[Document], operator.add
     ]  # for combining all the documents in overall state
@@ -186,7 +188,7 @@ class InternalRAGState(TypedDict):
     doc_grading_retries: int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
-    hallucination_reason : str
+    hallucination_reason: str
     hallucinations_retries: int
     answer_generation_retries: int
     prev_node: str
@@ -196,16 +198,14 @@ class InternalRAGState(TypedDict):
 
     ## Misc
     citations: List[dict]
-    topics_union_set : List[str]
+    topics_union_set: List[str]
+    rewritten_question: str
+    query_type: Literal["Quantitative", "Qualitative"]
     urls: List[str]
     web_searched: bool
     image_url: str
     ## Commented because giving TypeError: Too many arguments for typing.Dict; actual 3, expected 2
     # log_tree: Dict[str, List[str] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
-    
-
-    
-
 
 
 class QuestionDecomposer(TypedDict):
@@ -238,41 +238,51 @@ class Value(BaseModel):
 class BarChart(BaseModel):
     type: Literal["Bar Chart"]  # Default type for BarChart
     data: Dict[str, List[List[float]]]
-    x_label : str
-    y_label : str
-    title : str
+    x_label: str
+    y_label: str
+    title: str
+
 
 # Line Chart Definition
 class LineChart(BaseModel):
     type: Literal["Line Chart"]  # Default type for LineChart
     data: Dict[str, List[List[float]]]
-    x_label : str
-    y_label : str
-    title : str
+    x_label: str
+    y_label: str
+    title: str
+
 
 # Pie Chart Definition
 class PieChart(BaseModel):
     type: Literal["Pie Chart"]  # Default type for PieChart
     labels: List[str]  # Labels for each section (e.g., regions, product categories)
     values: List[float]  # Values for each section (percentages or actual amounts)
-    title : str
+    title: str
+
 
 # General Chart Class that accepts any type of chart
 class Chart(BaseModel):
-    chart: List[Union[BarChart, LineChart, PieChart, Literal[""]]] # Chart type can be any of the above
+    chart: List[
+        Union[BarChart, LineChart, PieChart, Literal[""]]
+    ]  # Chart type can be any of the above
+
 
 # General Chart Class that accepts any type of chart
 class Chart_Name(BaseModel):
     title: str  # The title of the chart
-    type: Literal["Bar Chart", "Line Chart", "Pie Chart"]  # Chart type can be any of the above
+    type: Literal[
+        "Bar Chart", "Line Chart", "Pie Chart"
+    ]  # Chart type can be any of the above
     reason: str  # Reason for choosing the chart type
+
 
 class Chart_Name_data(BaseModel):
     data: List[Chart_Name]  # A list of Chart_Name objects
 
+
 class Chart_Name_for_data(BaseModel):
-    input_data : str
-    state : Chart_Name
+    input_data: str
+    state: Chart_Name
 
 
 class CodeFormat(BaseModel):
@@ -316,10 +326,10 @@ class VisualizerState(TypedDict):
     final_chart_names: Annotated[list[FileName], operator.add]
     final_output: str
 
+
 class PersonaState(TypedDict):
     persona: dict[str, str]
     persona_question: str
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[list[str], operator.add]
-   

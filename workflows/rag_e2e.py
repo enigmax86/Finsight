@@ -26,11 +26,6 @@ if WORKFLOW_SETTINGS["rewrite_with_hyde"]:
 else:
     graph.add_node("query_rewriter", nodes.rewrite_question)
 
-if WORKFLOW_SETTINGS["query_expansion"]:
-    graph.add_node(nodes.expand_question.__name__, nodes.expand_question)
-
-    graph.add_edge(START, nodes.expand_question.__name__)
-
 if WORKFLOW_SETTINGS["metadata_filtering"]:
     graph.add_node(nodes.extract_metadata.__name__, nodes.extract_metadata)
     if WORKFLOW_SETTINGS["metadata_filtering_with_quant_qual"]:
@@ -38,10 +33,7 @@ if WORKFLOW_SETTINGS["metadata_filtering"]:
     else:
         graph.add_node("retriever", nodes.retrieve_documents_with_metadata)
 
-    if WORKFLOW_SETTINGS["query_expansion"]:
-        graph.add_edge(nodes.expand_question.__name__, nodes.extract_metadata.__name__)
-    else:
-        graph.add_edge(START, nodes.extract_metadata.__name__)
+    graph.add_edge(START, nodes.extract_metadata.__name__)
     graph.add_edge(nodes.extract_metadata.__name__, "retriever")
 
     if WORKFLOW_SETTINGS["assess_metadata_filters"]:
@@ -64,10 +56,7 @@ if WORKFLOW_SETTINGS["metadata_filtering"]:
 else:
     graph.add_node("retriever", nodes.retrieve_documents)
 
-    if WORKFLOW_SETTINGS["query_expansion"]:
-        graph.add_edge(nodes.expand_question.__name__, "retriever")
-    else:
-        graph.add_edge(START, "retriever")
+    graph.add_edge(START, "retriever")
 
 if WORKFLOW_SETTINGS["grade_documents"]:
     graph.add_node(nodes.grade_documents.__name__, nodes.grade_documents)
@@ -141,9 +130,11 @@ if not WORKFLOW_SETTINGS["grade_answer"] and not WORKFLOW_SETTINGS["check_halluc
     graph.add_edge(nodes.generate_answer_with_citation_state.__name__, END)
 # fmt: on
 
-if (WORKFLOW_SETTINGS["with_site_blocker"]):
+if WORKFLOW_SETTINGS["with_site_blocker"]:
     rag_e2e = graph.compile(
-        interrupt_after=[nodes.search_web.__name__,]
+        interrupt_after=[
+            nodes.search_web.__name__,
+        ]
     )
 else:
     rag_e2e = graph.compile()

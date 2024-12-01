@@ -32,9 +32,11 @@ def build_question_tree(
 ):
     if depth > max_depth:
         return None  # Stop building beyond max depth
-    
-    current_node = QuestionNode(parent_question=parent_question, question=question, layer=depth)
-    if (depth==max_depth):
+
+    current_node = QuestionNode(
+        parent_question=parent_question, question=question, layer=depth
+    )
+    if depth == max_depth:
         return current_node
 
     if sufficient:
@@ -110,9 +112,9 @@ def decomposer_node_1(state: state.OverallState):
 def decomposer_node_2(state: state.OverallState):
     # question=state["question_store"][-1]
     question = state["question_store"][-1]
-    subquestion_store=state['subquestion_store']
-    combined_citations = state.get("combined_citations",[])
-    tree = build_question_tree(question, 0, 1, None, True,subquestion_store)
+    subquestion_store = state["subquestion_store"]
+    combined_citations = state.get("combined_citations", [])
+    tree = build_question_tree(question, 0, 1, None, True, subquestion_store)
     new_subquestion_store = [i.question for i in tree.children]
     return {"question_tree_2": tree, "subquestion_store": new_subquestion_store}
 
@@ -120,8 +122,8 @@ def decomposer_node_2(state: state.OverallState):
 def decomposer_node_3(state: state.OverallState):
     # question=state["question_store"][-1]
     question = state["question_store"][-1]
-    subquestion_store=state['subquestion_store']
-    combined_citations = state.get("combined_citations",[])
+    subquestion_store = state["subquestion_store"]
+    combined_citations = state.get("combined_citations", [])
     tree = build_question_tree(question, 0, 1, None, True, subquestion_store)
     new_subquestion_store = [i.question for i in tree.children]
     return {"question_tree_3": tree, "subquestion_store": new_subquestion_store}
@@ -188,7 +190,7 @@ def aggregate1(state: state.OverallState):
     main_question = state["question"]
     question_tree = state["question_tree_1"]
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
+    qa_pairs = state["qa_pairs"]
     # combined_citations = state
     # question_node=workflows.search_question_in_tree()
 
@@ -196,7 +198,6 @@ def aggregate1(state: state.OverallState):
 
     new_qa_pairs = [f"{i.question}: {i.answer}" for i in question_tree.children]
 
-    
     qa_pairs.extend(new_qa_pairs)
     combined_citations.extend(question_tree.child_citations)
 
@@ -209,7 +210,7 @@ def aggregate1(state: state.OverallState):
         "question_store": [new_question],
         "qa_pairs": new_qa_pairs,
         "sufficient": answered,
-        "combined_citations" : combined_citations
+        "combined_citations": combined_citations,
         #    'question_tree_store':[question_tree]
     }
 
@@ -218,7 +219,7 @@ def aggregate2(state: state.OverallState):
     main_question = state["question"]
     question_tree = state["question_tree_2"]
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
+    qa_pairs = state["qa_pairs"]
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
@@ -239,7 +240,7 @@ def aggregate2(state: state.OverallState):
         "question_store": [new_question],
         "qa_pairs": new_qa_pairs,
         "sufficient": answered,
-        "combined_citations" : combined_citations,
+        "combined_citations": combined_citations,
         #    'question_tree_store':[question_tree]
     }
 
@@ -249,7 +250,7 @@ def aggregate3(state: state.OverallState):
     question_tree = state["question_tree_3"]
     # question_node=workflows.search_question_in_tree()
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
+    qa_pairs = state["qa_pairs"]
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
@@ -258,26 +259,26 @@ def aggregate3(state: state.OverallState):
 
     qa_pairs.extend(new_qa_pairs)
 
-
     combined_citations.extend(question_tree.child_citations)
 
     return {
-        "qa_pairs":new_qa_pairs,
-        "combined_citations" : combined_citations
+        "qa_pairs": new_qa_pairs,
+        "combined_citations": combined_citations,
         #   'question_tree_store':[question_tree]
     }
 
 
 graph = StateGraph(state.OverallState)
-graph.add_node(nodes.process_query.__name__, nodes.process_query)
+graph.add_node(
+    nodes.combine_conversation_history.__name__, nodes.combine_conversation_history
+)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
 graph.add_node(nodes.identify_missing_reports.__name__, nodes.identify_missing_reports)
-graph.add_node(nodes.download_missing_reports.__name__ , nodes.download_missing_reports
-               )
-graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
+graph.add_node(nodes.download_missing_reports.__name__, nodes.download_missing_reports)
+graph.add_node(nodes.general_llm.__name__, nodes.general_llm)
 
 graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
 graph.add_node(decomposer_node_2.__name__, decomposer_node_2)
@@ -294,19 +295,22 @@ graph.add_node(rag_3_time.__name__, rag_3_time)
 graph.add_node(nodes.combine_answer_v3.__name__, nodes.combine_answer_v3)
 
 graph.add_edge(START, nodes.check_safety.__name__)
-graph.add_edge(nodes.check_safety.__name__, nodes.process_query.__name__)
+graph.add_edge(nodes.check_safety.__name__, nodes.combine_conversation_history.__name__)
 graph.add_conditional_edges(
-    nodes.process_query.__name__,
+    nodes.combine_conversation_history.__name__,
     edges.route_initial_query,
     {
         nodes.ask_clarifying_questions.__name__: nodes.ask_clarifying_questions.__name__,
-        nodes.general_llm.__name__:nodes.general_llm.__name__
-    }
+        nodes.general_llm.__name__: nodes.general_llm.__name__,
+    },
 )
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
-    edges.query_modified_or_not,
-    {nodes.process_query.__name__: nodes.process_query.__name__, END: END},
+    edges.query_safe_or_not,
+    {
+        nodes.combine_conversation_history.__name__: nodes.combine_conversation_history.__name__,
+        END: END,
+    },
 )
 graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
@@ -316,8 +320,10 @@ graph.add_conditional_edges(
         nodes.refine_query.__name__: nodes.refine_query.__name__,
     },
 )
-graph.add_edge(nodes.identify_missing_reports.__name__  , nodes.download_missing_reports.__name__)
-graph.add_edge(nodes.download_missing_reports.__name__ , decomposer_node_1.__name__)
+graph.add_edge(
+    nodes.identify_missing_reports.__name__, nodes.download_missing_reports.__name__
+)
+graph.add_edge(nodes.download_missing_reports.__name__, decomposer_node_1.__name__)
 graph.add_edge(nodes.refine_query.__name__, nodes.ask_clarifying_questions.__name__)
 graph.add_conditional_edges(
     decomposer_node_1.__name__, edges.repeat_1, [rag_1_time.__name__]
@@ -351,9 +357,14 @@ graph.add_conditional_edges(decomposer_node_3.__name__, edges.repeat_3)
 graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
 graph.add_edge(aggregate3.__name__, nodes.combine_answer_v3.__name__)
 graph.add_edge(nodes.combine_answer_v3.__name__, END)
-graph.add_edge(nodes.general_llm.__name__,END)
+graph.add_edge(nodes.general_llm.__name__, END)
 
 memory = MemorySaver()
 repeater_with_HITL = graph.compile(
-    checkpointer=memory , interrupt_before=[nodes.refine_query.__name__,nodes.identify_missing_reports.__name__,nodes.download_missing_reports.__name__]
+    checkpointer=memory,
+    interrupt_before=[
+        nodes.refine_query.__name__,
+        nodes.identify_missing_reports.__name__,
+        nodes.download_missing_reports.__name__,
+    ],
 )

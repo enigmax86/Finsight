@@ -1,5 +1,5 @@
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_core.prompts import ChatPromptTemplate, HumanMessagePromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
 import state
@@ -36,8 +36,7 @@ Respond strictly in the following format:
 """
 
 
-
-def process_query(state: state.OverallState):
+def combine_conversation_history(state: state.OverallState):
     num_messages = len(state["messages"])
     if num_messages == 0:
         log_message("No conversation history available.")
@@ -53,56 +52,43 @@ def process_query(state: state.OverallState):
 
     new_query = state["question"]
     new_message = HumanMessage(role="User", content=new_query)
-    log_message(f"User : {new_query}")
+    log_message(f"User: {new_query}")
     log_message("-----PROCESSING NEW QUERY BASED ON MESSAGE HISTORY-----")
     image_url = state.get("image_url", "")
-    if (image_url!=""):
+    if image_url != "":
         image_url = f"data:image/jpeg;base64,{image_url}"
         decision_prompt = ChatPromptTemplate.from_messages(
-            messages = [
+            messages=[
                 SystemMessage(content=_system_prompt),
-                HumanMessage(content=[
-                    {
-                        "type": "text",
-                        "text": f"Conversation History: {conversation_history} \nImage being shared may or may not be relevant to the question.",
-                    },
-                    {
-                        "type": "image_url",
-                        "image_url": {"url": f"{image_url}"}
-                    },
-                    {
-                        "type": "text",
-                        "text": f"Question: {new_query}"
-                    }
-                ])
+                HumanMessage(
+                    content=[
+                        {
+                            "type": "text",
+                            "text": f"Conversation History: {conversation_history} \nImage being shared may or may not be relevant to the question.",
+                        },
+                        {"type": "image_url", "image_url": {"url": f"{image_url}"}},
+                        {"type": "text", "text": f"Question: {new_query}"},
+                    ]
+                ),
             ]
         )
         query_decider = decision_prompt | llm.with_structured_output(QueryDraftDecision)
         # Invoke the LLM for decision-making and query drafting
-        decision_data: QueryDraftDecision = query_decider.invoke({
-            #"conversation_history": conversation_history,
-            #"new_query": new_query,
-            #"image_url": image_url,
-        })
     else:
         decision_prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", _system_prompt),
-                ("human", "Conversation history: {conversation_history}\nQuestion: {new_query}"),
+                (
+                    "human",
+                    f"Conversation history: {conversation_history}\nQuestion: {new_query}",
+                ),
             ]
         )
         query_decider = decision_prompt | llm.with_structured_output(QueryDraftDecision)
         # Invoke the LLM for decision-making and query drafting
-        decision_data: QueryDraftDecision = query_decider.invoke({
-            "conversation_history": conversation_history,
-            "new_query": new_query,
-        })
-    
 
-    # print(decision_data)
-    
+    decision_data: QueryDraftDecision = query_decider.invoke({})  # type: ignore
     log_message(f"Refined Question: {decision_data.refined_question}")
-    log_message(f"Trigger RAG Pipeline: {decision_data.trigger_rag_pipeline}")
 
     if decision_data.trigger_rag_pipeline:
         log_message("RAG pipeline will be triggered.")
@@ -113,12 +99,11 @@ def process_query(state: state.OverallState):
         }
     else:
         log_message("RAG pipeline will NOT be triggered. Generating direct answer.")
-        
+
         new_question = f"""
         Given the conversation history and the refined query, directly answer the user's query.
         Conversation history: \n\n {conversation_history} \n\n User: {new_query}
         """
-
 
         return {
             "question": new_question,

@@ -382,6 +382,7 @@ What were General Motors’ net profit margins for the last three years?
 
 ##OUTPUT:
 ["What were Tesla’s annual operating expenses for the last three years?","What were General Motors’ annual operating expenses for the last three years?"]
+
 """
 
 question_decomposition_prompt_v6 = ChatPromptTemplate.from_messages(
