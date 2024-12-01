@@ -1,9 +1,9 @@
 from typing import Dict
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
-
 from utils import log_message
 from llm import llm
+import sys
 
 code_generator_prompt = ChatPromptTemplate.from_messages(
     [
@@ -40,7 +40,7 @@ def execute_task_and_get_result(task: str) -> Dict:
                     f"Previous error: {previous_error}\nPrevious code:\n{previous_code}\n\n"
                     + prompt
                 )
-                print(f"Reattempting with feedback: {prompt}")
+                log_message(f"Reattempting with feedback: {prompt}")
 
             # Send a prompt to GPT-4 to generate Python code via the chat completion endpoint
             response = code_generator.invoke({"task": prompt})
@@ -69,8 +69,8 @@ def execute_task_and_get_result(task: str) -> Dict:
 
         try:
             # Execute the generated code
-            exec(code[0], safe_globals)
-
+            exec("import os;\nimport sys;\nsys.stdout = open(os.devnull, 'w')\n" + code[0], safe_globals)
+            sys.stdout = sys.__stdout__
             # Retrieve the result
             result = safe_globals.get("result", None)
             if result is None:
@@ -79,7 +79,7 @@ def execute_task_and_get_result(task: str) -> Dict:
 
         except Exception as e:
             # If there is an error in executing the code, print and handle the error
-            print(f"Error during execution: {str(e)}")
+            log_message(f"Error during execution: {str(e)}")
             previous_error = str(e)  # Store the error for the next attempt
 
             # If it's the last attempt, return the error
