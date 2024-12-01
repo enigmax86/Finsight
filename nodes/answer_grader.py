@@ -65,20 +65,25 @@ def grade_answer(state: state.InternalRAGState):
         log_message(
             "------ANSWER IS INSUFFICIENT------", f"question_group{question_group_id}"
         )
-        state["is_answer_sufficient"] = False
-        state["insufficiency_reason"] = reason
+        is_answer_sufficient = False
+        insufficiency_reason = reason
     else:
         log_message(
             "------ANSWER IS SUFFICIENT------", f"question_group{question_group_id}"
         )
-        state["is_answer_sufficient"] = True
-        state["insufficiency_reason"] = None
+        is_answer_sufficient = True
+        insufficiency_reason = None
 
-    state["answer_generation_retries"] = state.get("answer_generation_retries", 0)
-    state["answer_generation_retries"] += 1
-    state["prev_node"] = "grade_answer"
+    answer_generation_retries = state.get("answer_generation_retries", 0)
+    # state["answer_generation_retries"] += 1
+    # state["prev_node"] = "grade_answer"
 
-    return state
+    return {
+        "prev_node" : "grade_answer" , 
+        "answer_generation_retries": answer_generation_retries + 1 ,
+        "insufficiency_reason" : insufficiency_reason,
+        "is_answer_sufficient" : is_answer_sufficient,
+    }
 
 class WebAnswerGrader(BaseModel):
     """Grader assesses whether an answer addresses a question with a binary score and reasoning."""
@@ -162,13 +167,13 @@ def grade_web_answer(state: state.InternalRAGState):
 
         # Select the answer with the higher score
         if rag_score == "1":
-            state['answer'] = rag_answer
+            answer = rag_answer
         else:
-            state['answer'] = web_answer
+            answer = web_answer
 
     except Exception as e:
         log_message(f"Error grading answers: {str(e)}", f"question_group{question_group_id}")
-        state['answer'] = state.get("answer" , "")
+        answer = state.get("answer" , "")
 
     # ##### log_tree part
     # curr_node = nodes.grade_web_answer.__name__
@@ -177,4 +182,4 @@ def grade_web_answer(state: state.InternalRAGState):
     # state["prev_node"] = curr_node
     # #####
 
-    return state
+    return {"answer" : answer}

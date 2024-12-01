@@ -90,6 +90,7 @@ def extract_metadata_1(state: state.InternalRAGState):
         f"Extracted Metadata - company_name: {company_name}, year: {filing_year}",
         f"question_group{question_group_id}",
     )
+    
 
     return {
         "metadata": {

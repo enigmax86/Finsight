@@ -104,11 +104,12 @@ def path_decider(state: state.OverallState):
         "path_decided": path_decider_output.path_decided,
     }
 
+
 ### TODO: these prompts need to be given fast mode, slow mode !!! answer mode/ analysis mode
 
 #### Split Path Decider: one portion before the clarifying questions, one after ###
 
-_system_prompt_for_split_decider_1 ="""
+_system_prompt_for_split_decider_1 = """
 You are a query planner in a question-answering engine tasked with identifying the type of query and deciding the appropriate path for it. Analyse the queries carefully. You have documents related to finances of major companies such as 10-K reports, financial statements, and other financial data of companies like Apple, Google, etc. You also have access to web search engines for complex web queries.
 Your responsibilities are as follows:
 
@@ -169,7 +170,7 @@ Few examples of queries are, with some explanation provided for some queries:
     
 """
 
-_system_prompt_for_split_decider_2_normal_mode ="""
+_system_prompt_for_split_decider_2_normal_mode = """
 You are a query planner in a question-answering engine tasked with identifying the type of query and deciding the appropriate path for it. Analyse the queries carefully. You have documents related to finances of major companies such as 10-K reports, financial statements, and other financial data of companies like Apple, Google, etc. You also have access to web search engines for complex web queries.
 Your responsibilities are as follows:
 
@@ -212,7 +213,7 @@ Few examples of queries are, with some explanation provided for some queries:
 4. 
 """
 
-_system_prompt_for_split_decider_2_research_mode ="""
+_system_prompt_for_split_decider_2_research_mode = """
 You are a query planner in a question-answering engine tasked with identifying the type of query and deciding the appropriate path for it. Analyse the queries carefully. You have documents related to finances of major companies such as 10-K reports, financial statements, and other financial data of companies like Apple, Google, etc. You also have access to web search engines for complex web queries.
 Your responsibilities are as follows:
 
@@ -266,7 +267,11 @@ split_decider_first_prompt = ChatPromptTemplate.from_messages(
     [("system", _system_prompt_for_split_decider_1), ("human", "User query: {query}")]
 )
 
-split_path_first_decider = split_decider_first_prompt | llm.with_structured_output(PathDecider)
+split_path_first_decider = split_decider_first_prompt | llm.with_structured_output(
+    PathDecider
+)
+
+
 # splitting path decider to run just before the clarifying questions
 def split_path_decider_1(state: state.OverallState):
     log_message("---DECIDING THE PATH FOR THE QUERY---")
@@ -277,25 +282,39 @@ def split_path_decider_1(state: state.OverallState):
     return {
         "path_decided": path_decider_output.path_decided,
     }
-    
+
+
 split_decider_second_prompt_normal = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_split_decider_2_normal_mode), ("human", "User query: {query}")]
+    [
+        ("system", _system_prompt_for_split_decider_2_normal_mode),
+        ("human", "User query: {query}"),
+    ]
 )
-split_path_second_decider_normal = split_decider_second_prompt_normal | llm.with_structured_output(PathDecider)
+split_path_second_decider_normal = (
+    split_decider_second_prompt_normal | llm.with_structured_output(PathDecider)
+)
 
 split_decider_second_prompt_research = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_split_decider_2_research_mode), ("human", "User query: {query}")]
+    [
+        ("system", _system_prompt_for_split_decider_2_research_mode),
+        ("human", "User query: {query}"),
+    ]
 )
-split_path_second_decider_research = split_decider_second_prompt_research | llm.with_structured_output(PathDecider)
+split_path_second_decider_research = (
+    split_decider_second_prompt_research | llm.with_structured_output(PathDecider)
+)
+
 
 # runs after clarifying query
-def split_path_decider_2(state:state.OverallState):
+def split_path_decider_2(state: state.OverallState):
     log_message("---DECIDING THE PATH FOR THE QUERY---")
     query = state["question"]
-    if state.get("normal_vs_research","normal") == "normal":
+    if state.get("normal_vs_research", "normal") == "normal":
         path_decider_output = split_path_second_decider_normal.invoke({"query": query})
     else:
-        path_decider_output = split_path_second_decider_research.invoke({"query": query})
+        path_decider_output = split_path_second_decider_research.invoke(
+            {"query": query}
+        )
     return {
         "path_decided": path_decider_output.path_decided,
     }

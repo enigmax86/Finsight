@@ -33,16 +33,20 @@ _system_prompt_for_safety = """You are a safety checker tasked with identifying 
     - Rephrase the query to reflect a concise and professional tone, ensuring clarity and purpose.
 
 3. **Output Specification**:
-    - If the query is harmful, output nothing.
+    - If the query is harmful, output None.
     - Your output should remain a query if it was initially a query. It should not convert a query or a task into a statement. Don't modify the query, output_original if the image information is being used.
     - If it is a statement or greeting, output the original query.
-    - If it is a question and can't be made strictly professional, output nothing.
+    - If it is a question and can't be made strictly professional, output None.
     - Otherwise, provide the refined, professional query.
 
 """
 
 safety_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_safety), ("human", "Context: {image_desc}"), ("human", "Query: {query}")],
+    [
+        ("system", _system_prompt_for_safety),
+        ("human", "Context: {image_desc}"),
+        ("human", "Query: {query}"),
+    ],
 )
 
 query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
@@ -50,16 +54,18 @@ query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
 
 def check_safety(state: state.OverallState):
     log_message("---CHECKING FOR HARMFUL CONTENT---")
-    query = state["question"]
+    question = state["question"]
     image_path = state.get("image_path", "")
-    
+
     if not config.WORKFLOW_SETTINGS["vision"]:
         image_path = ""
-        
+
     image_url, image_desc = image_to_description(image_path)
-    
-    safety_output = query_safety_checker.invoke({"query": query, "image_desc": image_desc})
-    print(safety_output)
+
+    safety_output = query_safety_checker.invoke(
+        {"query": question, "image_desc": image_desc}
+    )
+    log_message(safety_output)
     # ##### log_tree part
     # curr_node = nodes.check_safety.__name__
     # prev_node = state.get("prev_node" , "START")
@@ -71,7 +77,7 @@ def check_safety(state: state.OverallState):
     # state["prev_node"] = curr_node
     # #####
     return {
-        "modified_query": safety_output.modified_query,
+        "question_safe": safety_output.modified_query is not None,
         "question": safety_output.modified_query,
         "final_answer": "I am unable to answer this question.",
         "image_desc": image_desc,

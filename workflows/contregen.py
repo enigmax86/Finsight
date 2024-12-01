@@ -30,7 +30,9 @@ def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
 
     # Decompose the question to find subquestions
     try:
-        subquestions = question_decomposer_v3.invoke({"question": question}).decomposed_questions
+        subquestions = question_decomposer_v3.invoke(
+            {"question": question}
+        ).decomposed_questions
         print(f"Decomposing '{question}' -> {subquestions}")
     except Exception as e:
         print(f"Error during decomposition: {e}")
@@ -38,7 +40,9 @@ def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
 
     # If no subquestions or decomposition returns the same question
     if not subquestions or all(sub == question for sub in subquestions):
-        print(f"Terminating at depth {depth}: No further decomposition for '{question}'")
+        print(
+            f"Terminating at depth {depth}: No further decomposition for '{question}'"
+        )
         return current_node  # Leaf node: no further decomposition
 
     # Recursively build child nodes for each subquestion
@@ -53,7 +57,6 @@ def build_question_tree(question, depth=0, max_depth=3, parent_question=None):
             current_node.add_child(child_node)
 
     return current_node
-
 
 
 def search_question_in_tree(
@@ -150,7 +153,9 @@ def rag_1_layer(state: state.InternalRAGState):
 
 
 graph = StateGraph(state.OverallState)
-graph.add_node(nodes.process_query.__name__, nodes.process_query)
+graph.add_node(
+    nodes.combine_conversation_history.__name__, nodes.combine_conversation_history
+)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
@@ -161,9 +166,9 @@ graph.add_node(rag_2_layer.__name__, rag_2_layer)
 graph.add_node(rag_1_layer.__name__, rag_1_layer)
 graph.add_node(nodes.combine_answer_v2.__name__, nodes.combine_answer_v2)
 graph.add_edge(START, nodes.check_safety.__name__)
-graph.add_edge(nodes.check_safety.__name__, nodes.process_query.__name__)
+graph.add_edge(nodes.check_safety.__name__, nodes.combine_conversation_history.__name__)
 graph.add_conditional_edges(
-    nodes.process_query.__name__,
+    nodes.combine_conversation_history.__name__,
     edges.route_initial_query,
     {
         nodes.ask_clarifying_questions.__name__: nodes.ask_clarifying_questions.__name__,
@@ -172,8 +177,11 @@ graph.add_conditional_edges(
 )
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
-    edges.query_modified_or_not,
-    {nodes.process_query.__name__: nodes.process_query.__name__, END: END},
+    edges.query_safe_or_not,
+    {
+        nodes.combine_conversation_history.__name__: nodes.combine_conversation_history.__name__,
+        END: END,
+    },
 )
 graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
