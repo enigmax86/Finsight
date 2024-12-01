@@ -2,6 +2,7 @@ from typing import List, Optional
 from langgraph.graph import END, StateGraph, START
 import uuid
 from langgraph.types import Send
+from langgraph.checkpoint.memory import MemorySaver
 
 import state, nodes, edges
 from utils import log_message
@@ -15,22 +16,7 @@ from nodes.question_decomposer import (
 )
 from .rag_e2e import rag_e2e
 from nodes.question_decomposer import question_combiner_v2
-
-
-# Define the QuestionNode class
-class QuestionNode:
-    def __init__(self, parent_question: Optional[str], question: str, layer: int):
-        self.parent_question = parent_question  # The question that led to this one
-        self.question = question  # The current question
-        self.layer = layer  # The depth of this question in the tree
-        self.answer = None
-        self.child_answers = []
-        self.children = []
-        self.citations = []
-        self.child_citations = []
-
-    def add_child(self, child):
-        self.children.append(child)
+from state import QuestionNode
 
 
 # Function to build the question tree
@@ -155,11 +141,8 @@ def rag_1_time(state: state.InternalRAGState):
     question_node.answer = res["answer"]
     question_node.citations = res["citations"]
     return {
-        # "decomposed_questions": [prev_question],
         "question_tree_1": question_tree,
-        "combined_documents": res["documents"],
-        # "question_group": [state["question_group"]],
-        # "number_of_question" : [len(state["question_group"])]
+        "combined_documents": res["documents"]
     }
 
 
@@ -177,11 +160,8 @@ def rag_2_time(state: state.InternalRAGState):
     question_node.answer = res["answer"]
     question_node.citations = res["citations"]
     return {
-        # "decomposed_questions": [prev_question],
         "question_tree_2": question_tree,
-        "combined_documents": res["documents"],
-        # "question_group": [state["question_group"]],
-        # "number_of_question" : [len(state["question_group"])]
+        "combined_documents": res["documents"]
     }
 
 
@@ -199,11 +179,8 @@ def rag_3_time(state: state.InternalRAGState):
     question_node.answer = res["answer"]
     question_node.citations = res["citations"]
     return {
-        # "decomposed_questions": [prev_question],
         "question_tree_3": question_tree,
-        "combined_document": res["documents"],
-        # "question_group": [state["question_group"]],
-        # "number_of_question" : [len(state["question_group"])]
+        "combined_document": res["documents"]
     }
 
 
@@ -375,10 +352,6 @@ graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
 graph.add_edge(aggregate3.__name__, nodes.combine_answer_v3.__name__)
 graph.add_edge(nodes.combine_answer_v3.__name__, END)
 graph.add_edge(nodes.general_llm.__name__,END)
-
-# fmt: on
-# Set up memory
-from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
 repeater_with_HITL = graph.compile(
