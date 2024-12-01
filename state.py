@@ -1,5 +1,5 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional, Dict, Literal
+from typing import List, TypedDict, Annotated, Optional, Dict, Literal, Tuple, Union
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
@@ -68,6 +68,21 @@ def merge_question_nodes(
 
     return existing_node
 
+def add_child_to_node(log_tree: Dict[str, List[str]], parent_node: str, child_node: str) -> None:
+    """
+    Adds a child node to the given parent node in the log_tree.
+    If the parent node doesn't exist, it creates the entry with the child.
+    
+    Args:
+        log_tree: The dictionary representing the log tree.
+        parent_node: The parent node (key).
+        child_node: The child node (value to append).
+    """
+    if parent_node not in log_tree:
+        log_tree[parent_node] = []
+    
+    # Append the child to the list of children for the parent node
+    log_tree[parent_node].append(child_node)
 
 class OverallState(TypedDict):
     messages: Annotated[List[str], operator.add]
@@ -130,6 +145,7 @@ class OverallState(TypedDict):
 
 
 class InternalRAGState(TypedDict):
+    ## Ques
     original_question: str
     question: str
     decomposed_answers: Annotated[List[str], operator.add]
@@ -140,15 +156,33 @@ class InternalRAGState(TypedDict):
     question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
     question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
     analysis_question_groups: List[str]
+    expanded_question: str
+    rewritten_question : str
+    analysis_subquestions: Annotated[List[str], operator.add]
+    analysis_subresponses: Annotated[
+        List[str], operator.add
+    ]  # responses from prefetched retreiver responses
+    query_type : Literal['Quantitative', 'Qualitative']
+
+    ## Metadata
+    metadata: dict
+    formatted_metadata : str
+    metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
+
+    ## Answer 
     answer: str
-    documents: List[Document]
-    documents_after_metadata_filter: List[Document]
+    doc_generated_answer : str
+    web_generated_answer : str
+
+    ## Documents
+    documents: List[Document] # Changes after doc grading are made here 
+    documents_after_metadata_filter: List[Document] # Retains docs after metadata filtering
     combined_documents: Annotated[
         List[Document], operator.add
     ]  # for combining all the documents in overall state
+
+    ## Retries/Sufficiency/Reason
     no_of_retrievals: int
-    metadata: dict
-    formatted_metadata : str
     doc_grading_retries: int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
@@ -158,16 +192,19 @@ class InternalRAGState(TypedDict):
     prev_node: str
     insufficiency_reason: str
     irrelevancy_reason: str
-    expanded_question: str
-    metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
     metadata_retries: int
+
+    ## Misc
     citations: List[dict]
-    analysis_subquestions: Annotated[List[str], operator.add]
-    analysis_subresponses: Annotated[
-        List[str], operator.add
-    ]  # responses from prefetched retreiver responses
     topics_union_set : List[str]
-    rewritten_question : str
+    urls: List[str]
+    web_searched: bool
+    image_url: str
+    ## Commented because giving TypeError: Too many arguments for typing.Dict; actual 3, expected 2
+    # log_tree: Dict[str, List[str] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
+    
+
+    
 
 
 
@@ -191,10 +228,51 @@ class Value(BaseModel):
     value: float
 
 
+# class Chart(BaseModel):
+#     type: str
+#     data: str
+#     instructions: str
+# Bar Chart Definition
+
+
+class BarChart(BaseModel):
+    type: Literal["Bar Chart"]  # Default type for BarChart
+    data: Dict[str, List[List[float]]]
+    x_label : str
+    y_label : str
+    title : str
+
+# Line Chart Definition
+class LineChart(BaseModel):
+    type: Literal["Line Chart"]  # Default type for LineChart
+    data: Dict[str, List[List[float]]]
+    x_label : str
+    y_label : str
+    title : str
+
+# Pie Chart Definition
+class PieChart(BaseModel):
+    type: Literal["Pie Chart"]  # Default type for PieChart
+    labels: List[str]  # Labels for each section (e.g., regions, product categories)
+    values: List[float]  # Values for each section (percentages or actual amounts)
+    title : str
+
+# General Chart Class that accepts any type of chart
 class Chart(BaseModel):
-    type: str
-    data: str
-    instructions: str
+    chart: List[Union[BarChart, LineChart, PieChart, Literal[""]]] # Chart type can be any of the above
+
+# General Chart Class that accepts any type of chart
+class Chart_Name(BaseModel):
+    title: str  # The title of the chart
+    type: Literal["Bar Chart", "Line Chart", "Pie Chart"]  # Chart type can be any of the above
+    reason: str  # Reason for choosing the chart type
+
+class Chart_Name_data(BaseModel):
+    data: List[Chart_Name]  # A list of Chart_Name objects
+
+class Chart_Name_for_data(BaseModel):
+    input_data : str
+    state : Chart_Name
 
 
 class CodeFormat(BaseModel):
@@ -224,6 +302,7 @@ class FileName(BaseModel):
 
 class Visualizable(BaseModel):
     is_visualizable: bool
+    reason: str
 
 
 class VisualizerState(TypedDict):
@@ -232,10 +311,10 @@ class VisualizerState(TypedDict):
     metrics: list[Metric]
     values: Annotated[list[Value], operator.add]
     final_insights: list[str]
-    charts: list[Chart]
+    chart_names: List[Chart_Name]
+    charts: Annotated[list[Chart], operator.add]
     final_chart_names: Annotated[list[FileName], operator.add]
     final_output: str
-
 
 class PersonaState(TypedDict):
     persona: dict[str, str]

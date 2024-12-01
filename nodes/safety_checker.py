@@ -76,4 +76,5 @@ def check_safety(state: state.OverallState):
         "final_answer": "I am unable to answer this question.",
         "image_desc": image_desc,
         "image_url": image_url,
+        "image_path": image_path,
     }

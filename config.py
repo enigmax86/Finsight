@@ -25,6 +25,9 @@ SLOW2_VECTOR_STORE_TIMEOUT = 10
 SLOW2_VECTOR_STORE_DATA_DIR = "MultiData/server2_data"
 SLOW2_VECTOR_STORE_CACHE_DIR = "MultiCache/server2_cache"
 
+CACHE_STORE_HOST = "127.0.0.1"
+CACHE_STORE_PORT= 8000
+
 MULTI_SERVER_HOST = "127.0.0.1"
 MULTI_SERVER_PORT = 8080
 
@@ -69,10 +72,10 @@ EVAL_QUERY_BATCH_SIZE = 10
 LOG_FILE_NAME = "pipeline_log.txt"
 
 WORKFLOW_SETTINGS = {
-    "query_expansion": True,
+    "query_expansion": False,
     "metadata_filtering": True,
-    "assess_metadata_filters": True,
-    "metadata_filtering_with_quant_qual": False,
+    "assess_metadata_filters": True, # TODO : make sure this is equal to "metadata_filtering"
+    "metadata_filtering_with_quant_qual": True,
     "reranking": False,
     "grade_documents": True,
     "assess_graded_documents": True,
