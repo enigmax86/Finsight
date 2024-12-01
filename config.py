@@ -66,7 +66,7 @@ TOKENIZER_CACHE_DIR = "hub/"
 
 CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 
-EVAL_QUERY_BATCH_SIZE = 10
+EVAL_QUERY_BATCH_SIZE = 6
 
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
@@ -80,10 +80,12 @@ WORKFLOW_SETTINGS = {
     "grade_documents": True,
     "assess_graded_documents": True,
     "rewrite_with_hyde": True,
-    "check_hallucination": True,
+    "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": False,
-    "grade_web_answer": False,
+    "grade_answer": True,
+    "grade_web_answer": True,
+    "check_safety": True,
+    "follow_up_questions": True,
     "with_table_for_quant_qual": False,
     "with_site_blocker": False,
     "vision": False,
