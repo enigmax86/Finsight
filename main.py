@@ -99,7 +99,7 @@ for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
     print(app.get_state(thread).next)#print(event)
 
 state = app.get_state(thread).values
-print("FINAL ANSWER:", state["final_answer"])
+print("FINAL ANSWER:", state["final_answer_with_citations"])
 # #########  ------------- Conversation Chatbot
 
 # # # Initialize the chatbot

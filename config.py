@@ -89,6 +89,7 @@ WORKFLOW_SETTINGS = {
     "with_table_for_quant_qual": False,
     "with_site_blocker": False,
     "vision": False,
+    "calculator": False
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

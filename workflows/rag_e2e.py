@@ -99,20 +99,40 @@ if WORKFLOW_SETTINGS["check_hallucination"]:
     else:
         graph.add_node("hallucination_checker", nodes.check_hallucination)
 
-    graph.add_edge(nodes.generate_answer_with_citation_state.__name__, "hallucination_checker")
-    graph.add_conditional_edges(
-        "hallucination_checker",
-        edges.assess_hallucination,
-        {
-            "retry": nodes.generate_answer_with_citation_state.__name__,
-            "too_many_retries": nodes.search_web.__name__,
-            "no_hallucination": nodes.grade_answer.__name__ if WORKFLOW_SETTINGS["grade_answer"] else END,
-        },
-    )
+    if WORKFLOW_SETTINGS['calculator']:
+        graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.calc_agent.__name__)
+        graph.add_edge(nodes.calc_agent.__name__, "hallucination_checker")
+
+        graph.add_conditional_edges(
+            "hallucination_checker",
+            edges.assess_hallucination,
+            {
+                "retry": nodes.generate_answer_with_citation_state.__name__,
+                "too_many_retries": nodes.search_web.__name__,
+                "no_hallucination": nodes.grade_answer.__name__ if WORKFLOW_SETTINGS["grade_answer"] else END,
+            },
+        )
+
+    
+    else:
+        graph.add_edge(nodes.generate_answer_with_citation_state.__name__, "hallucination_checker")
+        graph.add_conditional_edges(
+            "hallucination_checker",
+            edges.assess_hallucination,
+            {
+                "retry": nodes.generate_answer_with_citation_state.__name__,
+                "too_many_retries": nodes.search_web.__name__,
+                "no_hallucination": nodes.grade_answer.__name__ if WORKFLOW_SETTINGS["grade_answer"] else END,
+            },
+        )
 
 if WORKFLOW_SETTINGS["grade_answer"]:
     if not WORKFLOW_SETTINGS["check_hallucination"]:
-        graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.grade_answer.__name__)
+        if WORKFLOW_SETTINGS["calculator"]:
+            graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.calc_agent.__name__)
+            graph.add_edge(nodes.calc_agent.__name__, nodes.grade_answer.__name__)
+        else:
+            graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.grade_answer.__name__)
 
     graph.add_conditional_edges(
         nodes.grade_answer.__name__, 
@@ -127,7 +147,11 @@ if WORKFLOW_SETTINGS["grade_answer"]:
 graph.add_edge("query_rewriter", "retriever")
 
 if not WORKFLOW_SETTINGS["grade_answer"] and not WORKFLOW_SETTINGS["check_hallucination"]:
-    graph.add_edge(nodes.generate_answer_with_citation_state.__name__, END)
+    if WORKFLOW_SETTINGS['calculator']:
+        graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.calc_agent.__name__)
+        graph.add_edge(nodes.calc_agent.__name__, END)
+    else:
+        graph.add_edge(nodes.generate_answer_with_citation_state.__name__, END)
 # fmt: on
 
 if WORKFLOW_SETTINGS["with_site_blocker"]:
