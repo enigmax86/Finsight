@@ -35,10 +35,9 @@ from .charts_and_insights_agent import (
     get_metrics,
     get_metric_value,
     get_insights,
-    get_charts_desc,
-    generate_chart_code_and_save,
+    get_charts_name,
+    get_charts_data,
     is_visualizable_route,
-    charts_final_output,
 )
 from .initial_assistant import process_query
 from .path_decision import (

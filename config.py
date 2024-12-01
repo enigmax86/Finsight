@@ -74,8 +74,8 @@ LOG_FILE_NAME = "pipeline_log.txt"
 WORKFLOW_SETTINGS = {
     "query_expansion": False,
     "metadata_filtering": True,
-    "assess_metadata_filters": True,
-    "metadata_filtering_with_quant_qual": False,
+    "assess_metadata_filters": True, # TODO : make sure this is equal to "metadata_filtering"
+    "metadata_filtering_with_quant_qual": True,
     "reranking": False,
     "grade_documents": True,
     "assess_graded_documents": True,
