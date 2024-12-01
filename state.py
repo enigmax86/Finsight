@@ -219,14 +219,14 @@ class QuestionDecomposer(TypedDict):
 
 
 class Metric(BaseModel):
-    name: str
-    description: str
-    data: str
+    metric_name: str
+    metric_description: str
+    data_required: str
 
 
 class Value(BaseModel):
-    name_of_the_metric: str
-    value: float
+    name_of_the_metric: str =""
+    value: float = 0
 
 
 # class Chart(BaseModel):
@@ -292,7 +292,7 @@ class CodeFormat(BaseModel):
 
 
 class Metrics(BaseModel):
-    metrics: List[Metric]
+    output: List[Metric]
 
 
 class Metrics_with_values(BaseModel):
@@ -300,7 +300,8 @@ class Metrics_with_values(BaseModel):
 
 
 class Insights(BaseModel):
-    insights: List[str]
+    insights: str
+    grade: float
 
 
 class GenCharts_instructions(BaseModel):
