@@ -10,11 +10,6 @@ from e2b_code_interpreter import Sandbox
 from pydantic import BaseModel
 import os
 
-
-class FileName(BaseModel):
-    pngfilename: str
-
-
 # ----------------- prompts -----------------#
 
 is_visualizable_prompt = """
@@ -59,29 +54,34 @@ give your output in list of string with each string as an insight.
 """
 
 get_charts_name_prompt = """
-You are a financial data visualization expert tasked with generating at most {num_charts} set of chart titles, each paired with the most appropriate chart type and a reason for its selection, based on a given description of financial data. For each data description, ensure the following: 
+You are a financial data visualization expert tasked with generating set of chart titles, each paired with the most appropriate chart type and a reason for its selection, based on a given description of financial data. For each data description, ensure the following: 
 
 ########
-Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions.
+Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions. 
 ########
 
 ########
-Note:  The number of charts given to you are maximum number of charts to generate do not exceed them in any case. Limit your output to chart title and type which are relevant to given data. DO NOT try to create or generate data that is not explicitly mentioned in the provided description just for generating the specified number of charts.
+Note:  The number of charts given to you are maximum number of charts to generate do not exceed them in any case. Limit your output to chart title and type which are relevant to given data. DO NOT try to create or generate data that is not explicitly mentioned in the provided description just for generating the specified number of charts. 
+******
+Generate a graph title that incorporates all relevant information provided by the user, ensuring the title fully reflects the data being presented. Avoid using partial details that could lead to repetitive or generic titles. The title should be accurate, informative, and directly aligned with the content of the graph, capturing the key elements such as the data type, time period, and categories being compared
 ########
 
-Chart Types and Use Cases:
-## Bar Charts
-Best for: Comparing categories, ranking data, or displaying discrete data points.
-Required: Categories and corresponding numeric values.
+**Chart Types and Use Cases:**
 
-## Line Charts
-Best for: Showing trends over time, time series data, or continuous metrics.
-Required: A time-based x-axis and numeric values for the y-axis.
+### **Bar Charts**
+- **Best for**: Comparing financial categories (e.g., revenue, profit, expenses) across companies or years, ranking data, or displaying discrete financial data points.
+- **Required**: Categories (such as company names or financial metrics) and corresponding numeric values (e.g., revenue or profit figures).
+- **Use case example**: Comparing annual revenue of different companies.
 
-## Pie Charts
-Best for: Visualizing proportions and part-to-whole relationships.
-Use sparingly, only for clear proportional data.
+### **Line Charts**
+- **Best for**: Displaying financial trends over time, analyzing time series data (e.g., stock prices, market indices), or tracking continuous financial metrics.
+- **Required**: A time-based x-axis (e.g., months, quarters, or years) and numeric y-values (e.g., price or returns).
+- **Use case example**: Showing stock price changes over the last year.
 
+### **Pie Charts**
+- **Best for**: Visualizing proportions or part-to-whole relationships in financial data (e.g., market share or expense breakdown).
+- **Use sparingly**: Only for clear proportional data where the parts significantly contribute to the whole.
+- **Use case example**: Showing the percentage share of different expense categories in a company's budget.
 
 Here are some examples to guide you:
 Input:
@@ -96,15 +96,10 @@ Output:
             "reason": "Line charts are best for showing trends over time, such as the profit changes of companies over the years."
         }},
         {{
-            "title": "Quarterly Revenue Comparison for Apple and Google in 2021",
+            "title": "Quarterly Revenue Comparison for Apple and Google (2020-2022)",
             "type": "Bar Chart",
             "reason": "Bar charts are ideal for comparing discrete categories like revenues across different quarters for multiple companies."
         }},
-        {{
-            "title": "Market Share Comparison of Apple, and Google (2021)",
-            "type": "Pie Chart",
-            "reason": "Pie charts are used to visualize part-to-whole relationships, such as the market share based on revenue."
-        }}
         ]
 }}
 
@@ -118,8 +113,11 @@ Return a dictionary which should contain the following keys:
             "type": <"Line Chart" or "Bar Chart" or "Pie Chart">,
             "reason": <reason>
         }},{{
-        
+            "title": <title>,
+            "type": <"Line Chart" or "Bar Chart" or "Pie Chart">,
+            "reason": <reason>
         }}
+        <Other title with graph ONLY if required>
         ]
 }}
 """
@@ -131,6 +129,13 @@ You are a financial data visualization expert. Your task is to generate charts t
 Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions.
 ########
 
+########
+Note:  Limit your output data from given data which are relevant to this TITLE: {title}. DO NOT try to create or generate data that is not explicitly mentioned in the provided description just for generating the specified number of charts.
+******
+* Do not automatically generate x-axis values as 1, 2, 3, ... unless explicitly specified by the user.
+* Always take the x-axis and y-axis values directly from the user input.
+* Ensure that the data provided for both the x-axis and y-axis is used exactly as provided by the user for generating the chart.
+########
 
 Here are some examples to guide you:
 
@@ -141,8 +146,8 @@ Output:
 {{
 "type": "Bar Chart",
 "data": {{
-    "microsoft": [(2020, 2.1), (2021, 0.8), (2022, 15)],
-    "amazon": [(2020, 5.1), (2021, 1.9), (2022, 22)]
+    "microsoft": [[2020, 2.1], [2021, 0.8], [2022, 15]],
+    "amazon": [[2020, 5.1], [2021, 1.9], [2022, 22]]
 }},
 "x_labels": ["Years"],
 "y_label": "Profit (in billion $)",
@@ -153,7 +158,7 @@ Output:
 Important notes:
 - **x** and **y** values must be of type **float**.
 - The `data` dictionary should contain company names as keys and their associated data in a list of tuples 
-- The tuple format is strictly `("x_value", "y_value")` where `x_value` and `y_value` are both **float** types.
+- The list format is strictly `("x_value", "y_value")` where `x_value` and `y_value` are both **float** types.
 - Make sure the **x_label**, **y_label**, and **title** are strings.
 - The final dictionary must match the format exactly as shown.
 ########
@@ -163,7 +168,7 @@ Return a dictionary which should contain the following keys:
 {{
 "type": "Bar Chart",
 "data": {{
-    <company name>: <List of x,y tuples>,
+    <company name>: <List of x,y lists>,
 }},
 "x_label" : <x_label>,
 "y_label" : <y_label>,
@@ -176,6 +181,10 @@ You are a financial data visualization expert. Your task is to generate charts t
 
 ########
 Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions.
+******
+* Do not automatically generate x-axis values as 1, 2, 3, ... unless explicitly specified by the user.
+* Always take the x-axis and y-axis values directly from the user input.
+* Ensure that the data provided for both the x-axis and y-axis is used exactly as provided by the user for generating the chart.
 ########
 
 
@@ -188,8 +197,8 @@ Output:
 {{
 "type": "Line Chart",
 "data": {{
-    "apple": [(1, 2.1), (2, 2.5), (3, 2.8), (4, 3.3)],
-    "google": [(1, 3.4), (2, 2.5), (3, 4.8), (4, 10.3)]
+    "apple": [[1, 2.1], [2, 2.5], [3, 2.8], [4, 3.3]],
+    "google": [[1, 3.4], [2, 2.5], [3, 4.8], [4, 10.3]]
 }},
 "x_label" : "Quarters",
 "y_label" : "Revenue(in billion $)",
@@ -200,7 +209,7 @@ Output:
 Important notes:
 - **x** and **y** values must be of type **float**.
 - The `data` dictionary should contain company names as keys and their associated data in a list of tuples 
-- The tuple format is strictly `("x_value", "y_value")` where `x_value` and `y_value` are both **float** types.
+- The list format is strictly `("x_value", "y_value")` where `x_value` and `y_value` are both **float** types.
 - Make sure the **x_label**, **y_label**, and **title** are strings.
 - The final dictionary must match the format exactly as shown.
 ########
@@ -210,7 +219,7 @@ Return a dictionary which should contain the following keys:
 {{
 "type": "Line Chart",
 "data": {{
-    <company name>: <List of x,y tuples>,
+    <company name>: <List of x,y lists>,
 }},
 "x_label" : <x_label>,
 "y_label" : <y_label>,
@@ -255,13 +264,6 @@ Return a dictionary which should contain the following keys:
 "values": <List of Values>,
 "title" : <title>
 }}
-"""
-
-generate_final_text_chart_prompt = """
-You are given with the filenames of the charts are generated and saved.
-But if there is a error in generating the chart then the filename would be "error".
-You are required to give the final output as telling user that these all charts are generated and saved.
-If some filename is "error" then you should not tell anything about that chart.
 """
 
 # ----------------- tool -----------------#
@@ -381,7 +383,7 @@ def get_charts_name(state: state.VisualizerState):
         ]
     )
     chart_name_generator = prompt | llm_gen_charts_name_structured
-    response = chart_name_generator.invoke({"input_data": state["input_data"], "num_charts" : config.NUM_CHARTS})
+    response = chart_name_generator.invoke({"input_data": state["input_data"]})
     return {"chart_names": response.data}
 
 
@@ -416,6 +418,10 @@ def get_charts_data(state: state.Chart_Name_for_data):
         structured = get_pie_chart_structured
         
     generator = prompt | structured
-    response = generator.invoke({"input_data": state["input_data"], "title" : state["state"].title})
+    try:
+        # print(state["state"].title)
+        response = generator.invoke({"input_data": state["input_data"], "title" : state["state"].title})
+    except:
+        response = ""
     return {"charts": [response]}
 

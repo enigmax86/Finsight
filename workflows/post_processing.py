@@ -39,9 +39,13 @@ visualization_agent.add_edge(
     nodes.get_insights.__name__
 )
 
-
 visualization_agent.add_edge(
     nodes.get_insights.__name__, 
+    END
+)
+
+visualization_agent.add_edge(
+    nodes.get_charts_data.__name__, 
     END
 )
 

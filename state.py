@@ -240,7 +240,7 @@ class Value(BaseModel):
 
 class BarChart(BaseModel):
     type: Literal["Bar Chart"]  # Default type for BarChart
-    data: Dict[str, List[Tuple[float, float]]]
+    data: Dict[str, List[List[float]]]
     x_label : str
     y_label : str
     title : str
@@ -248,7 +248,7 @@ class BarChart(BaseModel):
 # Line Chart Definition
 class LineChart(BaseModel):
     type: Literal["Line Chart"]  # Default type for LineChart
-    data: Dict[str, List[Tuple[str, float]]]
+    data: Dict[str, List[List[float]]]
     x_label : str
     y_label : str
     title : str
@@ -262,7 +262,7 @@ class PieChart(BaseModel):
 
 # General Chart Class that accepts any type of chart
 class Chart(BaseModel):
-    chart: List[Union[BarChart, LineChart, PieChart]] # Chart type can be any of the above
+    chart: List[Union[BarChart, LineChart, PieChart, Literal[""]]] # Chart type can be any of the above
 
 # General Chart Class that accepts any type of chart
 class Chart_Name(BaseModel):
