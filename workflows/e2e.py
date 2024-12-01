@@ -66,11 +66,11 @@ graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
     edges.refine_query_or_not,
     {
-        "no": "decomposed_rag",
+        "no": nodes.split_path_decider_2.__name__,
         "yes": nodes.refine_query.__name__,
     },
 )
-graph.add_edge(nodes.refine_query.__name__, nodes.split_path_decider_2.__name__)
+graph.add_edge(nodes.refine_query.__name__, nodes.ask_clarifying_questions.__name__)
 graph.add_conditional_edges(
     nodes.split_path_decider_2.__name__,
     edges.decide_path_post_clarification,

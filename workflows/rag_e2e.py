@@ -93,6 +93,9 @@ if not WORKFLOW_SETTINGS["reranking"] and not WORKFLOW_SETTINGS["grade_documents
 if WORKFLOW_SETTINGS["grade_answer"]:
     graph.add_node(nodes.grade_answer.__name__, nodes.grade_answer)
 
+if WORKFLOW_SETTINGS["calculator"]:
+    graph.add_node(nodes.calc_agent.__name__, nodes.calc_agent)
+
 if WORKFLOW_SETTINGS["check_hallucination"]:
     if WORKFLOW_SETTINGS["hallucination_checker"] == "hhem":
         graph.add_node("hallucination_checker", nodes.check_hallucination_hhem)

@@ -203,10 +203,14 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
         )
-        metadata_text += " && " + formatted_metadata
-        metadata_table += " && " + formatted_metadata
-        metadata_kv += " && " + formatted_metadata
-        formatted_metadata += " && is_table_value == `false`"
+        if(formatted_metadata != ""):
+            metadata_text += " && " + formatted_metadata
+            metadata_table += " && " + formatted_metadata
+            metadata_kv += " && " + formatted_metadata
+            formatted_metadata += " && is_table_value == `false`"
+        else:
+            formatted_metadata += "is_table_value == `false`"
+
     # print(formatted_metadata)
     ## Retrieval using rewriting and hyde
     questions = question.split("xxxxxxxxxx")
