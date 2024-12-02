@@ -4,7 +4,8 @@ from langchain_core.prompts import ChatPromptTemplate
 
 import state, nodes
 from llm import llm
-
+from dotenv import load_dotenv
+load_dotenv()
 
 class DocumentGrade(BaseModel):
     """Binary score and reason for relevance check on retrieved documents."""
@@ -72,8 +73,8 @@ def grade_documents(state: state.InternalRAGState):
     reasons = [res["reason"] for res in results if res["grade"] == "no"]
 
     concatenated_reasons = " | ".join(reasons)
-    documents_kv = state.get("documents_with_kv", [])
-    filtered_docs.extend(documents_kv)
+    # documents_kv = state.get("documents_with_kv", [])
+    # filtered_docs.extend(documents_kv)
 
     # ##### log_tree part
     # curr_node = nodes.grade_documents.__name__

@@ -39,10 +39,10 @@ from .safety_checker import check_safety
 from .charts_and_insights_agent import (
     get_metrics,
     get_metric_value,
-    get_insights,
     get_charts_name,
     get_charts_data,
     is_visualizable_route,
+    get_final_insights
 )
 from .initial_assistant import combine_conversation_history
 from .path_decision import (

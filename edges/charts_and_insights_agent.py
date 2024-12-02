@@ -17,15 +17,16 @@ def YorN__parallel(state: state.VisualizerState):
     else:
         return END
 
-
 def get_metrics__parallel(state: state.VisualizerState):
     return [
-        Send(nodes.get_metric_value.__name__, metric) for metric in state["metrics"]
+        Send(nodes.get_metric_value.__name__, 
+             {"metric" : metric, "input_data" : state["input_data"]}) 
+        for metric in state["metrics"]
     ]
-
 
 def get_charts__parallel(state: state.VisualizerState):
     return [
-        Send(nodes.get_charts_data.__name__, {"input_data": state["input_data"], "state": names})
+        Send(nodes.get_charts_data.__name__, 
+             {"input_data": state["input_data"], "state": names})
         for names in state["chart_names"]
     ]

@@ -1,3 +1,4 @@
+from typing import Any
 from langgraph.graph import END, StateGraph, START
 from langgraph.checkpoint.memory import MemorySaver
 
@@ -10,12 +11,23 @@ from .repeater import repeater
 from .kpi import kpi_workflow
 from .persona import persona_workflow
 
+
+def map_fields_in_node(node, mapping: dict[str, Any]):
+    def mapped_node(state):
+        res = node.invoke(state)
+        return {v: res.get(k, None) for k, v in mapping.items()}
+
+    return mapped_node
+
+
 # fmt: off
 graph = StateGraph(state.OverallState)
 
 graph.add_node(nodes.general_llm.__name__, nodes.general_llm)
-graph.add_node("standalone_rag", rag_e2e)
-graph.add_node("web_rag", web_rag)
+graph.add_node("standalone_rag", map_fields_in_node(rag_e2e, {"answer":"final_answer"}))
+graph.add_node("web_rag", map_fields_in_node(web_rag, {"answer":"final_answer"}))
+graph.add_node(nodes.identify_missing_reports.__name__, nodes.identify_missing_reports)
+graph.add_node(nodes.download_missing_reports.__name__, nodes.download_missing_reports)
 graph.add_node("decomposed_rag", repeater)
 graph.add_node("kpi_rag", kpi_workflow)
 graph.add_node("persona_rag", persona_workflow)
@@ -66,11 +78,13 @@ graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
     edges.refine_query_or_not,
     {
-        "no": nodes.split_path_decider_2.__name__,
+        "no": nodes.identify_missing_reports.__name__,
         "yes": nodes.refine_query.__name__,
     },
 )
 graph.add_edge(nodes.refine_query.__name__, nodes.ask_clarifying_questions.__name__)
+graph.add_edge(nodes.identify_missing_reports.__name__,nodes.download_missing_reports.__name__)
+graph.add_edge(nodes.download_missing_reports.__name__, nodes.split_path_decider_2.__name__)
 graph.add_conditional_edges(
     nodes.split_path_decider_2.__name__,
     edges.decide_path_post_clarification,
@@ -88,6 +102,8 @@ if WORKFLOW_SETTINGS["follow_up_questions"]:
     rag_end_node = nodes.ask_follow_up_questions.__name__
 else:
     rag_end_node = END
+    
+
 graph.add_edge(nodes.general_llm.__name__, rag_end_node)
 graph.add_edge("standalone_rag", rag_end_node)
 graph.add_edge("web_rag", rag_end_node)
@@ -100,5 +116,8 @@ graph.add_edge("persona_rag", rag_end_node)
 memory = MemorySaver()
 e2e = graph.compile(
     checkpointer=memory,
-    interrupt_before=[nodes.refine_query.__name__],
+    interrupt_before=[
+        nodes.refine_query.__name__,
+        nodes.download_missing_reports.__name__,
+    ],
 )

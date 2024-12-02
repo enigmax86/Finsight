@@ -52,7 +52,7 @@ def _get_required_value(input: dict[str, str]):
 
 
 def get_required_kpis(state: state.OverallState):
-    analyses_to_be_done = state["analyses_to_be_done"]  # filled in by query clarifier
+    analyses_to_be_done = state.get("analyses_to_be_done",["SWOT analysis"])  # filled in by query clarifier
 
     kpis = []
     for analysis in analyses_to_be_done:
@@ -60,9 +60,7 @@ def get_required_kpis(state: state.OverallState):
             _kpis = json.load(f)["kpis"]
         kpis.extend(_kpis)
 
-    company_year_pairs = company_year_extractor.invoke(
-        {"query": state["question"]}
-    ).company_year_pairs
+    company_year_pairs = state["analysis_subject"]
 
     analyses_kpis = []
     for company_year_pair in company_year_pairs:

@@ -1,5 +1,5 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional, Dict, Literal, Tuple, Union
+from typing import List, TypedDict, Annotated, Optional, Dict, Literal, Any, Union
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
@@ -89,6 +89,7 @@ def add_child_to_node(
 
 
 class OverallState(TypedDict):
+    user_id:str
     messages: Annotated[List[str], operator.add]
     question: str
     follow_up_questions: List[str]
@@ -129,10 +130,14 @@ class OverallState(TypedDict):
     analysis_suggestions: List[
         str
     ]  # Suggestions of Analysis types that can be done on query (to ask user)
-    analysis_type: List[str]
     analysis_subject: List[
         Dict
     ]  # analyis types to be done after being selected by user
+
+    analyses_to_be_done: list[str]
+    analyses_kpis_by_company_year: list[dict[str, Any]]
+    analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
+    analyses_values: list[dict[str, Any]]
 
     clarifying_questions: Annotated[List[Dict], operator.add]
     clarifications: List[Dict]
@@ -145,12 +150,17 @@ class OverallState(TypedDict):
     query_safe: str
 
     urls: List[str]
+    combined_metadata: List[Dict]
+
+    overall_retries: int
 
 
 class InternalRAGState(TypedDict):
     ## Ques
+    user_id:str
     original_question: str
     question: str
+    category: Literal['Quantitative', 'Qualitative']
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
@@ -180,6 +190,7 @@ class InternalRAGState(TypedDict):
     documents_after_metadata_filter: List[
         Document
     ]  # Retains docs after metadata filtering
+    fallback_qq_retriever: bool
     combined_documents: Annotated[
         List[Document], operator.add
     ]  # for combining all the documents in overall state
@@ -216,24 +227,6 @@ class QuestionDecomposer(TypedDict):
     counter: int
     previous_question: str
     decompose_further: bool
-
-
-class Metric(BaseModel):
-    metric_name: str
-    metric_description: str
-    data_required: str
-
-
-class Value(BaseModel):
-    name_of_the_metric: str =""
-    value: float = 0
-
-
-# class Chart(BaseModel):
-#     type: str
-#     data: str
-#     instructions: str
-# Bar Chart Definition
 
 
 class BarChart(BaseModel):
@@ -291,6 +284,22 @@ class CodeFormat(BaseModel):
     code: str
 
 
+class Metric(BaseModel):
+    metric_name: str
+    metric_description: str
+    data_required: str
+
+
+class Value(BaseModel):
+    name_of_the_metric: str = ""
+    value: float | int = 0
+
+
+class Metric_Value(BaseModel):
+    metric: Metric
+    input_data: str
+
+
 class Metrics(BaseModel):
     output: List[Metric]
 
@@ -308,8 +317,8 @@ class GenCharts_instructions(BaseModel):
     charts: List[Chart]
 
 
-class FileName(BaseModel):
-    pngfilename: str
+class Give_Output(BaseModel):
+    output: str
 
 
 class Visualizable(BaseModel):
@@ -322,10 +331,9 @@ class VisualizerState(TypedDict):
     is_visualizable: Visualizable
     metrics: list[Metric]
     values: Annotated[list[Value], operator.add]
-    final_insights: list[str]
+    final_insights: Annotated[list[str], operator.add]
     chart_names: List[Chart_Name]
     charts: Annotated[list[Chart], operator.add]
-    final_chart_names: Annotated[list[FileName], operator.add]
     final_output: str
 
 
@@ -334,4 +342,4 @@ class PersonaState(TypedDict):
     persona_question: str
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
-    persona_specific_answers: Annotated[list[str], operator.add]
+    persona_specific_answers: Annotated[List[str], operator.add]

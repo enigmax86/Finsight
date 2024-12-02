@@ -27,7 +27,7 @@ def search_web(state):
     """
 
     log_message("---WEB SEARCH---")
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
 
     # print("Inside search_web")
     # Perform web search
@@ -73,11 +73,11 @@ google_search_retriever = GoogleSearchAPIWrapper(
 )
 
 
-def search_google_snnipets(state):
+def search_google_snippets(state):
 
     # Return snnipets from google search ( does not return source urls )
     # All results are returned as 1 combined string ( by the google_search_retriever)
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
     search_results = google_search_retriever.run(question)
     state["documents"] = [search_results]
 
@@ -86,7 +86,7 @@ def google_search_scrapper(state):
     # Working fine ( adds the scrapped content along with the source url to the state["documents"] )
     # Scrapping too much content ( can't pass this to llm for answer generation due to very long scrapped content )
 
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
     documents = []
     search_results = google_search_retriever.results(query=question, num_results=3)
     search_result_links = [res["link"] for res in search_results]

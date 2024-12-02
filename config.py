@@ -68,6 +68,12 @@ CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 
 EVAL_QUERY_BATCH_SIZE = 6
 
+# Max number of retries for the entire pipeline
+MAX_RETRIES = 2
+
+# Max number of questions that the query clarifier should ask
+MAX_QUESTIONS_TO_ASK = 3
+
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
 
@@ -75,7 +81,7 @@ WORKFLOW_SETTINGS = {
     "query_expansion": False,
     "metadata_filtering": True,
     "assess_metadata_filters": True,
-    "metadata_filtering_with_quant_qual": False,
+    "metadata_filtering_with_quant_qual": True,
     "reranking": False,
     "grade_documents": True,
     "assess_graded_documents": True,
@@ -86,10 +92,22 @@ WORKFLOW_SETTINGS = {
     "grade_web_answer": True,
     "check_safety": True,
     "follow_up_questions": True,
-    "with_table_for_quant_qual": False,
+    "with_table_for_quant_qual": True,
     "with_site_blocker": False,
     "vision": False,
-    "calculator": False
+    "calculator": False,
+    "field_to_ignore_from_metadata_for_generation": [
+        "created_at",
+        "image",
+        "is_table_value",
+        "item_10K",
+        "modified_at",
+        "owner",
+        "seen_at",
+        "table",
+        "topic",
+        "topic",
+    ],
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {
