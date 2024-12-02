@@ -59,11 +59,14 @@ def chatbot():
         for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
             print("Processing...")
 
-    # Handle analysis suggestions
+    for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+        print("Processing...")
     state = app.get_state(thread).values
     analysis_suggestions = state.get("analysis_suggestions", [])
     path_decided = state.get("path_decided", "")
-    if path_decided == "analysis":
+    fast_vs_slow=state.get("fast_vs_slow","slow")
+
+    if fast_vs_slow.strip()=="slow" and path_decided == "analysis":
         analysis_or_not = input("Do you want to get analysis done for a particular year/company? (Y/N): ")
         if analysis_or_not.strip().lower() == "y":
             combined_metadata = state["combined_metadata"]
@@ -71,12 +74,6 @@ def chatbot():
             analysis_subject = input(f"Select the company/year you want to run analysis on: {options}")
             analysis_topic = input(f"Select the type of analysis you want to get done: {analysis_suggestions}")
             app.update_state(thread, {"analysis_topic": analysis_topic, "analysis_subject": analysis_subject})
-
-    for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-        print("Processing...")
-
-    # Handle missing data
-    state = app.get_state(thread).values
     missing_company_year_pairs = state.get("missing_company_year_pairs", [])
     reports_to_download = []
     if missing_company_year_pairs:
