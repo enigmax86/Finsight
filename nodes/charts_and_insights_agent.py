@@ -1,14 +1,8 @@
 from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
-import state, config
+import state
 from llm import llm
 from langchain_core.tools import tool
-import numexpr
-import math
-import base64
-from e2b_code_interpreter import Sandbox
-from pydantic import BaseModel
-import os
 from state import Value, Give_Output
 from .calculator import execute_task_and_get_result
 
@@ -37,13 +31,13 @@ Reason: <Brief explanation for the decision>
 """
 
 get_metrics_prompt = """
-You are a financial data expert tasked with generating set of financial metrics which can give some insights to the use, based on a given description of financial data. For each data description, ensure the following: 
-
+You are a financial data expert tasked with generating 3 financial metrics which can give some insights to the use, based on a given description of financial data. For each data description, ensure the following: 
 
 ########
 Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions. 
 Note that you need to provide all the data required to calculate the corresponding metric.
 Choose the metric from which a singular numerical value could be calculated.
+You will be penalised if you generate a lot of metrics which are not helpful for a financial analyst.
 ########
 
 
@@ -80,8 +74,6 @@ Output:
         }}
     ]
 }}
-
-
 
 #### OUTPUT ####
 Return a dictionary which should contain the following keys:
@@ -136,10 +128,11 @@ Output:
 """
 
 get_charts_name_prompt = """
-You are a financial data visualization expert tasked with generating set of chart titles, each paired with the most appropriate chart type and a reason for its selection, based on a given description of financial data. For each data description, ensure the following: 
+You are a financial data visualization expert tasked with generating 2 chart titles, each paired with the most appropriate chart type and a reason for its selection, based on a given description of financial data. For each data description, ensure the following: 
 
 ########
 Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions. 
+You will be penalised if you generate a lot of charts which are not helpful for a financial analyst.
 ########
 
 ########

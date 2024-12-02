@@ -22,6 +22,8 @@ def metadata_fallback(
             metadata_filters.pop()
         elif doc_grading_retries == config.MAX_DOC_GRADING_RETRIES:
             metadata_filters = []
+        elif doc_grading_retries == 1:
+            pass
         elif doc_grading_retries != 0:
             metadata_filters.pop()
         else:
