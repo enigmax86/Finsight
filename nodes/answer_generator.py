@@ -1,14 +1,25 @@
 from pydantic import BaseModel, Field, root_validator
 from typing import Optional
-from langchain.prompts import ChatPromptTemplate, HumanMessagePromptTemplate
+from langchain.prompts import ChatPromptTemplate
+from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.messages import AIMessage
-from langchain.agents import AgentExecutor, create_openai_tools_agent
 from langchain_core.messages import SystemMessage, HumanMessage
 
 import state, config
 from llm import llm
 from utils import log_message
+
+
+def remove_unnecessary_metadata_for_generation(docs: list[Document]) -> list[Document]:
+    """
+    Remove unnecessary metadata from the document for generation.
+    """
+    for doc in docs:
+        for key in config.WORKFLOW_SETTINGS[
+            "field_to_ignore_from_metadata_for_generation"
+        ]:
+            doc.metadata.pop(key, None)
+    return docs
 
 
 basic_citation_prompt = """
@@ -28,10 +39,6 @@ Make sure to include the actual filename , filepath , page number and not just t
 """
 
 
-
-
-
-
 def generate_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
@@ -43,21 +50,20 @@ def generate_answer(state: state.InternalRAGState):
     image_url = state.get("image_url", "")
 
     chat_prompt_template = ChatPromptTemplate.from_messages(
-        messages = [
+        messages=[
             SystemMessage(content=basic_citation_prompt),
-            HumanMessage(content=[
-                {
-                    "type": "text",
-                    "text": f"Context: {documents}",
-                },
-                {
-                    "type": "text",
-                    "text": f"Question: {question}"
-                }
-            ])
+            HumanMessage(
+                content=[
+                    {
+                        "type": "text",
+                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)}",
+                    },
+                    {"type": "text", "text": f"Question: {question}"},
+                ]
+            ),
         ]
     )
-    
+
     # print(chat_prompt_template)
     rag_chain_basic = chat_prompt_template | llm | StrOutputParser()
     # print(rag_chain_basic)
@@ -155,9 +161,6 @@ prompt = """You are an assistant for question-answering tasks, and you can refer
 """
 
 
-
-
-
 def generate_answer_with_citation_state(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
@@ -169,39 +172,34 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
 
     if image_url == "":
         chat_prompt_template = ChatPromptTemplate.from_messages(
-            messages = [
+            messages=[
                 SystemMessage(content=basic_citation_prompt),
-                HumanMessage(content=[
-                    {
-                        "type": "text",
-                        "text": f"Context: {documents}",
-                    },
-                    {
-                        "type": "text",
-                        "text": f"Question: {question}"
-                    }
-                ])
+                HumanMessage(
+                    content=[
+                        {
+                            "type": "text",
+                            "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)}",
+                        },
+                        {"type": "text", "text": f"Question: {question}"},
+                    ]
+                ),
             ]
         )
     else:
         image_url = f"data:image/jpeg;base64,{image_url}"
         chat_prompt_template = ChatPromptTemplate.from_messages(
-            messages = [
+            messages=[
                 SystemMessage(content=basic_citation_prompt),
-                HumanMessage(content=[
-                    {
-                        "type": "text",
-                        "text": f"Context: {documents} \nImage being shared may or may not be relevant to the question.",
-                    },
-                    {
-                        "type": "image_url",
-                        "image_url": {"url": f"{image_url}"}
-                    },
-                    {
-                        "type": "text",
-                        "text": f"Question: {question}"
-                    }
-                ])
+                HumanMessage(
+                    content=[
+                        {
+                            "type": "text",
+                            "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage being shared may or may not be relevant to the question.",
+                        },
+                        {"type": "image_url", "image_url": {"url": f"{image_url}"}},
+                        {"type": "text", "text": f"Question: {question}"},
+                    ]
+                ),
             ]
         )
     rag_chain = chat_prompt_template | llm.with_structured_output(GeneratedAnswerOutput)
@@ -220,9 +218,9 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     #     state["citations"] = None
 
     return {
-        "answer" : answer ,
-        "doc_generated_answer" : doc_generated_answer ,
-        "citations" : citations ,
+        "answer": answer,
+        "doc_generated_answer": doc_generated_answer,
+        "citations": citations,
     }
 
 
@@ -283,8 +281,8 @@ Example 2 :
 
  [If there is a url in the citation then use format_for_web_sources]
  [Use format_from_document_sources: If there is no url in the citation which means the citation is from the ]
- \n Format_for_web_sources  : {format1} \n 
- \n Format_for_document_sources : {format2} \n
+ Format_for_web_sources  : {format1}
+ Format_for_document_sources : {format2}
 
 Ensure:
 - Inline citations are correctly numbered.
@@ -339,8 +337,8 @@ def append_citations(state: state.OverallState):
     result = citation_adder.invoke(input_data)
     final_answer_with_citations = result.final_answer
 
-    return { 
-        "final_answer_with_citations" : final_answer_with_citations ,
+    return {
+        "final_answer_with_citations": final_answer_with_citations,
     }
 
 
@@ -394,14 +392,19 @@ def generate_web_answer(state: state.InternalRAGState):
     question = state["original_question"]
     documents = state["documents"]
 
-    if (config.WORKFLOW_SETTINGS["with_site_blocker"]):
+    if config.WORKFLOW_SETTINGS["with_site_blocker"]:
         for doc in documents:
             url = doc.metadata["url"]
             if sum([allowed_url in url for allowed_url in state.get("urls", [])]) == 0:
                 documents.remove(doc)
 
     log_message(f"web_documents: {documents}", f"question_group{question_group_id}")
-    res: str = rag_chain_web.invoke({"context": documents, "question": question})
+    res: WebAnswerOutput = rag_chain_web.invoke(
+        {
+            "context": remove_unnecessary_metadata_for_generation(documents),
+            "question": question,
+        }
+    )  # type: ignore
 
     web_generated_answer = res.main_answer
     answer = res.main_answer
@@ -410,10 +413,10 @@ def generate_web_answer(state: state.InternalRAGState):
         f"-------FINAL ANSWER GENERATION--------\n------ {answer}",
         f"question_group{question_group_id}",
     )
-    # TODO : Adding web answer grader to compare tavily's answer and generated answer 
+    # TODO : Adding web answer grader to compare tavily's answer and generated answer
     # TODO : ADD web answer grader after every web search node otherwise there would be an error
     return {
-        "web_generated_answer" : web_generated_answer , 
-        "answer" : answer ,
-        "citations" : citations ,
+        "web_generated_answer": web_generated_answer,
+        "answer": answer,
+        "citations": citations,
     }

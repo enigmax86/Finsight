@@ -89,7 +89,19 @@ WORKFLOW_SETTINGS = {
     "with_table_for_quant_qual": False,
     "with_site_blocker": False,
     "vision": False,
-    "calculator": False
+    "calculator": False,
+    "field_to_ignore_from_metadata_for_generation": [
+        "created_at",
+        "image",
+        "is_table_value",
+        "item_10K",
+        "modified_at",
+        "owner",
+        "seen_at",
+        "table",
+        "topic",
+        "topic",
+    ],
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {
