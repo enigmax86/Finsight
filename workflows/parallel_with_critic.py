@@ -199,7 +199,6 @@ def aggregate1(state: state.OverallState):
         "question_store": [new_question],
         "qa_pairs": qa_pairs,
         "sufficient": answered,
-        #    'question_tree_store':[question_tree]
     }
 
 
@@ -230,7 +229,6 @@ def aggregate2(state: state.OverallState):
         "question_store": [new_question],
         "qa_pairs": qa_pairs,
         "sufficient": answered,
-        #    'question_tree_store':[question_tree]
     }
 
 
@@ -255,7 +253,6 @@ def aggregate3(state: state.OverallState):
     return {
         "question_store": [new_question],
         "qa_pairs": qa_pairs,
-        #   'question_tree_store':[question_tree]
     }
 
 

@@ -43,6 +43,7 @@ def build_question_tree(
         subquestions = question_decomposer_v5.invoke(
             {"question": question}
         ).decomposed_questions
+        subquestions.append(question)          # To basically do Naive rag over the original question also
     # Recursively build child nodes for each subquestion
     for subquestion in subquestions:
         child_node = build_question_tree(
@@ -215,7 +216,6 @@ def aggregate1(state: state.OverallState):
         "qa_pairs": new_qa_pairs,
         "sufficient": answered,
         "combined_citations": combined_citations,
-        #    'question_tree_store':[question_tree]
     }
 
 
@@ -245,7 +245,6 @@ def aggregate2(state: state.OverallState):
         "qa_pairs": new_qa_pairs,
         "sufficient": answered,
         "combined_citations": combined_citations,
-        #    'question_tree_store':[question_tree]
     }
 
 
@@ -268,7 +267,6 @@ def aggregate3(state: state.OverallState):
     return {
         "qa_pairs": new_qa_pairs,
         "combined_citations": combined_citations,
-        #   'question_tree_store':[question_tree]
     }
 
 

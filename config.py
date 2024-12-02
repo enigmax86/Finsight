@@ -95,7 +95,7 @@ WORKFLOW_SETTINGS = {
     "with_table_for_quant_qual": True,
     "with_site_blocker": False,
     "vision": False,
-    "calculator": False,
+    "calculator": True,
     "field_to_ignore_from_metadata_for_generation": [
         "created_at",
         "image",

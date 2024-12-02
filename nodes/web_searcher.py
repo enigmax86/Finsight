@@ -110,6 +110,8 @@ def google_search_scrapper(state):
     #                 extract_pdf_content(link) for link in pdf_links
     #             ]
 
-    state["documents"] = documents
 
-    return state
+
+    return {
+        "documents":documents
+    }
