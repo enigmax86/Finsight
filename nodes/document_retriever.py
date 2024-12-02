@@ -223,7 +223,6 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     for question in questions:
         ## Routing
         cat = state["category"]
-        ## TODO: Fallback when 0 document retrieved
         if cat == "Quantitative":
             ## Quantitative
             if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:  

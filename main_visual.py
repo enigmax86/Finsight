@@ -41,22 +41,36 @@ def serialize_obj(obj):
 # Print the variables in a pretty format
 print("is_visualizable:", json.dumps(serialize_obj(vis.get("is_visualizable", {})), indent=4))
 for idx,i in enumerate(vis.get("metrics", [])):
-    print(f"metrics {idx}:", json.dumps(serialize_obj(i), indent=4))
+    print(f"metrics {idx}:")
+    for attr, value in vars(i).items():
+        print(f"{attr} : {value}")
+print()
 
 for idx,i in enumerate(vis.get("values", [])):
-    print(f"values {idx}:", json.dumps(serialize_obj(i), indent=4))
+    print(f"values {idx}:")
+    for attr, value in vars(i).items():
+        print(f"{attr} : {value}")
+print()
 
 for idx,i in enumerate(vis.get("final_insights", [])):
-    print(f"insights {idx}:", json.dumps(serialize_obj(i), indent=4))
+    print(f"insights: {idx}", json.dumps(serialize_obj(i), indent=4))
+print()
+
 
 print("final_output:", vis.get("final_output", {}))
 print()
 
 for idx,i in enumerate(vis.get("chart_names", [])):
-    print(f"chart_names {idx}:", json.dumps(serialize_obj(i), indent=4))
+    print(f"chart_names {idx}:")
+    for attr, value in vars(i).items():
+        print(f"{attr} : {value}")
+print()
 
 for idx,i in enumerate(vis.get("charts", [])):
-    print(f"charts {idx}:", i)
+    print(f"charts {idx}:")
+    for attr, value in vars(i).items():
+        print(f"{attr} : {value}")
+    
 
 exit(0)
 
