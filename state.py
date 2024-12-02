@@ -129,7 +129,6 @@ class OverallState(TypedDict):
     analysis_suggestions: List[
         str
     ]  # Suggestions of Analysis types that can be done on query (to ask user)
-    analysis_type: List[str]
     analysis_subject: List[
         Dict
     ]  # analyis types to be done after being selected by user

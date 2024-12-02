@@ -7,6 +7,7 @@ from datetime import datetime
 import config
 from langchain_core.messages import HumanMessage, AIMessage
 from workflows.repeater_with_HITL import repeater_with_HITL as app
+from workflows.kpi import kpi_workflow
 
 # Load environment variables
 load_dotenv()
@@ -73,7 +74,15 @@ def chatbot():
             options = [{x.company_name: x.filing_year} for x in combined_metadata]
             analysis_subject = input(f"Select the company/year you want to run analysis on: {options}")
             analysis_topic = input(f"Select the type of analysis you want to get done: {analysis_suggestions}")
-            app.update_state(thread, {"analysis_topic": analysis_topic, "analysis_subject": analysis_subject})
+            app.update_state(thread, {"analyses_to_be_done": analysis_topic, "analysis_subject": analysis_subject})
+            analysis_answer=kpi_workflow.invoke({
+                "question":state.get("question",""),
+                "analyses_to_be_done": analysis_topic,
+                "analysis_subject": analysis_subject
+            }).final_answer
+            print("-------------ANALYSIS ANSWER-------------")
+            print(analysis_answer)
+
     missing_company_year_pairs = state.get("missing_company_year_pairs", [])
     reports_to_download = []
     if missing_company_year_pairs:
