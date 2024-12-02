@@ -104,7 +104,7 @@ def rag3(state: state.InternalRAGState):
 
 
 def start_rag(state: state.OverallState):
-    return state
+    return {}
 
 
 graph = StateGraph(state.OverallState)

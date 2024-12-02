@@ -101,7 +101,7 @@ def expand_question(state: state.OverallState):
     question = state["question"]
     db = FinancialDatabase()
     db_state = db.get_all_reports()
-    state["db_state"] = db_state
+   
     expanded_questions = question_expander.invoke(
         {"structure": _10k_structure, "question": question , "db_state":db_state}
     )
@@ -109,7 +109,9 @@ def expand_question(state: state.OverallState):
 
     log_message(f"Expanded question: {expanded_questions}")
 
-    state["expanded_question"] = expanded_questions.elaborated_questions
+    expanded_question=expanded_questions.elaborated_questions
+
+
 
     # ##### log_tree part
     # curr_node = nodes.expand_question.__name__
@@ -118,4 +120,7 @@ def expand_question(state: state.OverallState):
 
     # state["prev_node"] = curr_node
     # #####
-    return state
+    return {
+        "db_state":db_state,
+        "expanded_question":expanded_question
+    }

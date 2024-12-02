@@ -124,8 +124,7 @@ class OverallState(TypedDict):
     qa_pairs: Annotated[List[str], operator.add]
     question_store: Annotated[List[str], operator.add]
     subquestion_store: Annotated[List[str], operator.add]
-    # MIGHT REMOVE SOON
-    question_tree_store: Annotated[List[QuestionNode], operator.add]
+
     # analysis_required: bool # yes or no
     analysis_suggestions: List[
         str
