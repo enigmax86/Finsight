@@ -276,14 +276,16 @@ clarifying_question_generator_relaxed = clarify_prompt_relaxed | llm.with_struct
 def ask_clarifying_questions(state: state.OverallState):
     log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
     query = state["question"]
-    if state["fast_vs_slow"]=="fast":
-        clarifying_output = clarifying_question_generator_strict.invoke(
-            {"query": query, "company_year_data": company_year_data}
-        )
-    else:
-        clarifying_output = clarifying_question_generator_relaxed.invoke(
-            {"query": query, "company_year_data": company_year_data}
-        )
+    clarifying_questions = state.get("clarifying_questions",[])
+    clarifications = state.get("clarifications", [])
+    combined_clarifications = " | ".join(
+        f"Q: {q['question']}   A: {a}"
+        for q, a in zip(clarifying_questions, clarifications)
+    )
+    clarifying_output = clarifying_question_generator.invoke(
+        {"query": query, "company_year_data": company_year_data, "clarified": combined_clarifications}
+    )
+    analysis_suggestions = None
     clar_out = {
         "question": getattr(clarifying_output, "question", None),
         "question_type": getattr(clarifying_output, "question_type", None),
