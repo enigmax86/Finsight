@@ -208,6 +208,7 @@ Guidelines:
 7. Dont ask for definitions or meanings
 8. Every subquestion must explicitly reference the company, entity, or subject it pertains to, avoiding ambiguous or generic phrasing.
 
+
 Here are some examples
 
 EXAMPLE 1
@@ -224,6 +225,7 @@ EXAMPLE 3
 
 ##INPUT: How do Alibaba and Amazon compare in terms of revenue growth in their primary markets (China and the US) and emerging markets over the last three years?
 ##OUTPUT: ["What were Alibaba’s revenues from China for the last three years?","What were Amazon’s revenues from the US for the last three years?","What were Alibaba’s revenues from emerging markets for the last three years?","What were Amazon’s revenues from emerging markets for the last three years?"]
+
 
 Now do it for this input
 """
@@ -338,6 +340,7 @@ Follow these steps:
 7. Never give more than 5 questions, keep a upper bound at 5 questions, but just ask questions that you are sure will be required. You will be rewarded for asking lesser but relevant questions.
 8. You will be penalised for extra questions which are either not relevant to the original question, or for which the information is already gotten from other questions
 9. Every subquestion must explicitly reference the company, entity, or subject it pertains to, avoiding ambiguous or generic phrasing.
+10. If the original question involves calculating a financial parameter and the information required to compute that parameter is not fully covered by the provided subquestions, generate new subquestions to retrieve the missing components.
 
 Here are some examples
 
@@ -382,6 +385,17 @@ What were General Motors’ net profit margins for the last three years?
 
 ##OUTPUT:
 ["What were Tesla’s annual operating expenses for the last three years?","What were General Motors’ annual operating expenses for the last three years?"]
+
+EXAMPLE 4
+
+##INPUT:
+#Question: What is the Price-to-Earnings (P/E) ratio of Tesla and General Motors (GM) for the last three years, and how do they compare?
+#Subquestions:
+What were Tesla’s annual revenues for the last three years?
+What were GM’s annual revenues for the last three years?
+
+##OUTPUT:
+["What were Tesla's net earnings for each of the last three years?","What was Tesla's share price at the end of each year for the last three years?","What were GM's net earnings for each of the last three years?","What was GM's share price at the end of each year for the last three years?"]
 
 """
 
