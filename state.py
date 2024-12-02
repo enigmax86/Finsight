@@ -185,6 +185,7 @@ class InternalRAGState(TypedDict):
     documents_after_metadata_filter: List[
         Document
     ]  # Retains docs after metadata filtering
+    fallback_qq_retriever: bool
     combined_documents: Annotated[
         List[Document], operator.add
     ]  # for combining all the documents in overall state
