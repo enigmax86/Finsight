@@ -277,8 +277,10 @@ def split_path_decider_1(state: state.OverallState):
     log_message("---DECIDING THE PATH FOR THE QUERY---")
     query = state["question"]
     path_decider_output = query_path_decider.invoke({"query": query})
-    print(query)
     print(path_decider_output)
+    log_message(
+        f"---DECIDED THE PATH FOR THE QUERY: {path_decider_output.path_decided}---"
+    )
     return {
         "path_decided": path_decider_output.path_decided,
     }

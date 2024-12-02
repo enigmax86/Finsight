@@ -23,7 +23,7 @@ def decide_path(state: state.OverallState):
 
 def decide_path_post_clarification(state: state.OverallState):
     path_decided = state["path_decided"]
-    print("Path Decided: ", path_decided)
+    log_message("Path Decided: ", path_decided)
     if state["final_answer"] == "Generate from context":
         log_message("Can be answered from old context")
         return "direct"
