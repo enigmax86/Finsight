@@ -27,35 +27,45 @@ class InputSchema(pw.Schema):
     record_id: str
     query: str
     answer: str
+    type: str  # Metadata tag for differentiation
 
 
-# Read JSON Lines file
-folder = pw.io.fs.read(
-    path="data2/",
-    format="json", 
-    schema=InputSchema, 
+t1 = pw.io.fs.read(
+    path="data_cache/",
+    format="json",
+    schema=InputSchema,
 )
 
-docs = folder.select(
+
+t2 = pw.io.fs.read(
+    path="data_convo/",
+    format="json",
+    schema=InputSchema,
+)
+
+pw.universes.promise_are_pairwise_disjoint(t1, t2)
+t3 = t1.concat(t2)
+docs = t3.select(
     data=pw.this.query + "########" + pw.this.answer,
-    _metadata={"is_cache":"True"},
-    **folder,
+    _metadata={"is_cache":pw.this.type=="cache"},
+    **t3,
 )
 
 class ParseUtf8(pw.UDF):
- 
-
     def __wrapped__(self, contents: bytes) -> list[tuple[str, dict]]:
-        question=contents.split('########')[0]
-        answer=contents.split('########')[1]
-        
-        docs: list[tuple[str, dict]] = [(question, {"answer":answer})]
-        #docs: list[tuple[str, dict]] = [(contents, {})]
+        parts = contents.split('########')
+        question = parts[0]
+        answer = parts[1]
+        type_tag = parts[2] if len(parts) > 2 else None
+
+        docs: list[tuple[str, dict]] = [
+            (question, {"answer": answer, "type": type_tag})
+        ]
         return docs
 
     def __call__(self, contents: pw.ColumnExpression, **kwargs) -> pw.ColumnExpression:
-        
         return super().__call__(contents, **kwargs)
+
 
 parser=ParseUtf8()
 
@@ -63,7 +73,7 @@ parser=ParseUtf8()
 vector_store = DocumentStore(
     docs,
     retriever_factory=knn_index,
-    parser=parser, 
+    parser=parser,
     splitter=None,
 )
 

@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
 import os
-import json
+import jsonlines
 import uuid
 from utils import log_message
 from datetime import datetime
@@ -12,6 +12,24 @@ import threading
 
 # Load environment variables
 load_dotenv()
+
+def store_conversation_with_metadata(conversation_data, folder="data_convo/"):
+    # Ensure the folder exists
+    os.makedirs(folder, exist_ok=True)
+
+    # Define the file path
+    file_path = os.path.join(folder, "conversation_history.jsonl")
+
+    # Append the data to the JSONL file
+    with jsonlines.open(file_path, mode='a') as writer:
+        writer.write({
+            "record_id": conversation_data["user_id"],
+            "query": conversation_data["question"],
+            "answer": conversation_data["answer"],
+            "type":"conversational_awareness"
+        })
+
+    print(f"Conversation successfully stored in {file_path}")
 
 def run_kpi_workflow(question, analysis_topic, analysis_subject):
     """
@@ -31,8 +49,10 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
 
 def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
+    user_id = str(uuid.uuid4())
+    print("Your USER ID is", user_id)
     question = input("User: ")
-    initial_input = {"question": question}
+    initial_input = {"question": question, "user_id":user_id}
     thread = {"configurable": {"thread_id": "1"}}
 
     # Initialize clarifications list
@@ -114,6 +134,12 @@ def chatbot():
         print(app.get_state(thread).next)
 
     state = app.get_state(thread).values
+    conv={}
+    conv["user_id"]=user_id
+    conv["question"]=state["question"]
+    conv["answer"]=state['final_answer']
+    conv["type"]="conversational_awareness"
+
     print("\nFINAL ANSWER:", state["final_answer"])
 
 if __name__ == "__main__":

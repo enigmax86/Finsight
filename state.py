@@ -89,6 +89,7 @@ def add_child_to_node(
 
 
 class OverallState(TypedDict):
+    user_id:str
     messages: Annotated[List[str], operator.add]
     question: str
     follow_up_questions: List[str]
@@ -153,6 +154,7 @@ class OverallState(TypedDict):
 
 class InternalRAGState(TypedDict):
     ## Ques
+    user_id:str
     original_question: str
     question: str
     category: Literal['Quantitative', 'Qualitative']

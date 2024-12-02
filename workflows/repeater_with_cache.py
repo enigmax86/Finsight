@@ -32,8 +32,8 @@ class QuestionNode:
 def write_cache(query,answer):
     id=str(uuid.uuid4())
     #combined_answer=answer+' '+citations
-    entry={"record_id":id,"query":query,"answer":answer}
-    with open("./data2/answers.jsonlines", "a") as f:
+    entry={"record_id":id,"query":query,"answer":answer,"type":"cache"}
+    with open("./data_cache/answers.jsonlines", "a") as f:
         f.write(json.dumps(entry) + "\n")
 
 # Function to build the question tree
