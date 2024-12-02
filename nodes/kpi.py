@@ -51,8 +51,8 @@ def _get_required_value(input: dict[str, str]):
     )
 
 
-def get_required_kpis(state: state.OverallState):
-    analyses_to_be_done = state.get("analyses_to_be_done",["SWOT analysis"])  # filled in by query clarifier
+def get_required_kpis(state: state.KPIState):
+    analyses_to_be_done = state["analyses_to_be_done"]  # filled in by query clarifier
 
     kpis = []
     for analysis in analyses_to_be_done:
@@ -79,7 +79,7 @@ def get_required_kpis(state: state.OverallState):
     }
 
 
-def get_required_values(state: state.OverallState):
+def get_required_values(state: state.KPIState):
     kpis_by_company_year = state["analyses_kpis_by_company_year"]
 
     required_values = []
@@ -179,7 +179,7 @@ Use these values for the calculation:
     }
 
 
-def calculate_kpis(state: state.OverallState):
+def calculate_kpis(state: state.KPIState):
     kpis_by_company_year = state["analyses_kpis_by_company_year"]
 
     with ThreadPoolExecutor() as executor:
@@ -219,7 +219,7 @@ Here are the KPIs calculated for the companies:
 _generate_answer_from_kpis = generate_answer_from_kpis_prompt | llm | StrOutputParser()
 
 
-def generate_answer_from_kpis(state: state.OverallState):
+def generate_answer_from_kpis(state: state.KPIState)->state.OverallState:
     kpis = ""
     for kpi_by_company_year in state["analyses_kpis_by_company_year_calculated"]:
         if kpi_by_company_year["calculated_kpis"] == {}:
@@ -245,5 +245,5 @@ def generate_answer_from_kpis(state: state.OverallState):
     )
 
     return {
-        "final_answer": res,
+        "partial_answer": res,
     }
