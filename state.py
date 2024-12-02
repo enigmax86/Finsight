@@ -1,5 +1,5 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional, Dict, Literal, Tuple, Union
+from typing import List, TypedDict, Annotated, Optional, Dict, Literal, Any, Union
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
@@ -133,6 +133,11 @@ class OverallState(TypedDict):
     analysis_subject: List[
         Dict
     ]  # analyis types to be done after being selected by user
+
+    analyses_to_be_done: list[str]
+    analyses_kpis_by_company_year: list[dict[str, Any]]
+    analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
+    analyses_values: list[dict[str, Any]]
 
     clarifying_questions: Annotated[List[Dict], operator.add]
     clarifications: List[Dict]
