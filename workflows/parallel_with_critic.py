@@ -9,22 +9,7 @@ from nodes.question_decomposer import (
     check_sufficient,
 )
 from .rag_e2e import rag_e2e
-
-
-# Define the QuestionNode class
-class QuestionNode:
-    def __init__(self, parent_question: Optional[str], question: str, layer: int):
-        self.parent_question = parent_question  # The question that led to this one
-        self.question = question  # The current question
-        self.layer = layer  # The depth of this question in the tree
-        self.answer = None
-        self.child_answers = []
-        self.children = []
-        self.sufficient_answers = []
-
-    def add_child(self, child):
-        self.children.append(child)
-
+from state import QuestionNode
 
 # Function to build the question tree
 def build_question_tree(
@@ -105,14 +90,14 @@ def aggregate_child_answers(root: QuestionNode):
 def decomposer_node_1(state: state.OverallState):
     question = state["question"]
     tree = build_question_tree(question)
-    return {"question_tree_1": tree, "question_store": [question]}
+    return {"question_tree_1": tree.to_dict(), "question_store": [question]}
 
 
 def decomposer_node_2(state: state.OverallState):
     question = state["question_store"][-1]
     tree = build_question_tree(question)
     return {
-        "question_tree_2": tree,
+        "question_tree_2": tree.to_dict(),
     }
 
 
@@ -120,7 +105,7 @@ def decomposer_node_3(state: state.OverallState):
     question = state["question_store"][-1]
     tree = build_question_tree(question)
     return {
-        "question_tree_3": tree,
+        "question_tree_3": tree.to_dict(),
     }
 
 
@@ -133,12 +118,12 @@ def rag_1_time(state: state.InternalRAGState):
             "question_group_id": question_group_id,
         }
     )
-    question_tree = state["question_tree_1"]
+    question_tree = QuestionNode.from_dict(state["question_tree_1"])
     question_node = search_question_in_tree(question_tree, question)
     question_node.answer = res["answer"]
     return {
         # "decomposed_questions": [prev_question],
-        "question_tree_1": question_tree,
+        "question_tree_1": question_tree.to_dict(),
         "combined_documents": res["documents"],
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -154,12 +139,12 @@ def rag_2_time(state: state.InternalRAGState):
             "question_group_id": question_group_id,
         }
     )
-    question_tree = state["question_tree_2"]
+    question_tree = QuestionNode.from_dict(state["question_tree_2"])
     question_node = search_question_in_tree(question_tree, question)
     question_node.answer = res["answer"]
     return {
         # "decomposed_questions": [prev_question],
-        "question_tree_2": question_tree,
+        "question_tree_2": question_tree.to_dict(),
         "combined_documents": res["documents"],
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -175,12 +160,12 @@ def rag_3_time(state: state.InternalRAGState):
             "question_group_id": question_group_id,
         }
     )
-    question_tree = state["question_tree_3"]
+    question_tree = QuestionNode.from_dict(state["question_tree_3"])
     question_node = search_question_in_tree(question_tree, question)
     question_node.answer = res["answer"]
     return {
         # "decomposed_questions": [prev_question],
-        "question_tree_3": question_tree,
+        "question_tree_3": question_tree.to_dict(),
         "combined_documents": res["documents"],
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -189,7 +174,7 @@ def rag_3_time(state: state.InternalRAGState):
 
 def aggregate1(state: state.OverallState):
     question = state["question"]
-    question_tree = state["question_tree_1"]
+    question_tree = QuestionNode.from_dict(state["question_tree_1"])
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
@@ -220,7 +205,7 @@ def aggregate1(state: state.OverallState):
 
 def aggregate2(state: state.OverallState):
     question = state["question_store"][-1]
-    question_tree = state["question_tree_2"]
+    question_tree = QuestionNode.from_dict(state["question_tree_2"])
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
@@ -251,7 +236,7 @@ def aggregate2(state: state.OverallState):
 
 def aggregate3(state: state.OverallState):
     question = state["question_store"][-1]
-    question_tree = state["question_tree_3"]
+    question_tree = QuestionNode.from_dict(state["question_tree_3"])
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)

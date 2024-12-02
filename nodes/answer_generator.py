@@ -214,8 +214,6 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
         ]  # Convert Citation objects to dictionaries
     else:
         citations = []
-    # else :
-    #     state["citations"] = None
 
     return {
         "answer": answer,
@@ -409,6 +407,9 @@ def generate_web_answer(state: state.InternalRAGState):
     web_generated_answer = res.main_answer
     answer = res.main_answer
     citations = res.citations
+    res_citations = []
+    for cite in citations:
+        res_citations.append({"citation_content" : cite.citation_content , "title" : cite.title , "website" : cite.website})
     log_message(
         f"-------FINAL ANSWER GENERATION--------\n------ {answer}",
         f"question_group{question_group_id}",
@@ -418,5 +419,5 @@ def generate_web_answer(state: state.InternalRAGState):
     return {
         "web_generated_answer": web_generated_answer,
         "answer": answer,
-        "citations": citations,
+        "citations": res_citations, # TODO : Converted this from list of web citation objects to list of dictionaries || Make changes accordingly where this variable is accessed 
     }

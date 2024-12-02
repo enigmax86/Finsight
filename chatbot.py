@@ -55,7 +55,7 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
 def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
     # question = input("Question: ")
-    question = "what is the revenue of Apple in 2022?"
+    question = "What effects did COVID-19 had on Google?"
 
     initial_input = {"question": question, "fast_vs_slow": "slow"}
     thread: RunnableConfig = {"configurable": {"thread_id": "1"}}
@@ -153,61 +153,69 @@ def chatbot():
             # third interrupt before analysis
             state = app.get_state(thread).values
             kpi_thread = None
-            if state["path_decided"] == "analysis":
-                analysis_suggestions = state.get("analysis_suggestions", [])
-                fast_vs_slow = state.get("fast_vs_slow", "slow")
-                if fast_vs_slow.strip() == "slow":
-                    analysis_or_not = input(
-                        "Do you want to get analysis done for a particular year/company? (Y/N): "
+            # if state["path_decided"] == "analysis":
+            analysis_suggestions = state.get("analysis_suggestions", [])
+            fast_vs_slow = state.get("fast_vs_slow", "slow")
+            if fast_vs_slow.strip() == "slow":
+                analysis_or_not = input(
+                    "Do you want to get analysis done for a particular year/company? (Y/N): "
+                )
+                if analysis_or_not.strip().lower() in ["y", "yes"]:
+                    # Let the user choose the company/year to run analysis on
+
+                    combined_metadata = state["combined_metadata"]
+                    options = [
+                        {"company_name": x["company_name"], "filing_year": x["filing_year"]}
+                        for x in combined_metadata
+                    ]
+                    print("Select the company/year you want to run analysis on:")
+                    for i, option in enumerate(options, start=1):
+                        print(f"{i}: {option['company_name']} ({option['filing_year']})")
+
+                    # Get the user input as a number
+                    selected_option = int(input("Enter the option number: ")) - 1
+
+                    # Validate the input and fetch the selected item
+                    if 0 <= selected_option < len(options):
+                        analysis_subject = options[selected_option]
+
+                    # Let the user choose the type of analysis to run
+                    idx = list(range(1, len(analysis_suggestions) + 1))
+                    analysis_options = "\n".join(
+                        [
+                            f"({i}) {option}"
+                            for i, option in zip(idx, analysis_suggestions)
+                        ]
                     )
-                    if analysis_or_not.strip().lower() in ["y", "yes"]:
-                        # Let the user choose the company/year to run analysis on
-                        combined_metadata = state["combined_metadata"]
-                        options = [
-                            {x["company_name"]: x["filing_year"]}
-                            for x in combined_metadata
-                        ]
-                        analysis_subject = input(
-                            f"Select the company/year you want to run analysis on: {options}"
+                    analysis_topic = (
+                        input(
+                            f"Select the type of analysis you want to get done:\n{analysis_options}\nChoose any options: "
                         )
+                        .replace(" ", "")
+                        .split(",")
+                    )
+                    analysis_topic = [
+                        analysis_suggestions[int(i) - 1] for i in analysis_topic
+                    ]
 
-                        # Let the user choose the type of analysis to run
-                        idx = list(range(1, len(analysis_suggestions) + 1))
-                        analysis_options = "\n".join(
-                            [
-                                f"({i}) {option}"
-                                for i, option in zip(idx, analysis_suggestions)
-                            ]
-                        )
-                        analysis_topic = (
-                            input(
-                                f"Select the type of analysis you want to get done:\n{analysis_options}\nChoose any options: "
-                            )
-                            .replace(" ", "")
-                            .split(",")
-                        )
-                        analysis_topic = [
-                            analysis_suggestions[int(i) - 1] for i in analysis_topic
-                        ]
+                    app.update_state(
+                        thread,
+                        {
+                            "analyses_to_be_done": analysis_topic,
+                            "analysis_subject": [analysis_subject],
+                        },
+                    )
 
-                        app.update_state(
-                            thread,
-                            {
-                                "analyses_to_be_done": analysis_topic,
-                                "analysis_subject": analysis_subject,
-                            },
-                        )
-
-                        # Run the KPI workflow in a separate thread
-                        kpi_thread = threading.Thread(
-                            target=run_kpi_workflow,
-                            args=(
-                                state.get("question", ""),
-                                analysis_topic,
-                                analysis_subject,
-                            ),
-                        )
-                        kpi_thread.start()
+                    # Run the KPI workflow in a separate thread
+                    kpi_thread = threading.Thread(
+                        target=run_kpi_workflow,
+                        args=(
+                            state.get("question", ""),
+                            analysis_topic,
+                            analysis_subject,
+                        ),
+                    )
+                    kpi_thread.start()
 
             for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 pass
