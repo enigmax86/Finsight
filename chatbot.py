@@ -55,7 +55,7 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
 def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
     # question = input("Question: ")
-    question = "what is the revenue of Apple in 2022?"
+    question = input("User: ")#"what is the revenue of Apple in 2022?"
 
     initial_input = {"question": question, "fast_vs_slow": "slow"}
     thread: RunnableConfig = {"configurable": {"thread_id": "1"}}
@@ -119,6 +119,7 @@ def chatbot():
                         clarifications.append(user_response)
 
                     app.update_state(thread, {"clarifications": clarifications})
+                    num_question_asked += 1
                 else:
                     log_message("No further clarifications required.")
                     break
@@ -217,7 +218,16 @@ def chatbot():
             # wait for the KPI thread to finish
             if kpi_thread is not None:
                 kpi_thread.join()
+            for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+                print(app.get_state(thread).next)
+        
             state = app.get_state(thread).values
+            conv={}
+            conv["user_id"]=user_id
+            conv["question"]=state["question"]
+            conv["answer"]=state['final_answer']
+            conv["type"]="conversational_awareness"
+        
             print("\nFINAL ANSWER:", state["final_answer"])
             break
         except Exception as e:
@@ -237,19 +247,6 @@ def chatbot():
                 {"overall_retries": overall_retries + 1},
             )
             print("Retrying...")
-
-    for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-        print(app.get_state(thread).next)
-
-    state = app.get_state(thread).values
-    conv={}
-    conv["user_id"]=user_id
-    conv["question"]=state["question"]
-    conv["answer"]=state['final_answer']
-    conv["type"]="conversational_awareness"
-
-    print("\nFINAL ANSWER:", state["final_answer"])
-
 
 if __name__ == "__main__":
     chatbot()
