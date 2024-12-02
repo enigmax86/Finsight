@@ -257,13 +257,13 @@ Now, given the user query, generate a clarifying question (if needed) by adherin
 clarify_prompt_strict = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_for_clarify_strict),
-        ("human", "**User Query:** *{query}*\n**Available Data**: {company_year_data}"),
+        ("human", "**User Query:** *{query}*\n**Available Data**: {company_year_data}\n**Clarified Questions and User Responses:** {clarified}"),
     ]
 )
 clarify_prompt_relaxed = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_for_clarify_relaxed),
-        ("human", "**User Query:** *{query}*\n**Available Data**: {company_year_data}"),
+        ("human", "**User Query:** *{query}*\n**Available Data**: {company_year_data}\n**Clarified Questions and User Responses:** {clarified}")
     ]
 )
 clarifying_question_generator_strict = clarify_prompt_strict | llm.with_structured_output(
@@ -282,10 +282,15 @@ def ask_clarifying_questions(state: state.OverallState):
         f"Q: {q['question']}   A: {a}"
         for q, a in zip(clarifying_questions, clarifications)
     )
-    clarifying_output = clarifying_question_generator.invoke(
-        {"query": query, "company_year_data": company_year_data, "clarified": combined_clarifications}
-    )
-    analysis_suggestions = None
+    if state["fast_vs_slow"]=="fast":
+        clarifying_output = clarifying_question_generator_strict.invoke(
+            {"query": query, "company_year_data": company_year_data, "clarified": combined_clarifications}
+        )
+    else:
+        clarifying_output = clarifying_question_generator_relaxed.invoke(
+            {"query": query, "company_year_data": company_year_data, "clarified": combined_clarifications}
+        )
+
     clar_out = {
         "question": getattr(clarifying_output, "question", None),
         "question_type": getattr(clarifying_output, "question_type", None),

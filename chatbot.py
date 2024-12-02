@@ -6,7 +6,7 @@ from utils import log_message
 from datetime import datetime
 import config
 from langchain_core.messages import HumanMessage, AIMessage
-from workflows.repeater_with_HITL import repeater_with_HITL as app
+from workflows.e2e import e2e as app
 from workflows.kpi import kpi_workflow
 
 # Load environment variables
