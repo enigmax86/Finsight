@@ -104,10 +104,11 @@ def chatbot():
                 combined_metadata = state["combined_metadata"]
                 options = [{x['company_name']: x['filing_year']} for x in combined_metadata]
                 analysis_subject = input(f"Select the company/year you want to run analysis on: {options}")
-                analysis_topic = input(f"Select the type of analysis you want to get done: {analysis_suggestions}")
-
+                idx = list(range(1, len(analysis_suggestions) + 1))
+                analysis_options = '\n'.join([f"({i}) {option}" for i, option in zip(idx, analysis_suggestions)])
+                user_response = input(f"Select the type of analysis you want to get done:\n{analysis_options}\nChoose any options: ").replace(" ", "").split(',')
+                analysis_topic = [analysis_suggestions[int(i) - 1] for i in user_response]
                 app.update_state(thread, {"analyses_to_be_done": analysis_topic, "analysis_subject": analysis_subject})
-                
                 # Run the KPI workflow in a separate thread
                 kpi_thread = threading.Thread(target=run_kpi_workflow, args=(state.get("question", ""), analysis_topic, analysis_subject))
                 kpi_thread.start()
