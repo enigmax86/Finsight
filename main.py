@@ -9,6 +9,27 @@ from datetime import datetime
 import config
 # from workflows.repeater_with_HITL import repeater_with_HITL as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
+from workflows.rag_e2e import rag_e2e as app
+
+####### Debugging ####
+
+initial_input = {
+    # "question": "In the 2023 financial reports of Alphabet Inc., the parent company of Google, what specific factors led to the growth in Google Services' operating income and what percentage did Google Cloud revenues increase by during the same year? Please provide insights into the overall financial performance and strategic developments that drove these results, as outlined in the company's 10-K documents for the year 2023."
+    # "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
+    # "question": "What was the Total Demand creation expense for NIKE for year ending May 31, 2023"
+    # "question": "In Greater China the reveneues for NIKE. Inc. increased for 2023 and 2022 by what amount and primarily due to higher revenues in which brand"
+    # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
+    "question": "What were the current liabilities for EA in 2023?"
+    # "question": "What were Apple's total employee count and why it is small?"
+}
+
+res = app.invoke(initial_input)
+
+print(res['answer'])
+
+
+exit(0)
+
 from workflows.e2e import e2e as app
 
 ####### Debugging ####

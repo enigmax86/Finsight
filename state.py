@@ -156,6 +156,7 @@ class InternalRAGState(TypedDict):
     ## Ques
     original_question: str
     question: str
+    category: Literal['Quantitative', 'Qualitative']
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
