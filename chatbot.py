@@ -1,17 +1,17 @@
 from dotenv import load_dotenv
-import os
-import json
-import uuid
-from utils import log_message
-from datetime import datetime
-import config
-from langchain_core.messages import HumanMessage, AIMessage
-from workflows.e2e import e2e as app
-from workflows.kpi import kpi_workflow
+
+load_dotenv()
+
+from typing import Optional
 import threading
 
-# Load environment variables
-load_dotenv()
+from langchain_core.runnables import RunnableConfig
+
+import config
+from utils import log_message
+from workflows.e2e import e2e as app
+from workflows.kpi import kpi_workflow
+
 
 def run_kpi_workflow(question, analysis_topic, analysis_subject):
     """
@@ -19,105 +19,209 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
     """
     try:
         print("Starting KPI Workflow...")
-        analysis_answer = kpi_workflow.invoke({
-            "question": question,
-            "analyses_to_be_done": analysis_topic,
-            "analysis_subject": analysis_subject
-        })['final_answer']
+        analysis_answer = kpi_workflow.invoke(
+            {
+                "question": question,
+                "analyses_to_be_done": analysis_topic,
+                "analysis_subject": analysis_subject,
+            }
+        )["final_answer"]
         print("-------------ANALYSIS ANSWER-------------")
         print(analysis_answer)
     except Exception as e:
         print(f"Error in KPI Workflow: {e}")
 
+
 def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
-    question = input("User: ")
+    # question = input("Question: ")
+    question = "what is the revenue of Apple in 2022?"
+
     initial_input = {"question": question, "fast_vs_slow": "slow"}
-    thread = {"configurable": {"thread_id": "1"}}
+    thread: RunnableConfig = {"configurable": {"thread_id": "1"}}
+    to_restart_from: Optional[RunnableConfig] = None
+    num_question_asked = 0
 
     # Initialize clarifications list
     clarifications = []
 
     print("\nProcessing your query...\n")
-    # Run the graph until the first interruption
-    for event in app.stream(initial_input, thread, stream_mode="values"):
-        print(app.get_state(thread).next)
-    # first interrupt : before refine_query and before identify_missing_reports
+    while True:
+        try:
+            inp = None if to_restart_from else initial_input
+            # Run the graph until the first interruption
+            for event in app.stream(inp, thread, stream_mode="values", subgraphs=True):
+                pass
+            # first interrupt : before refine_query and before identify_missing_reports
 
-    log_message("---ASKING USER FOR CLARIFICATION---")
-    for hitl in range(3):
-        # Get the latest state
-        state = app.get_state(thread).values
-        clarifying_questions = state.get("clarifying_questions", [])
-        
-        if clarifying_questions and clarifying_questions[-1]["question_type"] != "none" and len(clarifying_questions) <= 3:
-            question = clarifying_questions[-1]
-            question_text = question.get("question", "")
-            question_options = question.get("options", None)
-            question_type = question.get("question_type", "direct-answer")
+            log_message("---ASKING USER FOR CLARIFICATION---")
+            while num_question_asked < config.MAX_QUESTIONS_TO_ASK:
+                # Get the latest state
+                state = app.get_state(thread).values
+                clarifying_questions = state.get("clarifying_questions", [])
 
-            if question_type in ["multiple-choice", "single-choice"] and question_options:
-                idx = list(range(1, len(question['options']) + 1))
-                options = '\n'.join([f"({i}) {option}" for i, option in zip(idx, question['options'])])
-                user_response = input(f"{question_text}\nOptions:\n{options}\nChoose any option: ").replace(" ", "").split(',')
-                answers = "; ".join([question['options'][int(i) - 1] for i in user_response])
-                clarifications.append(answers)
-            else:
-                user_response = input(f"{question_text}: ")
-                clarifications.append(user_response)
+                if (
+                    clarifying_questions
+                    and clarifying_questions[-1]["question_type"] != "none"
+                    and len(clarifying_questions) <= 3
+                ):
+                    question = clarifying_questions[-1]
+                    question_text = question.get("question", "")
+                    question_options = question.get("options", None)
+                    question_type = question.get("question_type", "direct-answer")
 
-            app.update_state(thread, {"clarifications": clarifications})
-        else:
-            log_message("No further clarifications required.")
+                    if (
+                        question_type in ["multiple-choice", "single-choice"]
+                        and question_options
+                    ):
+                        idx = list(range(1, len(question["options"]) + 1))
+                        options = "\n".join(
+                            [
+                                f"({i}) {option}"
+                                for i, option in zip(idx, question["options"])
+                            ]
+                        )
+                        user_response = (
+                            input(
+                                f"{question_text}\nOptions:\n{options}\nChoose any option: "
+                            )
+                            .replace(" ", "")
+                            .split(",")
+                        )
+                        answers = "; ".join(
+                            [question["options"][int(i) - 1] for i in user_response]
+                        )
+                        clarifications.append(answers)
+                    else:
+                        user_response = input(f"{question_text}: ")
+                        clarifications.append(user_response)
+
+                    app.update_state(thread, {"clarifications": clarifications})
+                else:
+                    log_message("No further clarifications required.")
+                    break
+
+                for event in app.stream(
+                    None, thread, stream_mode="values", subgraphs=True
+                ):
+                    pass
+
+            for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+                pass
+            # second interrupt before download_missing_reports
+            state = app.get_state(thread).values
+            missing_company_year_pairs = state.get("missing_company_year_pairs", [])
+            reports_to_download = []
+            if missing_company_year_pairs:
+                for x in missing_company_year_pairs:
+                    company = x["company_name"]
+                    year = x["filing_year"]
+                    print(f"We don't have data for {company} for year {year}")
+                    response_download = input(
+                        "Do you want to download it from the web? (Y/N): "
+                    )
+                    if response_download.strip().lower() == "y":
+                        reports_to_download.append(x)
+            if reports_to_download:
+                app.update_state(thread, {"reports_to_download": reports_to_download})
+
+            for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+                pass
+
+            # third interrupt before analysis
+            state = app.get_state(thread).values
+            kpi_thread = None
+            if state["path_decided"] == "analysis":
+                analysis_suggestions = state.get("analysis_suggestions", [])
+                fast_vs_slow = state.get("fast_vs_slow", "slow")
+                if fast_vs_slow.strip() == "slow":
+                    analysis_or_not = input(
+                        "Do you want to get analysis done for a particular year/company? (Y/N): "
+                    )
+                    if analysis_or_not.strip().lower() in ["y", "yes"]:
+                        # Let the user choose the company/year to run analysis on
+                        combined_metadata = state["combined_metadata"]
+                        options = [
+                            {x["company_name"]: x["filing_year"]}
+                            for x in combined_metadata
+                        ]
+                        analysis_subject = input(
+                            f"Select the company/year you want to run analysis on: {options}"
+                        )
+
+                        # Let the user choose the type of analysis to run
+                        idx = list(range(1, len(analysis_suggestions) + 1))
+                        analysis_options = "\n".join(
+                            [
+                                f"({i}) {option}"
+                                for i, option in zip(idx, analysis_suggestions)
+                            ]
+                        )
+                        analysis_topic = (
+                            input(
+                                f"Select the type of analysis you want to get done:\n{analysis_options}\nChoose any options: "
+                            )
+                            .replace(" ", "")
+                            .split(",")
+                        )
+                        analysis_topic = [
+                            analysis_suggestions[int(i) - 1] for i in analysis_topic
+                        ]
+
+                        app.update_state(
+                            thread,
+                            {
+                                "analyses_to_be_done": analysis_topic,
+                                "analysis_subject": analysis_subject,
+                            },
+                        )
+
+                        # Run the KPI workflow in a separate thread
+                        kpi_thread = threading.Thread(
+                            target=run_kpi_workflow,
+                            args=(
+                                state.get("question", ""),
+                                analysis_topic,
+                                analysis_subject,
+                            ),
+                        )
+                        kpi_thread.start()
+
+            for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+                pass
+
+            # If we reach here, it means the thread has completed successfully
+
+            # wait for the KPI thread to finish
+            if kpi_thread is not None:
+                kpi_thread.join()
+            state = app.get_state(thread).values
+            print("\nFINAL ANSWER:", state["final_answer"])
             break
+        except Exception as e:
+            print(f"Error: {e}")
+            inp = input("An error occurred, would you like to retry? ")
+            if inp.lower() not in ["y", "yes"]:
+                break
 
-        for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-            print(app.get_state(thread).next)
+            last_state = next(app.get_state_history(thread))
+            overall_retries = last_state.values.get("overall_retries", 0)
+            if overall_retries >= config.MAX_RETRIES:
+                print("Max retries exceeded! Exiting...")
+                break
 
-    for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-        print(app.get_state(thread).next)
-    # second interrupt before download_missing_reports
-    state = app.get_state(thread).values
-    missing_company_year_pairs = state.get("missing_company_year_pairs", [])
-    reports_to_download = []
-    if missing_company_year_pairs:
-        for x in missing_company_year_pairs:
-            company = x["company_name"]
-            year = x["filing_year"]
-            print(f"We don't have data for {company} for year {year}")
-            response_download = input("Do you want to download it from the web? (Y/N): ")
-            if response_download.strip().lower() == "y":
-                reports_to_download.append(x)
-    if reports_to_download:
-        app.update_state(thread, {"reports_to_download": reports_to_download})
-    for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-        print(app.get_state(thread).next)
-
-    # third interrupt before analysis
-    state = app.get_state(thread).values
-    if state["path_decided"]=="analysis": 
-        analysis_suggestions = state.get("analysis_suggestions", [])
-        fast_vs_slow = state.get("fast_vs_slow", "slow")
-        if fast_vs_slow.strip() == "slow":
-            analysis_or_not = input("Do you want to get analysis done for a particular year/company? (Y/N): ")
-            if analysis_or_not.strip().lower() == "y":
-                combined_metadata = state["combined_metadata"]
-                options = [{x['company_name']: x['filing_year']} for x in combined_metadata]
-                analysis_subject = input(f"Select the company/year you want to run analysis on: {options}")
-                idx = list(range(1, len(analysis_suggestions) + 1))
-                analysis_options = '\n'.join([f"({i}) {option}" for i, option in zip(idx, analysis_suggestions)])
-                user_response = input(f"Select the type of analysis you want to get done:\n{analysis_options}\nChoose any options: ").replace(" ", "").split(',')
-                analysis_topic = [analysis_suggestions[int(i) - 1] for i in user_response]
-                app.update_state(thread, {"analyses_to_be_done": analysis_topic, "analysis_subject": analysis_subject})
-                # Run the KPI workflow in a separate thread
-                kpi_thread = threading.Thread(target=run_kpi_workflow, args=(state.get("question", ""), analysis_topic, analysis_subject))
-                kpi_thread.start()
+            to_restart_from = app.update_state(
+                last_state.config,
+                {"overall_retries": overall_retries + 1},
+            )
+            print("Retrying...")
 
     for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
         print(app.get_state(thread).next)
 
     state = app.get_state(thread).values
     print("\nFINAL ANSWER:", state["final_answer"])
+
 
 if __name__ == "__main__":
     chatbot()

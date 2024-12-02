@@ -151,6 +151,8 @@ class OverallState(TypedDict):
     urls: List[str]
     combined_metadata: List[Dict]
 
+    overall_retries: int
+
 
 class InternalRAGState(TypedDict):
     ## Ques
@@ -232,6 +234,7 @@ class BarChart(BaseModel):
     y_label: str
     title: str
 
+
 # Line Chart Definition
 class LineChart(BaseModel):
     type: Literal["Line Chart"]  # Default type for LineChart
@@ -240,6 +243,7 @@ class LineChart(BaseModel):
     y_label: str
     title: str
 
+
 # Pie Chart Definition
 class PieChart(BaseModel):
     type: Literal["Pie Chart"]  # Default type for PieChart
@@ -247,11 +251,13 @@ class PieChart(BaseModel):
     values: List[float]  # Values for each section (percentages or actual amounts)
     title: str
 
+
 # General Chart Class that accepts any type of chart
 class Chart(BaseModel):
     chart: List[
         Union[BarChart, LineChart, PieChart, Literal[""]]
     ]  # Chart type can be any of the above
+
 
 # General Chart Class that accepts any type of chart
 class Chart_Name(BaseModel):
@@ -261,49 +267,62 @@ class Chart_Name(BaseModel):
     ]  # Chart type can be any of the above
     reason: str  # Reason for choosing the chart type
 
+
 class Chart_Name_data(BaseModel):
     data: List[Chart_Name]  # A list of Chart_Name objects
+
 
 class Chart_Name_for_data(BaseModel):
     input_data: str
     state: Chart_Name
 
+
 class CodeFormat(BaseModel):
     pngfilename: str
     code: str
+
 
 class Metric(BaseModel):
     metric_name: str
     metric_description: str
     data_required: str
 
+
 class Value(BaseModel):
-    name_of_the_metric: str =""
+    name_of_the_metric: str = ""
     value: float | int = 0
 
+
 class Metric_Value(BaseModel):
-    metric : Metric
-    input_data : str
+    metric: Metric
+    input_data: str
+
 
 class Metrics(BaseModel):
     output: List[Metric]
 
+
 class Metrics_with_values(BaseModel):
     values: List[Value]
+
 
 class Insights(BaseModel):
     insights: str
     grade: float
 
+
 class GenCharts_instructions(BaseModel):
     charts: List[Chart]
+
 
 class Give_Output(BaseModel):
     output: str
 
+
 class Visualizable(BaseModel):
     is_visualizable: bool
     reason: str
+
 
 class VisualizerState(TypedDict):
     input_data: str
