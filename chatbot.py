@@ -23,7 +23,7 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
             "question": question,
             "analyses_to_be_done": analysis_topic,
             "analysis_subject": analysis_subject
-        }).final_answer
+        })['final_answer']
         print("-------------ANALYSIS ANSWER-------------")
         print(analysis_answer)
     except Exception as e:
@@ -32,7 +32,7 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
 def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
     question = input("User: ")
-    initial_input = {"question": question}
+    initial_input = {"question": question, "fast_vs_slow": "slow"}
     thread = {"configurable": {"thread_id": "1"}}
 
     # Initialize clarifications list
@@ -91,8 +91,10 @@ def chatbot():
     if reports_to_download:
         app.update_state(thread, {"reports_to_download": reports_to_download})
     for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-        print("Processing...")
+        print(app.get_state(thread).next)
+
     # third interrupt before analysis
+    state = app.get_state(thread).values
     if state["path_decided"]=="analysis": 
         analysis_suggestions = state.get("analysis_suggestions", [])
         fast_vs_slow = state.get("fast_vs_slow", "slow")
@@ -100,7 +102,7 @@ def chatbot():
             analysis_or_not = input("Do you want to get analysis done for a particular year/company? (Y/N): ")
             if analysis_or_not.strip().lower() == "y":
                 combined_metadata = state["combined_metadata"]
-                options = [{x.company_name: x.filing_year} for x in combined_metadata]
+                options = [{x['company_name']: x['filing_year']} for x in combined_metadata]
                 analysis_subject = input(f"Select the company/year you want to run analysis on: {options}")
                 analysis_topic = input(f"Select the type of analysis you want to get done: {analysis_suggestions}")
 

@@ -149,6 +149,7 @@ class OverallState(TypedDict):
     query_safe: str
 
     urls: List[str]
+    combined_metadata: List[Dict]
 
 
 class InternalRAGState(TypedDict):
@@ -320,4 +321,4 @@ class PersonaState(TypedDict):
     persona_question: str
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
-    persona_specific_answers: Annotated[list[str], operator.add]
+    persona_specific_answers: Annotated[List[str], operator.add]

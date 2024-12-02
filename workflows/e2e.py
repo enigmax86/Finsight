@@ -76,17 +76,19 @@ graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
     edges.refine_query_or_not,
     {
-        "no": nodes.split_path_decider_2.__name__,
+        "no": nodes.identify_missing_reports.__name__,
         "yes": nodes.refine_query.__name__,
     },
 )
 graph.add_edge(nodes.refine_query.__name__, nodes.ask_clarifying_questions.__name__)
+graph.add_edge(nodes.identify_missing_reports.__name__,nodes.download_missing_reports.__name__)
+graph.add_edge(nodes.download_missing_reports.__name__, nodes.split_path_decider_2.__name__)
 graph.add_conditional_edges(
     nodes.split_path_decider_2.__name__,
     edges.decide_path_post_clarification,
     {
         "rag": "standalone_rag",
-        "decomposed_rag": nodes.identify_missing_reports.__name__,
+        "decomposed_rag": "decomposed_rag",
         "analysis": "kpi_rag",
         "persona": "persona_rag",
     },
@@ -101,8 +103,6 @@ else:
     
 graph.add_edge("web_rag","web_post")
 graph.add_edge("standalone_rag","standalone_post")
-graph.add_edge(nodes.identify_missing_reports.__name__,nodes.download_missing_reports.__name__)
-graph.add_edge(nodes.download_missing_reports.__name__, "decomposed_rag")
 
 graph.add_edge(nodes.general_llm.__name__, rag_end_node)
 graph.add_edge("standalone_post", rag_end_node)
@@ -118,7 +118,6 @@ e2e = graph.compile(
     checkpointer=memory,
     interrupt_before=[
         nodes.refine_query.__name__,
-        nodes.split_path_decider_2.__name__,
-        # nodes.identify_missing_reports.__name__,
-        nodes.download_missing_reports.__name__],
+        nodes.download_missing_reports.__name__
+    ]
 )
