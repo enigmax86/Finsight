@@ -68,6 +68,12 @@ CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 
 EVAL_QUERY_BATCH_SIZE = 6
 
+# Max number of retries for the entire pipeline
+MAX_RETRIES = 2
+
+# Max number of questions that the query clarifier should ask
+MAX_QUESTIONS_TO_ASK = 3
+
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
 
