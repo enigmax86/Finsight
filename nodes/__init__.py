@@ -39,10 +39,10 @@ from .safety_checker import check_safety
 from .charts_and_insights_agent import (
     get_metrics,
     get_metric_value,
-    get_insights,
     get_charts_name,
     get_charts_data,
     is_visualizable_route,
+    get_final_insights
 )
 from .initial_assistant import combine_conversation_history
 from .path_decision import (
@@ -56,3 +56,4 @@ from .follow_up_questions_suggestor import ask_follow_up_questions
 from .db_state import store_db_state
 from .data_loaders import extract_clean_html_data, extract_pdf_content, get_responses
 from .missing_reports import identify_missing_reports, download_missing_reports
+from .calculator import calc_agent

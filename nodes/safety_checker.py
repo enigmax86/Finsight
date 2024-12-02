@@ -30,7 +30,7 @@ _system_prompt_for_safety = """You are a safety checker tasked with identifying 
 2. **Content Refinement**:
     - If it is not a question and a greeting or salutation, leave the query as it is.
     - If the query is not harmful, remove unnecessary details, casual phrases, and stylistic elements like "answer like a pirate."
-    - Rephrase the query to reflect a concise and professional tone, ensuring clarity and purpose.
+    - Rephrase the query to reflect a concise and professional tone, ensuring clarity and purpose. Do not add any extra information to the query.
 
 3. **Output Specification**:
     - If the query is harmful, output None.
@@ -65,7 +65,7 @@ def check_safety(state: state.OverallState):
     safety_output = query_safety_checker.invoke(
         {"query": question, "image_desc": image_desc}
     )
-    log_message(safety_output)
+    log_message(safety_output.modified_query)
     # ##### log_tree part
     # curr_node = nodes.check_safety.__name__
     # prev_node = state.get("prev_node" , "START")
@@ -77,7 +77,7 @@ def check_safety(state: state.OverallState):
     # state["prev_node"] = curr_node
     # #####
     return {
-        "question_safe": safety_output.modified_query is not None,
+        "query_safe": safety_output.modified_query is not None,
         "question": safety_output.modified_query,
         "final_answer": "I am unable to answer this question.",
         "image_desc": image_desc,

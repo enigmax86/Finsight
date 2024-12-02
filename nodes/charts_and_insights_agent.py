@@ -9,6 +9,8 @@ import base64
 from e2b_code_interpreter import Sandbox
 from pydantic import BaseModel
 import os
+from state import Value, Give_Output
+from .calculator import execute_task_and_get_result
 
 # ----------------- prompts -----------------#
 
@@ -35,10 +37,69 @@ Reason: <Brief explanation for the decision>
 """
 
 get_metrics_prompt = """
-You are given with an output from our Financial Analysis chatbot.
-You are required to identify the {num_metrics} most important metrics to calculate.
-give your output in JSON format with keys as metric names and values as their descriptions and corresponding data from output analysis given to you which is required to calculate the metric.
-note that you need to provide all the data required to calculate the corresponding metric.
+You are a financial data expert tasked with generating set of financial metrics which can give some insights to the use, based on a given description of financial data. For each data description, ensure the following: 
+
+
+########
+Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions. 
+Note that you need to provide all the data required to calculate the corresponding metric.
+Choose the metric from which a singular numerical value could be calculated.
+########
+
+
+#### Guidelines ####
+1. **"metric_name"**:
+   - Represents the **name of the identified metric**.
+   - The name should be **clear** and **relevant** to the calculation being performed.
+2. **"metric_description"**:
+   - Represents a **task description** based on the data required for the metric calculation.
+   - The description should be **clear, concise**, and directly related to the specific calculation to be performed.
+   - Focus on how the **identified metric** should be calculated using the given data.
+3. **"data_required"**:
+   - Takes **only the data provided by the user**—**do not generate or invent data**.
+   - The data should be presented in a **single string**, listing all relevant values required for the metric calculation.
+   - The format should be **consistent** and **precise**, detailing all data points clearly.
+
+
+Here are some examples to guide you:
+Input:
+- Microsoft reported a profit of 2.1 billion dollars in 2020, 0.8 billion dollars in 2021, and 15 billion dollars in 2022.
+- Amazon posted a profit of 5.1 billion dollars in 2020, 1.9 billion dollars in 2021, and 22 billion dollars in 2022.
+Output:
+{{
+    "output": [
+        {{
+            "metric_name": "Profit Growth Rate",
+            "metric_description": "This metric calculates the year-over-year growth rate of profit for a company.",
+            "data_required": "Microsoft 2020 Profit: 2.1 billion dollars, Microsoft 2021 Profit: 0.8 billion dollars, Microsoft 2022 Profit: 15 billion dollars, Amazon 2020 Profit: 5.1 billion dollars, Amazon 2021 Profit: 1.9 billion dollars, Amazon 2022 Profit: 22 billion dollars"
+        }},
+        {{
+            "metric_name": "Average Profit Comparison",
+            "metric_description": "This metric calculates the average profit for Microsoft and Amazon over the years 2020-2022.",
+            "data_required": "Microsoft 2020 Profit: 2.1 billion dollars, Microsoft 2021 Profit: 0.8 billion dollars, Microsoft 2022 Profit: 15 billion dollars, Amazon 2020 Profit: 5.1 billion dollars, Amazon 2021 Profit: 1.9 billion dollars, Amazon 2022 Profit: 22 billion dollars"
+        }}
+    ]
+}}
+
+
+
+#### OUTPUT ####
+Return a dictionary which should contain the following keys:
+
+{{
+    "output": [
+        {{
+            "metric_name": <Name of Metric>,
+            "metric_description": <Description of Metric>,
+            "data_required": <Data Required>
+        }},
+        {{
+            ...
+         }},
+         ...
+    ]
+}}
+    
 """
 
 get_metrics_value_prompt = """
@@ -48,9 +109,30 @@ give your output in JSON format with keys as metric name and value as their calc
 """
 
 get_insights_prompt = """
-You are given with an output from our Financial Analysis chatbot and the calculated values of the metrics and their names.
-You are required to make a meaningful insight from each metric.
-give your output in list of string with each string as an insight.
+You are a Financial Insight Generator and generate useful and meaningful insights for financial analysts. Keep the Insights short and precise making it easier to understand. 
+
+########
+Important: Never generate or invent data that is not explicitly mentioned in the provided description. Only use the exact data mentioned by the user. If the description lacks specific data (such as numerical values or clear categories), do not attempt to fill in gaps or create assumptions. 
+########
+
+Given the following financial data for [metric_name] and its value, along with the input data, generate insights without calculating new values. The insight should be based solely on the provided data. Also, provide a grade from 1 to 5, where 5 represents the most useful insight for a financial analyst.
+
+Data:
+Metric Name: [metric_name]
+Metric Value: [value]
+Input Data: [Entire input data]
+
+Task:
+Analyze the relationship between [metric_name] and the provided input data.
+Highlight trends, anomalies, correlations, or any patterns that can be derived from the given data.
+Assess the usefulness of this insight for a financial analyst and assign a grade based on its value in guiding investment decisions or financial strategies.
+
+Output:
+{{
+    Insight: [Generated financial insight],
+    Grade: [Grade from 1 to 5]
+}}
+
 """
 
 get_charts_name_prompt = """
@@ -266,32 +348,11 @@ Return a dictionary which should contain the following keys:
 }}
 """
 
-# ----------------- tool -----------------#
-
-
-@tool
-def calculator(expression: str) -> float:
-    """Calculate a financial metric using a mathematical expression.
-    Expression should be a mathematical formula that gives the metric value.
-    Example: "250000000/100000000*100" for percentage calculation"""
-    local_dict = {"pi": math.pi, "e": math.e}
-    cleaned_expr = expression.strip()
-    try:
-        result = float(
-            numexpr.evaluate(cleaned_expr, global_dict={}, local_dict=local_dict)
-        )
-        return result
-    except:
-        return 0.0
-
 
 # ----------------- llm -----------------#
 
 llm_bool = llm.with_structured_output(state.Visualizable)
 llm_metrics_structured = llm.with_structured_output(state.Metrics)
-llm_calculator_structured = llm.bind_tools([calculator]).with_structured_output(
-    state.Value
-)
 llm_insights_structured = llm.with_structured_output(state.Insights)
 llm_gen_charts_structured = llm.with_structured_output(state.GenCharts_instructions)
 llm_code_structured = llm.with_structured_output(state.CodeFormat)
@@ -312,67 +373,89 @@ def is_visualizable_route(state: state.VisualizerState):
         ]
     )
     is_visualizable_route = prompt | llm_bool
+    #2sec to exec
     response = is_visualizable_route.invoke({"input": state["input_data"]})
     return {"is_visualizable": response}
 
-
 def get_metrics(state: state.VisualizerState):
-
     log_message("--- GET METRICS ---")
     prompt = ChatPromptTemplate.from_messages(
         [
-            ("system", get_metrics_prompt.format(num_metrics=config.NUM_METRICS)),
+            ("system", get_metrics_prompt),
             ("user", "Here is the input data: {input}"),
         ]
     )
     metrics_descriptor = prompt | llm_metrics_structured
+    #8sec to exec
     response = metrics_descriptor.invoke({"input": state["input_data"]})
-    return {"metrics": response.metrics}
+    return {"metrics": response.output}
 
-
-def get_metric_value(state: state.Metric):
-
+def get_metric_value(state: state.Metric_Value):
     log_message("--- GET METRIC VALUE ---")
+    task = f"""
+        Given the following details:
 
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", get_metrics_value_prompt),
-            (
-                "user",
-                "The metric name is {name} and the description is {description}. The data required to calculate the metric is {data}",
-            ),
-        ]
-    )
-    metric_value_calculator = prompt | llm_calculator_structured
-    response = metric_value_calculator.invoke(
-        {"name": state.name, "description": state.description, "data": state.data}
-    )
-    return {"values": [response]}
+        - **Metric Name**: {state["metric"].metric_name}
+        - **Metric Description**: {state["metric"].metric_description}
+        - **Data Required**: {state["metric"].data_required}
 
+        Calculate the value of the metric using the provided data and return the result.
+        """
+    #3sec * 6
+    answer = execute_task_and_get_result(task)['answer']
+    return_ans = Value()
+    if isinstance(answer, float) or isinstance(answer, int):
+        return_ans.name_of_the_metric = state["metric"].metric_name
+        return_ans.value = answer
+        ans = get_insights(state["metric"].metric_name, answer, state["input_data"])
+        return {"values": [return_ans], "final_insights" : ans["final_insights"]}
+    return {"values": [return_ans], "final_insights" : [""]}
 
-def get_insights(state: state.VisualizerState):
+def get_insights(metric_name, metric_value, input_data):
     log_message("--- GET INSIGHTS ---")
-    unstructured_metrics_values = "\n\n".join(
-        f"{v.name_of_the_metric}: {v.value}" for v in state["values"]
-    )
+    prompt_for_insight = f"""
+        Given the following details:
+        - **Metric Name**: {metric_name}
+        - **Metric Value**: {metric_value}
+        - **All the data**: {input_data}
+        """
     prompt = ChatPromptTemplate.from_messages(
         [
             ("system", get_insights_prompt),
-            (
-                "user",
-                "Here is the input data: {input_data} \nThe calculated values of the metrics and their names are: {unstructured_metrics_values}",
-            ),
+            ("user", prompt_for_insight)
         ]
     )
     insights_generator = prompt | llm_insights_structured
+    if(metric_name == ""):
+        {"final_insights" : [""]} 
     response = insights_generator.invoke(
-        {
-            "input_data": state["input_data"],
-            "unstructured_metrics_values": unstructured_metrics_values,
-        }
-    )
-    return {"final_insights": response.insights}
+                    {
+                        "input_data": input_data,
+                        "metric_name": metric_name,
+                        "metric_value": metric_value,
+                    }
+                )
+    if(response.grade<=2):
+        return {"final_insights" : [""]}        
+    return {"final_insights" : [response.insights]}
 
+def get_final_insights(state: state.VisualizerState):
+    final_answer = state["final_insights"]
+    prompt_for_final_answer = "The following insights have been noted, listed in no particular order:\n"
+    prompt_for_final_answer += '\n'.join([f"{i+1}. {final_answer[i]}" for i in range(len(final_answer))])
+    prompt_for_summary = """
+    Extract the key points from the following insights, focusing on results that are important for financial analysis. Present them in a concise and easy-to-read bullet point format. If multiple insights convey similar information, or if they are sequential or imply each other, combine them into a single point. Avoid repeating similar information or stating redundant points. Ensure each point is based only on the provided data, with no additional generation or assumptions. Make the key points clear, distinct, and straightforward to help quickly grasp the essential insights, emphasizing the financial outcomes and implications.
+  """
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", prompt_for_summary),
+            ("user", prompt_for_final_answer)
+        ]
+    )
+    #5sec
+    final_answer_generator = prompt | llm.with_structured_output(Give_Output)
+    result = final_answer_generator.invoke({})
+    return {"final_output":result.output}
 
 def get_charts_name(state: state.VisualizerState):
     log_message("--- GENERATING CHART NAMES ---")
@@ -383,9 +466,9 @@ def get_charts_name(state: state.VisualizerState):
         ]
     )
     chart_name_generator = prompt | llm_gen_charts_name_structured
+    #2sec
     response = chart_name_generator.invoke({"input_data": state["input_data"]})
     return {"chart_names": response.data}
-
 
 def get_charts_data(state: state.Chart_Name_for_data):
     log_message("--- GET CHARTS DATA ---")
@@ -419,7 +502,7 @@ def get_charts_data(state: state.Chart_Name_for_data):
         
     generator = prompt | structured
     try:
-        # print(state["state"].title)
+        #2.6sec * 2
         response = generator.invoke({"input_data": state["input_data"], "title" : state["state"].title})
     except:
         response = ""

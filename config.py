@@ -26,7 +26,7 @@ SLOW2_VECTOR_STORE_DATA_DIR = "MultiData/server2_data"
 SLOW2_VECTOR_STORE_CACHE_DIR = "MultiCache/server2_cache"
 
 CACHE_STORE_HOST = "127.0.0.1"
-CACHE_STORE_PORT= 8000
+CACHE_STORE_PORT = 8000
 
 MULTI_SERVER_HOST = "127.0.0.1"
 MULTI_SERVER_PORT = 8080
@@ -74,7 +74,7 @@ LOG_FILE_NAME = "pipeline_log.txt"
 WORKFLOW_SETTINGS = {
     "query_expansion": False,
     "metadata_filtering": True,
-    "assess_metadata_filters": True, # TODO : make sure this is equal to "metadata_filtering"
+    "assess_metadata_filters": True,
     "metadata_filtering_with_quant_qual": True,
     "reranking": False,
     "grade_documents": True,
@@ -86,9 +86,22 @@ WORKFLOW_SETTINGS = {
     "grade_web_answer": True,
     "check_safety": True,
     "follow_up_questions": True,
-    "with_table_for_quant_qual": False,
+    "with_table_for_quant_qual": True,
     "with_site_blocker": False,
     "vision": False,
+    "calculator": False,
+    "field_to_ignore_from_metadata_for_generation": [
+        "created_at",
+        "image",
+        "is_table_value",
+        "item_10K",
+        "modified_at",
+        "owner",
+        "seen_at",
+        "table",
+        "topic",
+        "topic",
+    ],
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

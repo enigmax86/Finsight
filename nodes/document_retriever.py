@@ -181,7 +181,7 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     state["metadata_retries"] = metadata_retries
     state["doc_grading_retries"] = doc_grading_retries
     state["metadata_filters"] = metadata_filters
-
+    
     if (
         metadata_filters != config.METADATA_FILTER_INIT
         and not metadata_retries
@@ -194,19 +194,23 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     )
 
     ## Metadata Filters
-    metadata_text = "variant == `\"{'text'}\"`"
-    metadata_table = "(variant == `\"{'table'}\"` || variant == `\"{'text','table'}\"`)"
-    metadata_kv = "is_table_value == `true`"
+    metadata_text = "table == `False`"
+    metadata_table = "table == `True`"
+    metadata_kv = "is_table_value == `True`"
     formatted_metadata = ""
 
     if metadata_filters:
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
         )
-        metadata_text += " && " + formatted_metadata
-        metadata_table += " && " + formatted_metadata
-        metadata_kv += " && " + formatted_metadata
-        formatted_metadata += " && is_table_value == `false`"
+        if(formatted_metadata != ""):
+            metadata_text += " && " + formatted_metadata
+            metadata_table += " && " + formatted_metadata
+            metadata_kv += " && " + formatted_metadata
+            formatted_metadata += " && is_table_value == `False`"
+        else:
+            formatted_metadata += "is_table_value == `False`"
+
     # print(formatted_metadata)
     ## Retrieval using rewriting and hyde
     questions = question.split("xxxxxxxxxx")
@@ -215,9 +219,10 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
 
     for question in questions:
         ## Routing
-        res = qq_classifier.invoke({"question": questions})
-        cat = res.category
-        reasioning = res.reason
+        cat = state["category"]
+        # res = qq_classifier.invoke({"question": questions})
+        # cat = res.category
+        # reasioning = res.reason
         # print(cat)
         if cat == "Quantitative":
             ## Quantitative
@@ -254,6 +259,7 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
                     docs_kv.extend(
                         retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv)
                     ) 
+                    # print(docs_kv)
 
         else:       
             ## Qualitative 

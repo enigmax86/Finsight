@@ -7,16 +7,37 @@ import uuid
 from utils import log_message
 from datetime import datetime
 import config
-from langchain_core.messages import HumanMessage, AIMessage
 # from workflows.repeater_with_HITL import repeater_with_HITL as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
-from workflows.repeater_with_HITL import repeater_with_HITL as app
+from workflows.rag_e2e import rag_e2e as app
+
+####### Debugging ####
+
+initial_input = {
+    # "question": "In the 2023 financial reports of Alphabet Inc., the parent company of Google, what specific factors led to the growth in Google Services' operating income and what percentage did Google Cloud revenues increase by during the same year? Please provide insights into the overall financial performance and strategic developments that drove these results, as outlined in the company's 10-K documents for the year 2023."
+    # "question": "How does google utilize financial instruments to manage foreign currency risks across different aspects of its operations, and what specific strategies or tools are implemented to mitigate the impact of fluctuations in exchange rates?"
+    # "question": "What was the Total Demand creation expense for NIKE for year ending May 31, 2023"
+    # "question": "In Greater China the reveneues for NIKE. Inc. increased for 2023 and 2022 by what amount and primarily due to higher revenues in which brand"
+    # "question": "What were some significant announcements made by Apple in the first quarter of 2023?"
+    "question": "What were the current liabilities for EA in 2023?"
+    # "question": "What were Apple's total employee count and why it is small?"
+}
+
+res = app.invoke(initial_input)
+
+print(res['answer'])
+
+
+exit(0)
+
+from workflows.e2e import e2e as app
 
 ####### Debugging ####
 
 question = input("Question: ")
 initial_input = {
-    "question": question #"How many employees did apple have globally as of June 30, 2023?"
+    "question": question, #"How many employees did apple have globally as of June 30, 2023?"
+    "clarifications": []
 }
 
 # res = app.invoke(initial_input)
@@ -99,7 +120,7 @@ for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
     print(app.get_state(thread).next)#print(event)
 
 state = app.get_state(thread).values
-print("FINAL ANSWER:", state["final_answer"])
+print("FINAL ANSWER:", state["final_answer_with_citations"])
 # #########  ------------- Conversation Chatbot
 
 # # # Initialize the chatbot

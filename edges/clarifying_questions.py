@@ -6,7 +6,7 @@ def refine_query_or_not(state: state.OverallState):
     if (
         not clarifying_questions
         or clarifying_questions[-1]["question_type"] == "none"
-        or len(clarifying_questions) >= 3
+        or len(clarifying_questions) > 3
     ):
         return "no"
     else:

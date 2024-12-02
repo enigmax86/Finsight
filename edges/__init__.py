@@ -23,7 +23,7 @@ from .metadata_fallback import assess_metadata_filter
 from .charts_and_insights_agent import (
     YorN__parallel,
     get_metrics__parallel,
-    get_charts__parallel,
+    get_charts__parallel
 )
 from .persona import send_personas_and_questions
 from .initial_router import route_initial_query
