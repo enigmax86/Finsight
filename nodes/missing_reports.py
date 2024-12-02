@@ -2,6 +2,7 @@ import state
 
 from langchain_core.prompts import ChatPromptTemplate
 from llm import llm 
+import json
 # TODO : refined_query -> extract company year pairs -> check availability -> HIL dalo 
 from pydantic import BaseModel, Field
 from typing import List, Optional , Dict
@@ -18,7 +19,19 @@ import requests
 import pdfkit
 
 load_dotenv()
+with open("experiments/kpis/kpis.json") as f:
+    data = json.load(f)
+available_financial_analyses = "\n".join(
+    [f"\t{n+1}. {val['topic']}" for n, val in enumerate(data)]
+)
 
+db = FinancialDatabase()
+company_year_data = ", ".join(
+    [
+        f"({d['company_name']}, {d['filing_year']})"
+        for d in db.get_all_company_year_pairs()
+    ]
+)
 class AnalysisSuggestion(BaseModel):
     analysis_suggestions: Optional[List[str]] = Field(
         default=None,

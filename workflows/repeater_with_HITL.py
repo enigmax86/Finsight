@@ -316,8 +316,8 @@ graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
     edges.refine_query_or_not,
     {
-        "decompose": nodes.identify_missing_reports.__name__,
-        nodes.refine_query.__name__: nodes.refine_query.__name__,
+        "no": nodes.identify_missing_reports.__name__,
+        "yes": nodes.refine_query.__name__,
     },
 )
 graph.add_edge(

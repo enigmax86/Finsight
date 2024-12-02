@@ -4,7 +4,8 @@ from langchain_core.prompts import ChatPromptTemplate
 
 import state, nodes
 from llm import llm
-
+from dotenv import load_dotenv
+load_dotenv()
 
 class DocumentGrade(BaseModel):
     """Binary score and reason for relevance check on retrieved documents."""

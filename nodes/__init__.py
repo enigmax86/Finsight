@@ -32,7 +32,7 @@ from .web_searcher import search_web
 from .hallucination_checker import check_hallucination
 from .hallucination_checker_hhem import check_hallucination_hhem
 from .answer_grader import grade_answer, grade_web_answer
-from .HITL_query_clarifier import ask_clarifying_questions, type_of_analysis, ask_analysis_question
+from .HITL_query_clarifier import ask_clarifying_questions, ask_analysis_question
 from .query_refiner import refine_query
 from .format_metadata import convert_metadata_to_jmespath
 from .safety_checker import check_safety
