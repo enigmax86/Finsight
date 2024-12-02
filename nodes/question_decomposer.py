@@ -1232,7 +1232,7 @@ def combine_answer_v2(state: state.OverallState):
     log_message("---COMBINING ALL THE DECOMPOSED ANSWERS---")
 
     original_question = state["question"]
-    question_tree = state["question_tree"]
+    question_tree = QuestionNode.from_dict(state["question_tree"])
     decomposed_qa_pairs = get_questions_and_answers_by_layer(question_tree, 1)
     combined_answer = answers_combiner.invoke(
         {
