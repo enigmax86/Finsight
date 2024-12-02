@@ -52,7 +52,7 @@ def _get_required_value(input: dict[str, str]):
 
 
 def get_required_kpis(state: state.OverallState):
-    analyses_to_be_done = state["analyses_to_be_done"]  # filled in by query clarifier
+    analyses_to_be_done = state.get("analyses_to_be_done",["SWOT analysis"])  # filled in by query clarifier
 
     kpis = []
     for analysis in analyses_to_be_done:

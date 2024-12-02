@@ -45,7 +45,7 @@ def generate_answer(state: state.InternalRAGState):
     """
 
     log_message("---GENERATE---")
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
     documents = state["documents"]
     image_url = state.get("image_url", "")
 
@@ -166,7 +166,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     Generates the answer based on the documents and the question present in the state.
     Returns structured output.
     """
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
     documents = state["documents"]
     image_url = state.get("image_url", "")
 
@@ -389,7 +389,7 @@ def generate_web_answer(state: state.InternalRAGState):
     question_group_id = state.get("question_group_id", 1)
 
     # log_message("---GENERATE---",f"question_group{question_group_id}")
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
     documents = state["documents"]
 
     if config.WORKFLOW_SETTINGS["with_site_blocker"]:
