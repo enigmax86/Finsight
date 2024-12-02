@@ -7,9 +7,9 @@ import uuid
 from utils import log_message
 from datetime import datetime
 import config
-# from workflows.repeater_with_HITL import repeater_with_HITL as app
+from workflows.repeater_with_HITL import repeater_with_HITL as app
 # from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
-from workflows.rag_e2e import rag_e2e as app
+# from workflows.rag_e2e import rag_e2e as app
 
 ####### Debugging ####
 
@@ -23,22 +23,8 @@ initial_input = {
     # "question": "What were Apple's total employee count and why it is small?"
 }
 
-res = app.invoke(initial_input)
-
-print(res['answer'])
-
-
-exit(0)
-
-from workflows.e2e import e2e as app
 
 ####### Debugging ####
-
-question = input("Question: ")
-initial_input = {
-    "question": question, #"How many employees did apple have globally as of June 30, 2023?"
-    "clarifications": []
-}
 
 # res = app.invoke(initial_input)
 

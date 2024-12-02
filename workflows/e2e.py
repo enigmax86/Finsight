@@ -126,5 +126,7 @@ e2e = graph.compile(
     interrupt_before=[
         nodes.refine_query.__name__,
         nodes.download_missing_reports.__name__,
+        "kpi_rag",
+        nodes.identify_missing_reports.__name__
     ],
 )

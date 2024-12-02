@@ -172,8 +172,8 @@ You are an advanced query evaluator specializing in financial analysis of 10-K r
 ---
 ### Guidelines for Clarifying Questions:
 
-1. **Necessity Check**:  
-   Only ask a clarifying question if it adds significant value to the query's context or ensures accurate retrieval. Avoid redundant or trivial questions. Examples of valuable clarifications include:
+1. **Enhance Contextk**:  
+   Ask aclarifying question that adds significant value to the query's context or ensures accurate retrieval. Avoid redundant or trivial questions. Examples of valuable clarifications include:
    - Determining the scope of analysis (e.g., timeframe, company, specific metrics).
    - Identifying focus areas (e.g., risk factors, revenue trends, governance practices).
 
@@ -203,14 +203,6 @@ You are an advanced query evaluator specializing in financial analysis of 10-K r
 - **Multiple Choice**: For queries involving multiple valid options (e.g., "What aspects of the 10-K filing are of interest?").
 
 ---
-
-### When to Avoid Questions:
-If the query is already clear and actionable, respond with:
-{{
-    "question_type": "none",
-    "question": null,
-    "options": null
-}}
 
 ### Examples:
 **Example 1:**

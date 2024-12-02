@@ -90,7 +90,7 @@ def aggregate_child_answers(root: QuestionNode):
 
 def decomposer_node(state: state.OverallState):
     question = state["question"]
-    return {"question_tree": build_question_tree(question)}
+    return {"question_tree": build_question_tree(question).to_dict()}
 
 
 def rag_3_layer(state: state.InternalRAGState):
@@ -102,16 +102,16 @@ def rag_3_layer(state: state.InternalRAGState):
             "question_group_id": question_group_id,
         }
     )["answer"]
-    question_tree = state["question_tree"]
+    question_tree = QuestionNode.from_dict(state["question_tree"])
     question_node = search_question_in_tree(question_tree, question)
     question_node.answer = answer
-    return {"question_tree": question_tree}
+    return {"question_tree": question_tree.to_dict()}
 
 
 def rag_2_layer(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    question_tree = state["question_tree"]
+    question_tree = QuestionNode.from_dict(state["question_tree"])
     question_node = search_question_in_tree(question_tree, question)
 
     aggregate_child_answers(question_tree)
@@ -127,13 +127,13 @@ def rag_2_layer(state: state.InternalRAGState):
     question_node.answer = rag_e2e.invoke(
         {"question": question, "question_group_id": question_group_id}
     )["answer"]
-    return {"question_tree": question_tree}
+    return {"question_tree": question_tree.to_dict()}
 
 
 def rag_1_layer(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    question_tree = state["question_tree"]
+    question_tree = QuestionNode.from_dict(state["question_tree"])
     question_node = search_question_in_tree(question_tree, question)
 
     aggregate_child_answers(question_tree)
@@ -149,7 +149,7 @@ def rag_1_layer(state: state.InternalRAGState):
     question_node.answer = rag_e2e.invoke(
         {"question": question, "question_group_id": question_group_id}
     )["answer"]
-    return {"question_tree": question_tree}
+    return {"question_tree": question_tree.to_dict()}
 
 
 graph = StateGraph(state.OverallState)
