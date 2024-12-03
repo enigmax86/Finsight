@@ -51,7 +51,7 @@ def _get_required_value(input: dict[str, str]):
     )
 
 
-def get_required_kpis(state: state.OverallState):
+def get_required_kpis(state: state.KPIState):
     analyses_to_be_done = state["analyses_to_be_done"]  # filled in by query clarifier
 
     kpis = []
@@ -60,9 +60,7 @@ def get_required_kpis(state: state.OverallState):
             _kpis = json.load(f)["kpis"]
         kpis.extend(_kpis)
 
-    company_year_pairs = company_year_extractor.invoke(
-        {"query": state["question"]}
-    ).company_year_pairs
+    company_year_pairs = state["analysis_subject"]
 
     analyses_kpis = []
     for company_year_pair in company_year_pairs:
@@ -81,7 +79,7 @@ def get_required_kpis(state: state.OverallState):
     }
 
 
-def get_required_values(state: state.OverallState):
+def get_required_values(state: state.KPIState):
     kpis_by_company_year = state["analyses_kpis_by_company_year"]
 
     required_values = []
@@ -181,7 +179,7 @@ Use these values for the calculation:
     }
 
 
-def calculate_kpis(state: state.OverallState):
+def calculate_kpis(state: state.KPIState):
     kpis_by_company_year = state["analyses_kpis_by_company_year"]
 
     with ThreadPoolExecutor() as executor:
@@ -221,7 +219,7 @@ Here are the KPIs calculated for the companies:
 _generate_answer_from_kpis = generate_answer_from_kpis_prompt | llm | StrOutputParser()
 
 
-def generate_answer_from_kpis(state: state.OverallState):
+def generate_answer_from_kpis(state: state.KPIState)->state.OverallState:
     kpis = ""
     for kpi_by_company_year in state["analyses_kpis_by_company_year_calculated"]:
         if kpi_by_company_year["calculated_kpis"] == {}:
@@ -239,13 +237,26 @@ def generate_answer_from_kpis(state: state.OverallState):
         )
         kpis += "\n\n"
 
+    companies_and_years = list(
+        set(
+            [
+                f"{kpi_by_company_year['company_name']}({kpi_by_company_year['year']})"
+                for kpi_by_company_year in state[
+                    "analyses_kpis_by_company_year_calculated"
+                ]
+            ]
+        )
+    )
+    companies_and_years = (
+        ", ".join(companies_and_years[:-1]) + " and " + companies_and_years[-1]
+    )
     res = _generate_answer_from_kpis.invoke(
         {
-            "question": state["question"],
+            "question": f"Analyze the financial performance of {companies_and_years} on the basis of the given KPIs.",
             "kpis": kpis,
         }
     )
 
     return {
-        "final_answer": res,
+        "partial_answer": res,
     }

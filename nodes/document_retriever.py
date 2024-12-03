@@ -5,7 +5,9 @@ from retriever import retriever
 from utils import log_message
 from .quant_qual import qq_classifier
 import uuid
-
+import concurrent.futures
+from utils import send_logs
+from config import LOGGING_SETTINGS
 
 def metadata_fallback(
     metadata_filters, documents, metadata_retries, doc_grading_retries
@@ -22,6 +24,8 @@ def metadata_fallback(
             metadata_filters.pop()
         elif doc_grading_retries == config.MAX_DOC_GRADING_RETRIES:
             metadata_filters = []
+        elif doc_grading_retries == 1:
+            pass
         elif doc_grading_retries != 0:
             metadata_filters.pop()
         else:
@@ -143,22 +147,18 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
 
 
     ###### log_tree part
-    # import uuid , nodes 
     id = str(uuid.uuid4())
     child_node = nodes.retrieve_documents_with_metadata.__name__ + "//" + id
     parent_node = state.get("prev_node" , "START")
     log_tree = {}
+
+    if not LOGGING_SETTINGS['retrieve_documents_with_metadata']:
+        child_node = parent_node 
+
     log_tree[parent_node] = [child_node]
     ######
 
-        ##### Server Logging part
-
-    from utils import send_logs
-    from config import LOGGING_SETTINGS
-
-    if not LOGGING_SETTINGS['retrieve_documents_with_metadata']:
-        child_node = parent_node  
-
+    ##### Server Logging part
     output_state = {
         "documents" : docs , 
         "documents_after_metadata_filter" : docs , 
@@ -187,10 +187,11 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
 
 
 def retriever_helper(retriever, question, num_docs, filter):
+    docs = []
     if filter == "":
         docs = retriever.similarity_search(question, num_docs)
-        return docs
-    docs = retriever.similarity_search(question, num_docs, metadata_filter=filter)
+    else:
+        docs = retriever.similarity_search(question, num_docs, metadata_filter=filter)
     return docs
 
 
@@ -214,7 +215,7 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     state["metadata_retries"] = metadata_retries
     state["doc_grading_retries"] = doc_grading_retries
     state["metadata_filters"] = metadata_filters
-
+    
     if (
         metadata_filters != config.METADATA_FILTER_INIT
         and not metadata_retries
@@ -227,20 +228,23 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     )
 
     ## Metadata Filters
-    metadata_text = "variant == `\"{'text'}\"`"
-    metadata_table = "(variant == `\"{'table'}\"` || variant == `\"{'text','table'}\"`)"
-    metadata_kv = "is_table_value == `true`"
+    metadata_text = "table == `False`"
+    metadata_table = "table == `True`"
+    metadata_kv = "is_table_value == `True`"
     formatted_metadata = ""
 
     if metadata_filters:
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
         )
-        metadata_text += " && " + formatted_metadata
-        metadata_table += " && " + formatted_metadata
-        metadata_kv += " && " + formatted_metadata
-        formatted_metadata += " && is_table_value == `false`"
-    # print(formatted_metadata)
+        if(formatted_metadata != ""):
+            metadata_text += " && " + formatted_metadata
+            metadata_table += " && " + formatted_metadata
+            metadata_kv += " && " + formatted_metadata
+            formatted_metadata += " && is_table_value == `False` && table == `False`"
+        else:
+            formatted_metadata += "is_table_value == `False` && table == `False`"
+
     ## Retrieval using rewriting and hyde
     questions = question.split("xxxxxxxxxx")
     docs = []
@@ -248,57 +252,33 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
 
     for question in questions:
         ## Routing
-        res = qq_classifier.invoke({"question": questions})
-        cat = res.category
-        reasioning = res.reason
-        # print(cat)
+        cat = state["category"]
         if cat == "Quantitative":
             ## Quantitative
             if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:  
-                ## For text ##
-                docs.extend(
-                    retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, metadata_text)
-                )       
-                # print(retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, ""))
-                
-                ## For table ##
-                docs.extend(
-                    retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE_TABLE, metadata_table)
-                )
-
-                # print(retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE_TABLE, metadata_table))
-
-                ## For key-value
-                docs_kv.extend(
-                    retriever_helper(
-                        retriever, question, config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv
-                    )
-                )
-                # print(retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv))
+                    with concurrent.futures.ThreadPoolExecutor() as executor:
+                        future_text = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE, metadata_text)
+                        future_table = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE_TABLE, metadata_table)
+                        future_kv = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv)
+                        docs+=future_text.result() + future_table.result() + future_kv.result()
+                        docs_kv+=future_kv.result()
             else:
-                for question in questions:
-                    ## For text/table ##
-                    docs.extend(
-                        retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, formatted_metadata)
-                    )  
-                    # print(docs)
-
-                    ## For key-value
-                    docs_kv.extend(
-                        retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv)
-                    ) 
-
+                with concurrent.futures.ThreadPoolExecutor() as executor:
+                    future_text_table = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE, formatted_metadata)
+                    future_kv = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv)
+                    docs+=future_text_table.result() + future_kv.result()
+                    docs_kv+=future_kv.result()
         else:       
-            ## Qualitative 
-            ## For text/table ##
-            docs.extend(
-                retriever_helper(
-                    retriever, question, config.NUM_DOCS_TO_RETRIEVE, formatted_metadata
-                )
-            )
-    # if (len(docs)+len(docs_kv)) == 0:
-    #     state["metadata_retries"] += 1
+            ## Qualitative
+            docs += retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, formatted_metadata)
+    
+    ## Fallback when 0 doc retrieved
+    flag = 0
+    if(len(docs) == 0):
+        flag = 1
+        docs += retriever_helper(retriever, question,  config.NUM_DOCS_TO_RETRIEVE, "")
     state["documents"] = docs
+    state['fallback_qq_retriever'] = flag
     state["documents_after_metadata_filter"] = docs
     state["documents_with_kv"] = docs_kv
     state["prev_node"] = nodes.retrieve_documents_with_quant_qual.__name__

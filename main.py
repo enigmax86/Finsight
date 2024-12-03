@@ -7,16 +7,18 @@ import uuid
 from utils import log_message
 from datetime import datetime
 import config
-from langchain_core.messages import HumanMessage, AIMessage
-# from workflows.repeater_with_HITL import repeater_with_HITL as app
-# from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
 from workflows.repeater_with_HITL import repeater_with_HITL as app
+# from workflows.final_workflow_with_path_decider import final_workflow_with_path_decider as app
+# from workflows.rag_e2e import rag_e2e as app
 
 ####### Debugging ####
 
 initial_input = {
     "question": "How many employees did apple have globally as of June 30, 2023? What was the revenue of google in 2022?"
 }
+
+
+####### Debugging ####
 
 # res = app.invoke(initial_input)
 
@@ -30,16 +32,16 @@ clarifications = []
 
 # Run the graph until the first interruption
 for event in app.stream(initial_input, thread, stream_mode="values"):
-    pass
+    print(app.get_state(thread).next)
 
 log_message("---ASKING USER FOR CLARIFICATION---")
 
-while True:
+for hitl in range(3):
     # Get the latest state
     state = app.get_state(thread).values
     clarifying_questions = state.get("clarifying_questions", [])
     # Check if the last clarifying question exists and requires clarification
-    if clarifying_questions and clarifying_questions[-1]["question_type"] != "none" and len(clarifying_questions)<3:
+    if clarifying_questions and clarifying_questions[-1]["question_type"] != "none" and len(clarifying_questions) <= 3:
         question = clarifying_questions[-1]
         question_text = question.get("question", "")
         question_options = question.get("options", None)
@@ -47,19 +49,14 @@ while True:
 
         # Display the question and handle response based on the type
         if question_type in ["multiple-choice", "single-choice"] and question_options:
-            print(f"{question_text}\nOptions: {', '.join(question_options)}")
+            idx = list(range(1,len(question['options'])+1))
+            options = '\n'.join([f"({i}) {option}" for i, option in zip(idx, question['options'])])
+            user_response = input(f"{question['question']}\nOptions:\n{options}\nChoose any option: ").replace(" ", "").split(',')
+            answers = "; ".join([question['options'][int(i)-1] for i in user_response])
+            clarifications.append(answers)
         else:
-            print(question_text)
-
-        # Get the user's response
-        user_response = input("Your response: ")
-
-        # Append the response to clarifications
-        clarifications.append({
-            "question": question_text,
-            "response": user_response,
-            "question_type": question_type
-        })
+            user_response = input(f"{question['question']}: ")
+            clarifications.append(user_response)
 
         # Update the state with the user's clarifications
         app.update_state(thread, {"clarifications": clarifications})
@@ -69,7 +66,8 @@ while True:
 
     # Run the graph to generate subsequent clarifying questions
     for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-        print(event)
+        print(app.get_state(thread).next)#print(event)
+
 state=app.get_state(thread).values
 analysis_suggestions=state.get("analysis_suggestions",[])
 path_decided=state.get("path_decided","")
@@ -82,15 +80,14 @@ if path_decided=="analysis":
         analysis_topic=input(f"Select the type of analysis you want to get done: {analysis_suggestions}")
         app.update_state(thread,{"analysis_topic":analysis_topic, "analysis_subject":analysis_subject})
 
-
 for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-    print(event)
+    print(app.get_state(thread).next)#print(event)
 state = app.get_state(thread).values
 missing_company_year_pairs = state.get("missing_company_year_pairs", [])
 reports_to_download=[]
 if missing_company_year_pairs:
     for x in missing_company_year_pairs:
-        company=x["company_year"]
+        company=x["company_name"]
         year=x["filing_year"]
         print(f"We dont have data for {company} for year {year}")
         response_download=input("Do you want to download it from the web? (Y/N)")
@@ -100,10 +97,10 @@ if missing_company_year_pairs:
 if reports_to_download:
     app.update_state(thread, {"reports_to_download":reports_to_download})
 for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
-    print(event)
+    print(app.get_state(thread).next)#print(event)
 
-
-
+state = app.get_state(thread).values
+print("FINAL ANSWER:", state["final_answer_with_citations"])
 # #########  ------------- Conversation Chatbot
 
 # Initialize the chatbot

@@ -2,6 +2,7 @@ from typing import List, Optional
 from langgraph.graph import END, StateGraph, START
 import uuid
 from langgraph.types import Send
+from langgraph.checkpoint.memory import MemorySaver
 
 import state, nodes, edges
 from state import add_child_to_node
@@ -16,12 +17,10 @@ from nodes.question_decomposer import (
 )
 from .rag_e2e import rag_e2e
 from nodes.question_decomposer import question_combiner_v2
+from state import QuestionNode
 from utils import send_logs
 from config import LOGGING_SETTINGS
 import sys
-# sys.setrecursionlimit(1000)
-
-# import uuid
 
 
 # Define the QuestionNode class
@@ -35,8 +34,8 @@ class QuestionNode:
         self.children = []
         self.citations = []
         self.child_citations = []
-        self.log_tree = {}
-        self.child_logs = []  # list of dict ( child log_tree dicts ki list)
+        self.log_tree = {} #TODO : Add to state.py
+        self.child_logs = []  # list of dict ( child log_tree dicts ki list) # TODO : Add to state.py
 
     def add_child(self, child):
         self.children.append(child)
@@ -55,9 +54,11 @@ def build_question_tree(
 ):
     if depth > max_depth:
         return None  # Stop building beyond max depth
-    
-    current_node = QuestionNode(parent_question=parent_question, question=question, layer=depth)
-    if (depth==max_depth):
+
+    current_node = QuestionNode(
+        parent_question=parent_question, question=question, layer=depth
+    )
+    if depth == max_depth:
         return current_node
 
     if sufficient:
@@ -141,7 +142,7 @@ def decomposer_node_1(state: state.OverallState):
         child_node = parent_node
 
     output_state = {
-        "question_tree_1": tree,
+        "question_tree_1": tree.to_dict(),
         "question_store": [question],
         "subquestion_store": subquestion_store,
         "prev_node" : child_node,
@@ -165,9 +166,9 @@ def decomposer_node_1(state: state.OverallState):
 def decomposer_node_2(state: state.OverallState):
     # question=state["question_store"][-1]
     question = state["question_store"][-1]
-    subquestion_store=state['subquestion_store']
-    combined_citations = state.get("combined_citations",[])
-    tree = build_question_tree(question, 0, 1, None, True,subquestion_store)
+    subquestion_store = state["subquestion_store"]
+    combined_citations = state.get("combined_citations", [])
+    tree = build_question_tree(question, 0, 1, None, True, subquestion_store)
     new_subquestion_store = [i.question for i in tree.children]
 
     ###### log_tree part
@@ -187,7 +188,7 @@ def decomposer_node_2(state: state.OverallState):
         child_node = parent_node
 
     output_state = {
-        "question_tree_2": tree,
+        "question_tree_2": tree.to_dict(),
         "subquestion_store": new_subquestion_store,
         "prev_node" : child_node,
         "log_tree" : log_tree ,
@@ -209,8 +210,8 @@ def decomposer_node_2(state: state.OverallState):
 def decomposer_node_3(state: state.OverallState):
     # question=state["question_store"][-1]
     question = state["question_store"][-1]
-    subquestion_store=state['subquestion_store']
-    combined_citations = state.get("combined_citations",[])
+    subquestion_store = state["subquestion_store"]
+    combined_citations = state.get("combined_citations", [])
     tree = build_question_tree(question, 0, 1, None, True, subquestion_store)
     new_subquestion_store = [i.question for i in tree.children]
 
@@ -231,7 +232,7 @@ def decomposer_node_3(state: state.OverallState):
         child_node = parent_node  
 
     output_state = {
-        "question_tree_3": tree, 
+        "question_tree_3": tree.to_dict(), 
         "subquestion_store": new_subquestion_store,
         "prev_node" : child_node,
         "log_tree" : log_tree ,
@@ -264,7 +265,7 @@ def rag_1_time(state: state.InternalRAGState):
         },
         # {"recursion_limit": 1000},
     )
-    question_tree = state["question_tree_1"]
+    question_tree = QuestionNode.from_dict(state["question_tree_1"])
     question_node = search_question_in_tree(question_tree, question)
     question_node.answer = res["answer"]
     question_node.citations = res["citations"]
@@ -283,7 +284,7 @@ def rag_1_time(state: state.InternalRAGState):
 
     output_state = {
         # "decomposed_questions": [prev_question],
-        "question_tree_1": question_tree,
+        "question_tree_1": question_tree.to_dict(),
         "combined_documents": res["documents"],
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -317,7 +318,7 @@ def rag_2_time(state: state.InternalRAGState):
         },
         # {"recursion_limit": 1000},
     )
-    question_tree = state["question_tree_2"]
+    question_tree = QuestionNode.from_dict(state["question_tree_2"])
     question_node = search_question_in_tree(question_tree, question)
     question_node.answer = res["answer"]
     question_node.citations = res["citations"]
@@ -337,7 +338,7 @@ def rag_2_time(state: state.InternalRAGState):
     
     output_state = {
         # "decomposed_questions": [prev_question],
-        "question_tree_2": question_tree,
+        "question_tree_2": question_tree.to_dict(),
         "combined_documents": res["documents"],
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -370,7 +371,7 @@ def rag_3_time(state: state.InternalRAGState):
         },
         # {"recursion_limit": 1000}
     )
-    question_tree = state["question_tree_3"]
+    question_tree = QuestionNode.from_dict(state["question_tree_3"])
     question_node = search_question_in_tree(question_tree, question)
     question_node.answer = res["answer"]
     question_node.citations = res["citations"]
@@ -389,7 +390,7 @@ def rag_3_time(state: state.InternalRAGState):
 
     output_state = {
         # "decomposed_questions": [prev_question],
-        "question_tree_3": question_tree,
+        "question_tree_3": question_tree.to_dict(),
         "combined_document": res["documents"],
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -397,6 +398,7 @@ def rag_3_time(state: state.InternalRAGState):
         # "log_tree" : log_tree ,
     }
     
+
     # send_logs(
     #     parent_node , 
     #     curr_node= child_node , 
@@ -413,10 +415,9 @@ def rag_3_time(state: state.InternalRAGState):
 
 def aggregate1(state: state.OverallState):
     main_question = state["question"]
-    question_tree = state["question_tree_1"]
+    question_tree = QuestionNode.from_dict(state["question_tree_1"])
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
-    
+    qa_pairs = state["qa_pairs"]
     # combined_citations = state
     # question_node=workflows.search_question_in_tree()
 
@@ -424,7 +425,6 @@ def aggregate1(state: state.OverallState):
 
     new_qa_pairs = [f"{i.question}: {i.answer}" for i in question_tree.children]
 
-    
     qa_pairs.extend(new_qa_pairs)
     combined_citations.extend(question_tree.child_citations)
 
@@ -486,9 +486,9 @@ def aggregate1(state: state.OverallState):
 
 def aggregate2(state: state.OverallState):
     main_question = state["question"]
-    question_tree = state["question_tree_2"]
+    question_tree = QuestionNode.from_dict(state["question_tree_2"])
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
+    qa_pairs = state["qa_pairs"]
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
@@ -553,12 +553,13 @@ def aggregate2(state: state.OverallState):
     
 
 
+
 def aggregate3(state: state.OverallState):
     main_question = state["question_store"][0]
-    question_tree = state["question_tree_3"]
+    question_tree = QuestionNode.from_dict(state["question_tree_3"])
     # question_node=workflows.search_question_in_tree()
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
+    qa_pairs = state["qa_pairs"]
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
@@ -566,7 +567,6 @@ def aggregate3(state: state.OverallState):
     new_qa_pairs = [f"{i.question}: {i.answer}" for i in question_tree.children]
 
     qa_pairs.extend(new_qa_pairs)
-
 
     combined_citations.extend(question_tree.child_citations)
 
@@ -621,15 +621,16 @@ def aggregate3(state: state.OverallState):
 
 
 graph = StateGraph(state.OverallState)
-graph.add_node(nodes.process_query.__name__, nodes.process_query)
+graph.add_node(
+    nodes.combine_conversation_history.__name__, nodes.combine_conversation_history
+)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 # graph.add_node(nodes.decompose_question_v2.__name__, nodes.decompose_question_v2)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
 graph.add_node(nodes.identify_missing_reports.__name__, nodes.identify_missing_reports)
-graph.add_node(nodes.download_missing_reports.__name__ , nodes.download_missing_reports
-               )
-graph.add_node(nodes.general_llm.__name__,nodes.general_llm)
+graph.add_node(nodes.download_missing_reports.__name__, nodes.download_missing_reports)
+graph.add_node(nodes.general_llm.__name__, nodes.general_llm)
 
 graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
 graph.add_node(decomposer_node_2.__name__, decomposer_node_2)
@@ -649,30 +650,35 @@ graph.add_node(nodes.append_citations.__name__ , nodes.append_citations)
 ## Workflow starts here 
 
 graph.add_edge(START, nodes.check_safety.__name__)
-graph.add_edge(nodes.check_safety.__name__, nodes.process_query.__name__)
+graph.add_edge(nodes.check_safety.__name__, nodes.combine_conversation_history.__name__)
 graph.add_conditional_edges(
-    nodes.process_query.__name__,
+    nodes.combine_conversation_history.__name__,
     edges.route_initial_query,
     {
         nodes.ask_clarifying_questions.__name__: nodes.ask_clarifying_questions.__name__,
-        nodes.general_llm.__name__:nodes.general_llm.__name__
-    }
+        nodes.general_llm.__name__: nodes.general_llm.__name__,
+    },
 )
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
-    edges.query_modified_or_not,
-    {nodes.process_query.__name__: nodes.process_query.__name__, END: END},
+    edges.query_safe_or_not,
+    {
+        nodes.combine_conversation_history.__name__: nodes.combine_conversation_history.__name__,
+        END: END,
+    },
 )
 graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
     edges.refine_query_or_not,
     {
-        "decompose": nodes.identify_missing_reports.__name__,
-        nodes.refine_query.__name__: nodes.refine_query.__name__,
+        "no": nodes.identify_missing_reports.__name__,
+        "yes": nodes.refine_query.__name__,
     },
 )
-graph.add_edge(nodes.identify_missing_reports.__name__  , nodes.download_missing_reports.__name__)
-graph.add_edge(nodes.download_missing_reports.__name__ , decomposer_node_1.__name__)
+graph.add_edge(
+    nodes.identify_missing_reports.__name__, nodes.download_missing_reports.__name__
+)
+graph.add_edge(nodes.download_missing_reports.__name__, decomposer_node_1.__name__)
 graph.add_edge(nodes.refine_query.__name__, nodes.ask_clarifying_questions.__name__)
 graph.add_conditional_edges(
     decomposer_node_1.__name__, edges.repeat_1, [rag_1_time.__name__]
@@ -711,9 +717,13 @@ graph.add_edge(nodes.general_llm.__name__,END)
 
 # fmt: on
 # Set up memory
-from langgraph.checkpoint.memory import MemorySaver
 
 memory = MemorySaver()
 repeater_with_HITL = graph.compile(
-    checkpointer=memory , interrupt_before=[nodes.refine_query.__name__,nodes.identify_missing_reports.__name__,nodes.download_missing_reports.__name__]
+    checkpointer=memory,
+    interrupt_before=[
+        nodes.refine_query.__name__,
+        nodes.identify_missing_reports.__name__,
+        nodes.download_missing_reports.__name__,
+    ],
 )

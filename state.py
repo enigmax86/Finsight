@@ -1,36 +1,58 @@
 import operator
-from typing import List, TypedDict, Annotated, Optional, Dict, Literal
+from typing import List, TypedDict, Annotated, Optional, Dict, Literal, Any, Union
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
 from utils import log_message
+import json
+from langgraph.checkpoint.serde.base import SerializerProtocol
+import json
+from typing import Any, Dict, Optional
 
 
 class QuestionNode:
     def __init__(self, parent_question: Optional[str], question: str, layer: int):
-        self.parent_question = parent_question  # The question that led to this one
-        self.question = question  # The current question
-        self.layer = layer  # The depth of this question in the tree
+        self.parent_question = parent_question
+        self.question = question
+        self.layer = layer
         self.answer = None
         self.child_answers = []
         self.children = []
         self.citations = []
+        self.child_citations = []  # New field for child citations
 
-    def add_child(self, child):
+    def add_child(self, child: 'QuestionNode'):
         self.children.append(child)
 
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert QuestionNode to a dictionary for serialization."""
+        return {
+            "parent_question": self.parent_question,
+            "question": self.question,
+            "layer": self.layer,
+            "answer": self.answer,
+            "child_answers": self.child_answers,
+            "children": [child.to_dict() for child in self.children],
+            "citations": self.citations,
+            "child_citations": self.child_citations,  # Include child_citations in serialization
+        }
 
-# Custom Reducer function for question tree
-def merge_question_nodes(
-    existing_node: QuestionNode, new_node: QuestionNode
-) -> QuestionNode:
-    """
-    Merges two QuestionNode trees by combining their children.
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'QuestionNode':
+        """Reconstruct a QuestionNode from a dictionary."""
+        node = cls(
+            parent_question=data.get("parent_question"),
+            question=data["question"],
+            layer=data["layer"],
+        )
+        node.answer = data.get("answer")
+        node.child_answers = data.get("child_answers", [])
+        node.children = [cls.from_dict(child) for child in data.get("children", [])]
+        node.citations = data.get("citations", [])
+        node.child_citations = data.get("child_citations", [])  # Deserialize child_citations
+        return node
 
-    :param existing_node: The current QuestionNode in the state.
-    :param new_node: The new QuestionNode to merge.
-    :return: A merged QuestionNode tree.
-    """
+def merge_question_dicts(existing_node: Dict[str, Any], new_node: Dict[str, Any]) -> Dict[str, Any]:
     if existing_node is None:
         return new_node
 
@@ -38,34 +60,50 @@ def merge_question_nodes(
         return existing_node
 
     # Ensure the nodes correspond to the same question
-    if existing_node.question != new_node.question:
+    if existing_node["question"] != new_node["question"]:
         raise ValueError("Cannot merge nodes with different questions.")
 
     # Merge answers (assuming new_node's answer takes precedence if non-None)
-    existing_node.answer = new_node.answer or existing_node.answer
+    existing_node["answer"] = new_node.get("answer") or existing_node.get("answer")
 
     # Merge child answers
-    existing_node.child_answers = list(
-        set(existing_node.child_answers + new_node.child_answers)
+    existing_node["child_answers"] = list(
+        set(existing_node.get("child_answers", []) + new_node.get("child_answers", []))
     )
 
     # Merge children nodes by question
     existing_children_by_question = {
-        child.question: child for child in existing_node.children
+        child["question"]: child for child in existing_node.get("children", [])
     }
-    for new_child in new_node.children:
-        if new_child.question in existing_children_by_question:
+    for new_child in new_node.get("children", []):
+        if new_child["question"] in existing_children_by_question:
             # Recursively merge matching child nodes
-            merged_child = merge_question_nodes(
-                existing_children_by_question[new_child.question], new_child
+            merged_child = merge_question_dicts(
+                existing_children_by_question[new_child["question"]], new_child
             )
-            existing_children_by_question[new_child.question] = merged_child
+            existing_children_by_question[new_child["question"]] = merged_child
         else:
             # Add new child node
-            existing_children_by_question[new_child.question] = new_child
+            existing_children_by_question[new_child["question"]] = new_child
 
     # Update children list
-    existing_node.children = list(existing_children_by_question.values())
+    existing_node["children"] = list(existing_children_by_question.values())
+
+    # Merge citations
+    def merge_list_of_dicts(existing_list, new_list):
+        # Transform into hashable forms (tuple of sorted key-value pairs)
+        existing_hashed = {frozenset(citation.items()) for citation in existing_list}
+        new_hashed = {frozenset(citation.items()) for citation in new_list}
+        # Combine and convert back to list of dictionaries
+        merged_hashed = existing_hashed | new_hashed
+        return [dict(citation) for citation in merged_hashed]
+
+    existing_node["citations"] = merge_list_of_dicts(
+        existing_node.get("citations", []), new_node.get("citations", [])
+    )
+    existing_node["child_citations"] = merge_list_of_dicts(
+        existing_node.get("child_citations", []), new_node.get("child_citations", [])
+    )
 
     return existing_node
 
@@ -73,7 +111,7 @@ def add_child_to_node(existing_log_tree: Dict[str, List[str]], new_log_tree: Dic
     """
     Adds a child node to the given parent node in the log_tree.
     If the parent node doesn't exist, it creates the entry with the child.
-    
+
     Args:
         existing_log_tree: Dict[str, List[str]]
         new_log_tree: Dict[str, List[str]]
@@ -98,7 +136,22 @@ def add_child_to_node(existing_log_tree: Dict[str, List[str]], new_log_tree: Dic
     return updated_log_tree
     # return updated_log_tree
 
+class KPIState(TypedDict):
+    analysis_suggestions: List[
+        str
+    ]  # Suggestions of Analysis types that can be done on query (to ask user)
+    analysis_subject: List[
+        Dict
+    ]  # analyis types to be done after being selected by user
+
+    analyses_to_be_done: list[str]
+    analyses_kpis_by_company_year: list[dict[str, Any]]
+    analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
+    analyses_values: list[dict[str, Any]]
+
+
 class OverallState(TypedDict):
+    user_id:str
     messages: Annotated[List[str], operator.add]
     question: str
     follow_up_questions: List[str]
@@ -106,9 +159,10 @@ class OverallState(TypedDict):
     final_answer: str
     final_answer_with_citations: str
     combined_documents: Annotated[List[Document], operator.add]
-    missing_company_year_pairs : List[dict]
-    reports_to_download : List[dict]
-    combined_metadata : List[dict]
+    missing_company_year_pairs: List[dict]
+    reports_to_download: List[dict]
+
+    partial_answer: Annotated[List[str],operator.add]
 
     db_state: List[dict]
 
@@ -127,76 +181,82 @@ class OverallState(TypedDict):
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
 
-    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_tree: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
+    question_tree_1: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
+    question_tree_2: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
+    question_tree_3: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
     qa_pairs: Annotated[List[str], operator.add]
     question_store: Annotated[List[str], operator.add]
-    subquestion_store: Annotated[List[str],operator.add]
-    # MIGHT REMOVE SOON
-    question_tree_store: Annotated[List[QuestionNode], operator.add]
+    subquestion_store: Annotated[List[str], operator.add]
+
     # analysis_required: bool # yes or no
-    analysis_suggestions: List[str]     # Suggestions of Analysis types that can be done on query (to ask user)
-    analysis_type: List[str]            # analyis types to be done after being selected by user
-    
+    analysis_suggestions: List[
+        str
+    ]  # Suggestions of Analysis types that can be done on query (to ask user)
+    analysis_subject: List[
+        Dict
+    ]  # analyis types to be done after being selected by user
+
+    analyses_to_be_done: list[str]
+    # analyses_kpis_by_company_year: list[dict[str, Any]]
+    # analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
+    # analyses_values: list[dict[str, Any]]
+
     clarifying_questions: Annotated[List[Dict], operator.add]
     clarifications: List[Dict]
-    
-    # Supervisor for the task decomposing supervisor
-    ## either fix circular imports
-    # supervisor_messages: Annotated[List[SupervisorOutput], operator.add] ## might not be needed yet
-    supervisor_scratchpad: str ## scratchpad for the supervisor. We could also make it annotated list?
-    last_supervisor_decision: Optional[str]
-    next_agent: Optional[str]
-    
-    fast_vs_slow: str ## "fast" or "slow", type will be fixed to enum later
-    normal_vs_research: str ## "answer" or "research", type will be fixed to enum later
+
+    fast_vs_slow: str  ## "fast" or "slow", type will be fixed to enum later
+    normal_vs_research: str  ## "answer" or "research", type will be fixed to enum later
     # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
     image_desc: str
-    image_url: str
-    
+    query_safe: str
+
     urls: List[str]
     prev_node: str
     # combined_logs :
     log_tree: Annotated[Dict[str, List[str]] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
+    combined_metadata: List[Dict]
 
+    overall_retries: int
 
 
 class InternalRAGState(TypedDict):
     ## Ques
+    user_id:str
     original_question: str
     question: str
+    category: Literal['Quantitative', 'Qualitative']
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
-    question_group_id: str 
-    question_tree: Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_1: Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_2: Annotated[Optional[QuestionNode], merge_question_nodes]
-    question_tree_3: Annotated[Optional[QuestionNode], merge_question_nodes]
+    question_group_id: str
+    question_tree: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
+    question_tree_1: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
+    question_tree_2: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
+    question_tree_3: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
     analysis_question_groups: List[str]
     expanded_question: str
-    rewritten_question : str
     analysis_subquestions: Annotated[List[str], operator.add]
     analysis_subresponses: Annotated[
         List[str], operator.add
     ]  # responses from prefetched retreiver responses
-    query_type : Literal['Quantitative', 'Qualitative']
 
     ## Metadata
     metadata: dict
-    formatted_metadata : str
+    formatted_metadata: str
     metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
 
-    ## Answer 
+    ## Answer
     answer: str
-    doc_generated_answer : str
-    web_generated_answer : str
+    doc_generated_answer: str
+    web_generated_answer: str
 
     ## Documents
-    documents: List[Document] # Changes after doc grading are made here 
-    documents_after_metadata_filter: List[Document] # Retains docs after metadata filtering
+    documents: List[Document]  # Changes after doc grading are made here
+    documents_after_metadata_filter: List[
+        Document
+    ]  # Retains docs after metadata filtering
+    fallback_qq_retriever: bool
     combined_documents: Annotated[
         List[Document], operator.add
     ]  # for combining all the documents in overall state
@@ -206,7 +266,7 @@ class InternalRAGState(TypedDict):
     doc_grading_retries: int
     is_answer_sufficient: bool
     answer_contains_hallucinations: bool
-    hallucination_reason : str
+    hallucination_reason: str
     hallucinations_retries: int
     answer_generation_retries: int
     prev_node: str
@@ -216,7 +276,9 @@ class InternalRAGState(TypedDict):
 
     ## Misc
     citations: List[dict]
-    topics_union_set : List[str]
+    topics_union_set: List[str]
+    rewritten_question: str
+    query_type: Literal["Quantitative", "Qualitative"]
     urls: List[str]
     web_searched: bool
     image_url: str
@@ -236,21 +298,54 @@ class QuestionDecomposer(TypedDict):
     decompose_further: bool
 
 
-class Metric(BaseModel):
-    name: str
-    description: str
-    data: str
+class BarChart(BaseModel):
+    type: Literal["Bar Chart"]  # Default type for BarChart
+    data: Dict[str, List[List[float]]]
+    x_label: str
+    y_label: str
+    title: str
 
 
-class Value(BaseModel):
-    name_of_the_metric: str
-    value: float
+# Line Chart Definition
+class LineChart(BaseModel):
+    type: Literal["Line Chart"]  # Default type for LineChart
+    data: Dict[str, List[List[float]]]
+    x_label: str
+    y_label: str
+    title: str
 
 
+# Pie Chart Definition
+class PieChart(BaseModel):
+    type: Literal["Pie Chart"]  # Default type for PieChart
+    labels: List[str]  # Labels for each section (e.g., regions, product categories)
+    values: List[float]  # Values for each section (percentages or actual amounts)
+    title: str
+
+
+# General Chart Class that accepts any type of chart
 class Chart(BaseModel):
-    type: str
-    data: str
-    instructions: str
+    chart: List[
+        Union[BarChart, LineChart, PieChart, Literal[""]]
+    ]  # Chart type can be any of the above
+
+
+# General Chart Class that accepts any type of chart
+class Chart_Name(BaseModel):
+    title: str  # The title of the chart
+    type: Literal[
+        "Bar Chart", "Line Chart", "Pie Chart"
+    ]  # Chart type can be any of the above
+    reason: str  # Reason for choosing the chart type
+
+
+class Chart_Name_data(BaseModel):
+    data: List[Chart_Name]  # A list of Chart_Name objects
+
+
+class Chart_Name_for_data(BaseModel):
+    input_data: str
+    state: Chart_Name
 
 
 class CodeFormat(BaseModel):
@@ -258,8 +353,24 @@ class CodeFormat(BaseModel):
     code: str
 
 
+class Metric(BaseModel):
+    metric_name: str
+    metric_description: str
+    data_required: str
+
+
+class Value(BaseModel):
+    name_of_the_metric: str = ""
+    value: float | int = 0
+
+
+class Metric_Value(BaseModel):
+    metric: Metric
+    input_data: str
+
+
 class Metrics(BaseModel):
-    metrics: List[Metric]
+    output: List[Metric]
 
 
 class Metrics_with_values(BaseModel):
@@ -267,19 +378,21 @@ class Metrics_with_values(BaseModel):
 
 
 class Insights(BaseModel):
-    insights: List[str]
+    insights: str
+    grade: float
 
 
 class GenCharts_instructions(BaseModel):
     charts: List[Chart]
 
 
-class FileName(BaseModel):
-    pngfilename: str
+class Give_Output(BaseModel):
+    output: str
 
 
 class Visualizable(BaseModel):
     is_visualizable: bool
+    reason: str
 
 
 class VisualizerState(TypedDict):
@@ -287,9 +400,9 @@ class VisualizerState(TypedDict):
     is_visualizable: Visualizable
     metrics: list[Metric]
     values: Annotated[list[Value], operator.add]
-    final_insights: list[str]
-    charts: list[Chart]
-    final_chart_names: Annotated[list[FileName], operator.add]
+    final_insights: Annotated[list[str], operator.add]
+    chart_names: List[Chart_Name]
+    charts: Annotated[list[Chart], operator.add]
     final_output: str
 
 
@@ -298,5 +411,4 @@ class PersonaState(TypedDict):
     persona_question: str
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
-    persona_specific_answers: Annotated[list[str], operator.add]
-   
+    persona_specific_answers: Annotated[List[str], operator.add]

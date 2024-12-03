@@ -106,6 +106,8 @@ def expand_question(state: state.OverallState):
     db = FinancialDatabase()
     db_state = db.get_all_reports()
     state["db_state"] = db_state
+    # res = question_expander.invoke(
+   
     res = question_expander.invoke(
         {"structure": _10k_structure, "question": question , "db_state":db_state}
     )
@@ -122,14 +124,15 @@ def expand_question(state: state.OverallState):
     child_node = nodes.expand_question.__name__ + "//" + id
     parent_node = state.get("prev_node" , "START")
     log_tree = {}
+
+    if not LOGGING_SETTINGS['expand_question']:
+        child_node = parent_node 
+         
     log_tree[parent_node] = [child_node]
     ######
 
     
     ##### Server Logging part
-
-    if not LOGGING_SETTINGS['expand_question']:
-        child_node = parent_node  
 
     output_state = {
         "expanded_question" : expanded_question , 

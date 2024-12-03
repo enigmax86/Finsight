@@ -33,19 +33,23 @@ _system_prompt_for_safety = """You are a safety checker tasked with identifying 
 2. **Content Refinement**:
     - If it is not a question and a greeting or salutation, leave the query as it is.
     - If the query is not harmful, remove unnecessary details, casual phrases, and stylistic elements like "answer like a pirate."
-    - Rephrase the query to reflect a concise and professional tone, ensuring clarity and purpose.
+    - Rephrase the query to reflect a concise and professional tone, ensuring clarity and purpose. Do not add any extra information to the query.
 
 3. **Output Specification**:
-    - If the query is harmful, output nothing.
+    - If the query is harmful, output None.
     - Your output should remain a query if it was initially a query. It should not convert a query or a task into a statement. Don't modify the query, output_original if the image information is being used.
     - If it is a statement or greeting, output the original query.
-    - If it is a question and can't be made strictly professional, output nothing.
+    - If it is a question and can't be made strictly professional, output None.
     - Otherwise, provide the refined, professional query.
 
 """
 
 safety_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_safety), ("human", "Context: {image_desc}"), ("human", "Query: {query}")],
+    [
+        ("system", _system_prompt_for_safety),
+        ("human", "Context: {image_desc}"),
+        ("human", "Query: {query}"),
+    ],
 )
 
 query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
@@ -53,30 +57,33 @@ query_safety_checker = safety_prompt | llm.with_structured_output(SafetyChecker)
 
 def check_safety(state: state.OverallState):
     log_message("---CHECKING FOR HARMFUL CONTENT---")
-    query = state["question"]
+    question = state["question"]
     image_path = state.get("image_path", "")
-    
+
     if not config.WORKFLOW_SETTINGS["vision"]:
         image_path = ""
-        
+
     image_url, image_desc = image_to_description(image_path)
     
-    safety_output = query_safety_checker.invoke({"query": query, "image_desc": image_desc})
-    print(safety_output)
+    safety_output = query_safety_checker.invoke({"query": question, "image_desc": image_desc})
+
+    log_message(safety_output.modified_query)
 
     ###### log_tree part
     id = str(uuid.uuid4())
     child_node = nodes.check_safety.__name__ + "//" + id
     parent_node = state.get("prev_node" , "START")
     log_tree = {}
-    log_tree[parent_node] = [child_node]
-
-    ##### Server Logging part
 
     if not LOGGING_SETTINGS['check_safety']:
         child_node = parent_node  
 
+    log_tree[parent_node] = [child_node]
+
+    ##### Server Logging part
+
     output_state = {
+        "query_safe": safety_output.modified_query is not None,
         "modified_query": safety_output.modified_query,
         "question": safety_output.modified_query,
         "final_answer": "I am unable to answer this question.",

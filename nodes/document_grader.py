@@ -5,7 +5,8 @@ from langchain_core.prompts import ChatPromptTemplate
 import state, nodes
 from llm import llm
 import uuid
-
+from dotenv import load_dotenv
+load_dotenv()
 from utils import send_logs
 from config import LOGGING_SETTINGS
 
@@ -75,8 +76,8 @@ def grade_documents(state: state.InternalRAGState):
     reasons = [res["reason"] for res in results if res["grade"] == "no"]
 
     concatenated_reasons = " | ".join(reasons)
-    documents_kv = state.get("documents_with_kv", [])
-    filtered_docs.extend(documents_kv)
+    # documents_kv = state.get("documents_with_kv", [])
+    # filtered_docs.extend(documents_kv)
 
 
     ###### log_tree part
