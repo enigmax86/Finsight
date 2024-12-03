@@ -197,9 +197,7 @@ _decomposer_system_prompt_v5 = """
 You are a question decomposition agent. Your task is to take a complex financial question and break it into a list of simpler questions that can be quickly answered. These simpler questions should focus on gathering the preliminary information required to address the original question or establish the foundational steps for solving it.
 The current year is 2024 and you are given the 10-K documents for the companies involved.
 
-
 Guidelines:
-
 
 1. Break the original question into manageable parts that are easy to answer. Focus on extracting straightforward facts or basic data.
 2. The list of simpler questions does not need to fully address the original question. That can be handled in subsequent steps.
@@ -210,33 +208,24 @@ Guidelines:
 7. Dont ask for definitions or meanings
 8. Every subquestion must explicitly reference the company, entity, or subject it pertains to, avoiding ambiguous or generic phrasing.
 
-
 Here are some examples
 
-
 EXAMPLE 1
-
 
 ##INPUT: Question: How has the market share of Amazon and Walmart evolved in the US retail sector over the last five years, and what key factors contributed to these changes?
 ##OUTPUT: ["What was Amazon’s market share in the US retail sector for each of the last five years?","What was Walmart’s market share in the US retail sector for each of the last five years?","What were Amazon’s annual revenues from retail in the US for the last five years?","What were Walmart’s annual revenues from retail in the US for the last five years?"]
 
-
 EXAMPLE 2
-
 
 ##INPUT: Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
 ##OUTPUT: ["What were Apple’s annual revenues for the last three years?","What were Microsoft’s annual revenues for the last three years?","What were Apple’s net profits for the last three years?","What were Microsoft’s net profits for the last three years?"]
 
-
 EXAMPLE 3
-
 
 ##INPUT: How do Alibaba and Amazon compare in terms of revenue growth in their primary markets (China and the US) and emerging markets over the last three years?
 ##OUTPUT: ["What were Alibaba’s revenues from China for the last three years?","What were Amazon’s revenues from the US for the last three years?","What were Alibaba’s revenues from emerging markets for the last three years?","What were Amazon’s revenues from emerging markets for the last three years?"]
 
-
 Now do it for this input
-
 """
 
 question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
@@ -756,9 +745,9 @@ def critic_node(state: state.OverallState):
     question = state["question"]
     question_groups = state["decomposed_question_groups"]
 
-    critic_counter=state.get("critic_counter", 0)
-    critic_counter += 1
- 
+    state["critic_counter"] = state.get("critic_counter", 0)
+    state["critic_counter"] += 1
+
     question_groups = "\n".join([str(sublist) for sublist in question_groups])
 
     suggestion = generator_critic.invoke(
@@ -766,14 +755,13 @@ def critic_node(state: state.OverallState):
     )
     suggestion = suggestion.critic_suggestion
 
+    state["critic_suggestion"] = suggestion
+
     log_message(
         f"------Critic Suggestion: {suggestion}  \n Critic Count: {state['critic_counter']}"
     )
 
-    return {
-        "critic_counter":critic_counter,
-        "critic_suggestion":suggestion
-    }
+    return state
 
 
 ## QUESTION COMBINED V1
@@ -1246,7 +1234,7 @@ def combine_answer_v2(state: state.OverallState):
     log_message("---COMBINING ALL THE DECOMPOSED ANSWERS---")
 
     original_question = state["question"]
-    question_tree = QuestionNode.from_dict(state["question_tree"])
+    question_tree = state["question_tree"]
     decomposed_qa_pairs = get_questions_and_answers_by_layer(question_tree, 1)
     combined_answer = answers_combiner.invoke(
         {
@@ -1281,6 +1269,7 @@ def combine_answer_v3(state: state.OverallState):
                 ,"clarifying_questions":[]}
     """
 
+    # question_trees=state['question_tree_store']
     qa_pairs = "\n".join(state["qa_pairs"])
 
     original_question = state["question"]

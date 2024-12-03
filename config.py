@@ -31,6 +31,9 @@ CACHE_STORE_PORT = 8000
 MULTI_SERVER_HOST = "127.0.0.1"
 MULTI_SERVER_PORT = 8080
 
+# Depth of decomposer
+DECOMPOSER_DEPTH=3
+
 # Number of documents to retrieve from the vector store
 NUM_DOCS_TO_RETRIEVE = 5
 NUM_DOCS_TO_RETRIEVE_TABLE = 2
