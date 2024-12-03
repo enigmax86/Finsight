@@ -172,7 +172,7 @@ LOGGING_SETTINGS = {
     'get_required_values' : True , 
     'get_required_kpis' : True , 
 
-    'decomposer_node_1' : True ,# Always True
+    'decomposer_node_1' : True , # Always True
     'rag_1_time' : True , 
 
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
