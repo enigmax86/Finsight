@@ -3,6 +3,7 @@ from typing import List, TypedDict, Annotated, Optional, Dict, Literal, Any, Uni
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
+from utils import log_message
 import json
 from langgraph.checkpoint.serde.base import SerializerProtocol
 import json
@@ -19,6 +20,8 @@ class QuestionNode:
         self.children = []
         self.citations = []
         self.child_citations = []  # New field for child citations
+        self.log_tree = {} 
+        self.child_logs = []  
 
     def add_child(self, child: 'QuestionNode'):
         self.children.append(child)
@@ -106,24 +109,34 @@ def merge_question_dicts(existing_node: Dict[str, Any], new_node: Dict[str, Any]
 
     return existing_node
 
-
-def add_child_to_node(
-    log_tree: Dict[str, List[str]], parent_node: str, child_node: str
-) -> None:
+def add_child_to_node(existing_log_tree: Dict[str, List[str]], new_log_tree: Dict[str, List[str]]) -> Dict[str, List[str]]:
     """
     Adds a child node to the given parent node in the log_tree.
     If the parent node doesn't exist, it creates the entry with the child.
 
     Args:
-        log_tree: The dictionary representing the log tree.
-        parent_node: The parent node (key).
-        child_node: The child node (value to append).
+        existing_log_tree: Dict[str, List[str]]
+        new_log_tree: Dict[str, List[str]]
     """
-    if parent_node not in log_tree:
-        log_tree[parent_node] = []
+    # Create a copy of the first dictionary to avoid modifying it in place
+    log_message(f"existing log tree 2 : {existing_log_tree}" , 1 )
 
-    # Append the child to the list of children for the parent node
-    log_tree[parent_node].append(child_node)
+    updated_log_tree = existing_log_tree.copy()
+    # Iterate through the second dictionary and merge
+    for key, value in new_log_tree.items():
+        if key in updated_log_tree:
+            # If the key already exists, append the new list to the existing list
+            for item in value:
+                if item not in updated_log_tree[key]:
+                    updated_log_tree[key].append(item)
+            # updated_log_tree[key].extend(value)
+        else:
+            # If the key doesn't exist, create a new entry with the value
+            updated_log_tree[key] = value
+
+    log_message(f"existing log tree : {existing_log_tree} , new_log_tree : {new_log_tree} , \n\n updated_log_tree : {updated_log_tree} " , 1)
+    return updated_log_tree
+    # return updated_log_tree
 
 class KPIState(TypedDict):
     analysis_suggestions: List[
@@ -202,9 +215,22 @@ class OverallState(TypedDict):
     query_safe: str
 
     urls: List[str]
+    prev_node: str
+    # combined_logs :
+    log_tree: Annotated[Dict[str, List[str]] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
     combined_metadata: List[Dict]
 
     overall_retries: int
+
+    #File paths for retreival filtering
+    query_path:List[str]
+
+    #frontend variables
+    message_id: str
+    chat_id: str
+    space_id: str
+
+
 
 
 class InternalRAGState(TypedDict):
@@ -230,7 +256,9 @@ class InternalRAGState(TypedDict):
     ## Metadata
     metadata: dict
     formatted_metadata: str
-    metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
+    metadata_filters: List[str]  #  [ company_name , year , topics , ]
+    #Query path for filtering
+    query_path:List[str]
 
     ## Answer
     answer: str
@@ -268,8 +296,11 @@ class InternalRAGState(TypedDict):
     urls: List[str]
     web_searched: bool
     image_url: str
-    ## Commented because giving TypeError: Too many arguments for typing.Dict; actual 3, expected 2
-    # log_tree: Dict[str, List[str] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
+    log_tree: Annotated[Dict[str, List[str]] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
+    
+
+    
+
 
 
 class QuestionDecomposer(TypedDict):

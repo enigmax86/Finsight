@@ -2,6 +2,8 @@ from langgraph.graph import END, StateGraph, START
 
 import state, nodes, edges
 from config import WORKFLOW_SETTINGS
+import sys
+sys.setrecursionlimit(1000)
 
 # fmt: off
 graph = StateGraph(state.InternalRAGState)
@@ -57,6 +59,8 @@ else:
     graph.add_node("retriever", nodes.retrieve_documents)
 
     graph.add_edge(START, "retriever")
+
+
 
 if WORKFLOW_SETTINGS["grade_documents"]:
     graph.add_node(nodes.grade_documents.__name__, nodes.grade_documents)

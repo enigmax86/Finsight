@@ -7,7 +7,8 @@ import datetime
 
 import state
 from llm import llm
-from utils import log_message
+from utils import log_message , send_logs
+from config import LOGGING_SETTINGS
 
 with open("experiments/kpis/kpis.json") as f:
     data = json.load(f)
@@ -296,9 +297,198 @@ def ask_clarifying_questions(state: state.OverallState):
         "question_type": getattr(clarifying_output, "question_type", None),
         "options": getattr(clarifying_output, "options", None),
     }
-    return {
+
+    ## modify this
+    analysis_required: bool = (
+        state.get("fast_vs_slow", None) == "slow"
+        or state.get("path_decided", None) == "analysis"
+    )
+
+    if analysis_required:
+        analysis_suggestions = analysis_suggestion_generator.invoke(
+            {"query": query}
+        ).analysis_suggestions
+
+    ###### log_tree part
+    import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.ask_clarifying_questions.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['ask_clarifying_questions']:
+            child_node = parent_node  
+
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+
+    # if not LOGGING_SETTINGS['ask_clarifying_questions']:
+    #         child_node = parent_node  
+
+
+    output_state = {
         "clarifying_questions": [clar_out],
+        "analysis_suggestions": analysis_suggestions,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
     }
+    
+    send_logs(
+            parent_node = parent_node , 
+            curr_node= child_node , 
+            child_node=None , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+    
+    ######
+
+    return output_state
+
+
+class AnalysisSuggestion(BaseModel):
+    analysis_suggestions: Optional[List[str]] = Field(
+        default=None,
+        description="Suggest specific types of analysis to be done for answering the query and ask/confirm with the user",
+    )
+
+
+_system_prompt_for_analysis_suggestion = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.
+The types of Financial Analysis that can be performed are:
+{available_financial_analyses}
+
+If the query does not need any such analysis and can be directly answered from retrieval without reasoning, respond with an **EMPTY** list.
+Otherwise, if answering the query REQUIRES any type of Financial Analysis from the above list, then output a **Ordered List** of **Financial Analysis in Order of Relevance** from the **most relevant analysis to least relevant** that can be performed on the query.
+Note that the number of elements of this list should be *16* and sorted such that *Most important Analysis* types are in the beginning.
+
+    Here are a few examples:
+
+---
+
+**Example 1:**
+**User Query:** *"What was the R&D expenditure of Google in 2021?"*  
+**Response:**  
+    No Financial Analysis Needed
+
+---
+
+**Example 2:**
+**User Query:** *"How has Tesla's debt strategy evolved over the past five years, and what impact does it have on the company's solvency and future growth?"*  
+**Response:**  
+    1. "Debt Management Analysis"
+    2. "Solvency Analysis"
+    3. "Trend Analysis"
+    4. "Scenario Analysis"
+    5. "Liquidity Analysis"
+    6. "Capital Structure Analysis"
+    7. "Risk Analysis"
+    8. "Valuation Analysis"
+    9. "Profitability Analysis"
+    10. "Balance Sheet Reviews"
+    11. "Income Statement Reviews"
+    12. "Cashflow Analysis"
+    13. "SWOT Analysis"
+    14. "Break Even Analysis"
+    15. "Efficiency Analysis"
+    16. "Customer Lifetime Value Analysis"
+
+---
+
+**Example 4:**
+**User Query:** *"What are Amazon's key drivers of profitability, and how do operating expenses contribute to or detract from its growth?"*  
+**Response:**  
+    1. "Profitability Analysis"
+    2. "Income Statement Reviews"
+    3. "Efficiency Analysis"
+    4. "Trend Analysis"
+    5. "SWOT Analysis"
+    6. "Risk Analysis"
+    7. "Valuation Analysis"
+    8. "Working Capital Analysis"
+    9. "Cashflow Analysis"
+    10. "Scenario Analysis"
+    11. "Liquidity Analysis"
+    12. "Balance Sheet Reviews"
+    13. "Capital Structure Analysis"
+    14. "Customer Lifetime Value Analysis"
+    15. "Debt Management Analysis"
+    16. "Break Even Analysis"
+
+---
+
+**Example 5:**
+**User Query:** *"How has Microsoft's working capital management supported its operational growth and market expansion?"*  
+**Response:**  
+    1. "Working Capital Analysis"
+    2. "Balance Sheet Reviews"
+    3. "Liquidity Analysis"
+    4. "Efficiency Analysis"
+    5. "Trend Analysis"
+    6. "Cashflow Analysis"
+    7. "Profitability Analysis"
+    8. "Scenario Analysis"
+    9. "SWOT Analysis"
+    10. "Risk Analysis"
+    11. "Valuation Analysis"
+    12. "Income Statement Reviews"
+    13. "Capital Structure Analysis"
+    14. "Break Even Analysis"
+    15. "Debt Management Analysis"
+    16. "Customer Lifetime Value Analysis"
+
+---
+
+**Example 6:**
+**User Query:** *"What is average net income of Google over past 3 years?"*  
+**Response:**  
+    No Financial Analysis Needed
+
+---
+
+**Example 7:**
+**User Query:** *"How does Apple's capital structure balance equity and debt, and how does it influence shareholder returns?"*  
+**Response:**  
+    1. "Capital Structure Analysis"
+    2. "Valuation Analysis"
+    3. "Debt Management Analysis"
+    4. "Profitability Analysis"
+    5. "Solvency Analysis"
+    6. "Scenario Analysis"
+    7. "Trend Analysis"
+    8. "Risk Analysis"
+    9. "Balance Sheet Reviews"
+    10. "Liquidity Analysis"
+    11. "SWOT Analysis"
+    12. "Cashflow Analysis"
+    13. "Efficiency Analysis"
+    14. "Income Statement Reviews"
+    15. "Working Capital Analysis"
+    16. "Break Even Analysis"
+---
+
+Now, given the following user query, generate list of types of financial analysis required:"""
+
+analysis_suggestion_prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", _system_prompt_for_analysis_suggestion),
+        ("human", "**User Query:** *{query}"),
+    ]
+)
+analysis_suggestion_generator = analysis_suggestion_prompt | llm.with_structured_output(
+    AnalysisSuggestion
+)
+def type_of_analysis(state:state.OverallState):
+    question=state["question"]
+    topics=analysis_suggestion_generator.invoke({
+        "query":question
+    }).analysis_suggestions
+    return {
+        "analysis_suggestions":topics
+    }
+
 
 class AnalysisQuestion(BaseModel):
     analysis_question: Optional[str] = Field(

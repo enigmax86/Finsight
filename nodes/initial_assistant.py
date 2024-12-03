@@ -2,10 +2,13 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
 
-import state, nodes
+import state , nodes
 import config
 from llm import llm
 from utils import log_message
+import uuid
+from utils import send_logs
+from config import LOGGING_SETTINGS
 from retriever import cache_retreiver
 
 class QueryDraftDecision(BaseModel):
@@ -90,13 +93,48 @@ def combine_conversation_history(state: state.OverallState):
     decision_data: QueryDraftDecision = query_decider.invoke({})  # type: ignore
     log_message(f"Refined Question: {decision_data.refined_question}")
 
+    log_message(f"Trigger RAG Pipeline: {decision_data.trigger_rag_pipeline}")
+
+    ###### log_tree part
+    id = str(uuid.uuid4())
+    child_node = nodes.combine_conversation_history.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['combine_conversation_history']:
+        child_node = parent_node  
+    
+    log_tree[parent_node] = [child_node]
+
+    ######
+    
     if decision_data.trigger_rag_pipeline:
         log_message("RAG pipeline will be triggered.")
-        return {
-            "question": decision_data.refined_question,
-            "messages": [new_message],
-            "final_answer": "none",
-        }
+
+    ##### Server Logging part
+
+        output_state = {
+                "question": decision_data.refined_question,
+                "messages": [new_message],
+                "final_answer": "none",
+                "prev_node" : child_node,
+                "log_tree" : log_tree ,
+            }
+
+        send_logs(
+            parent_node = parent_node , 
+            curr_node= child_node , 
+            child_node=None , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+        
+        ######
+
+        return output_state 
+    
+    
     else:
         log_message("RAG pipeline will NOT be triggered. Generating direct answer.")
 
@@ -105,11 +143,28 @@ def combine_conversation_history(state: state.OverallState):
         Conversation history: \n\n {conversation_history} \n\n User: {new_query}
         """
 
-        return {
-            "question": new_question,
-            "messages": [new_message],
-            "final_answer": "Generate from context",
-        }
+        ##### Server Logging part
+
+        output_state = {
+                "question": decision_data.refined_question,
+                "messages": [new_message],
+                "final_answer": "none",
+                "prev_node" : child_node,
+                "log_tree" : log_tree ,
+            }
+
+        send_logs(
+            parent_node = parent_node , 
+            curr_node= child_node , 
+            child_node=None , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+        
+        ######
+
+        return output_state 
 
 #With Indexing to the Cache Server
 def combine_conversation_history_v2(state: state.OverallState, vector_store):
@@ -162,14 +217,48 @@ def combine_conversation_history_v2(state: state.OverallState, vector_store):
     query_decider = decision_prompt | llm.with_structured_output(QueryDraftDecision)
     decision_data: QueryDraftDecision = query_decider.invoke({})  # type: ignore
     log_message(f"Refined Question: {decision_data.refined_question}")
+    log_message(f"Trigger RAG Pipeline: {decision_data.trigger_rag_pipeline}")
+
+    ###### log_tree part
+    id = str(uuid.uuid4())
+    child_node = nodes.combine_conversation_history_v2.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['combine_conversation_history_v2']: # TODO : Add in config ( True )
+        child_node = parent_node  
+    
+    log_tree[parent_node] = [child_node]
+
+    ######
 
     if decision_data.trigger_rag_pipeline:
         log_message("RAG pipeline will be triggered.")
-        return {
-            "question": decision_data.refined_question,
-            "messages": [new_message],
-            "final_answer": "none",
-        }
+
+    ##### Server Logging part
+
+        output_state = {
+                "question": decision_data.refined_question,
+                "messages": [new_message],
+                "final_answer": "none",
+                "prev_node" : child_node,
+                "log_tree" : log_tree ,
+            }
+
+        send_logs(
+            parent_node = parent_node , 
+            curr_node= child_node , 
+            child_node=None , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+        
+        ######
+
+        return output_state 
+    
+    
     else:
         log_message("RAG pipeline will NOT be triggered. Generating direct answer.")
 
@@ -178,8 +267,24 @@ def combine_conversation_history_v2(state: state.OverallState, vector_store):
         Conversation history: \n\n {conversation_history} \n\n User: {new_query}
         """
 
-        return {
-            "question": new_question,
-            "messages": [new_message],
-            "final_answer": "Generate from context",
-        }
+
+        output_state = {
+                "question": new_question,
+                "messages": [new_message],
+                "final_answer": "Generate from context",
+                "prev_node" : child_node,
+                "log_tree" : log_tree ,
+            }
+
+        send_logs(
+            parent_node = parent_node , 
+            curr_node= child_node , 
+            child_node=None , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+        
+        ######
+
+        return output_state 
