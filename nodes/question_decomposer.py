@@ -745,9 +745,9 @@ def critic_node(state: state.OverallState):
     question = state["question"]
     question_groups = state["decomposed_question_groups"]
 
-    critic_counter=state.get("critic_counter", 0)
-    critic_counter += 1
- 
+    state["critic_counter"] = state.get("critic_counter", 0)
+    state["critic_counter"] += 1
+
     question_groups = "\n".join([str(sublist) for sublist in question_groups])
 
     suggestion = generator_critic.invoke(
@@ -755,14 +755,13 @@ def critic_node(state: state.OverallState):
     )
     suggestion = suggestion.critic_suggestion
 
+    state["critic_suggestion"] = suggestion
+
     log_message(
         f"------Critic Suggestion: {suggestion}  \n Critic Count: {state['critic_counter']}"
     )
 
-    return {
-        "critic_counter":critic_counter,
-        "critic_suggestion":suggestion
-    }
+    return state
 
 
 ## QUESTION COMBINED V1
@@ -1235,7 +1234,7 @@ def combine_answer_v2(state: state.OverallState):
     log_message("---COMBINING ALL THE DECOMPOSED ANSWERS---")
 
     original_question = state["question"]
-    question_tree = QuestionNode.from_dict(state["question_tree"])
+    question_tree = state["question_tree"]
     decomposed_qa_pairs = get_questions_and_answers_by_layer(question_tree, 1)
     combined_answer = answers_combiner.invoke(
         {
@@ -1270,6 +1269,7 @@ def combine_answer_v3(state: state.OverallState):
                 ,"clarifying_questions":[]}
     """
 
+    # question_trees=state['question_tree_store']
     qa_pairs = "\n".join(state["qa_pairs"])
 
     original_question = state["question"]

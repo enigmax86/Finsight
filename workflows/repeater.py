@@ -13,6 +13,8 @@ from nodes.question_decomposer import (
 from .rag_e2e import rag_e2e
 from state import QuestionNode
 
+import config
+
 
 # Function to build the question tree
 def build_question_tree(
@@ -277,18 +279,20 @@ graph = StateGraph(state.OverallState)
 
 graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
 graph.add_node(decomposer_node_2.__name__, decomposer_node_2)
-graph.add_node(decomposer_node_3.__name__, decomposer_node_3)
 
 graph.add_node(aggregate1.__name__, aggregate1)
 graph.add_node(aggregate2.__name__, aggregate2)
-graph.add_node(aggregate3.__name__, aggregate3)
 
 graph.add_node(rag_1_time.__name__, rag_1_time)
 graph.add_node(rag_2_time.__name__, rag_2_time)
-graph.add_node(rag_3_time.__name__, rag_3_time)
+
+
+if config.DECOMPOSER_DEPTH==3: 
+    graph.add_node(decomposer_node_3.__name__, decomposer_node_3)
+    graph.add_node(aggregate3.__name__, aggregate3)
+    graph.add_node(rag_3_time.__name__, rag_3_time)
 
 graph.add_node(nodes.combine_answer_v3.__name__, nodes.combine_answer_v3)
-
 graph.add_node(nodes.append_citations.__name__, nodes.append_citations)
 
 # graph.add_node(nodes.append_citations.__name__ , nodes.append_citations)
@@ -317,20 +321,25 @@ graph.add_conditional_edges(
     decomposer_node_2.__name__, edges.repeat_2, [rag_2_time.__name__]
 )
 graph.add_edge(rag_2_time.__name__, aggregate2.__name__)
-graph.add_conditional_edges(
-    aggregate2.__name__,
-    edges.check_answer_fit_2,
-    {
-        "decomposer_node_3": decomposer_node_3.__name__,
-        "combine_answer_v3": nodes.combine_answer_v3.__name__,
-    },
-)
 
-graph.add_conditional_edges(
-    decomposer_node_3.__name__, edges.repeat_3, [rag_3_time.__name__]
-)
-graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
-graph.add_edge(aggregate3.__name__, nodes.combine_answer_v3.__name__)
+if config.DECOMPOSER_DEPTH==3: 
+    graph.add_conditional_edges(
+        aggregate2.__name__,
+        edges.check_answer_fit_2,
+        {
+            "decomposer_node_3": decomposer_node_3.__name__,
+            "combine_answer_v3": nodes.combine_answer_v3.__name__,
+        },
+    )
+
+    graph.add_conditional_edges(
+        decomposer_node_3.__name__, edges.repeat_3, [rag_3_time.__name__]
+    )
+    graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
+    graph.add_edge(aggregate3.__name__, nodes.combine_answer_v3.__name__)
+else:
+    graph.add_edge(aggregate2.__name__, nodes.combine_answer_v3.__name__)
+    
 graph.add_edge(nodes.combine_answer_v3.__name__, nodes.append_citations.__name__)
 graph.add_edge(nodes.append_citations.__name__, END)
 
