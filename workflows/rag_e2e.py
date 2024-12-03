@@ -2,6 +2,8 @@ from langgraph.graph import END, StateGraph, START
 
 import state, nodes, edges
 from config import WORKFLOW_SETTINGS
+import sys
+sys.setrecursionlimit(1000)
 
 # fmt: off
 graph = StateGraph(state.InternalRAGState)

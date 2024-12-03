@@ -17,6 +17,9 @@ import os
 import requests
 import pdfkit
 
+from utils import send_logs
+from config import LOGGING_SETTINGS
+
 load_dotenv()
 
 
@@ -233,15 +236,73 @@ def identify_missing_reports(state: state.OverallState):
     # [{company_name='apple', filing_year='2023'} {company_name='google', filing_year='2022'}]
     # To get a company : extracted_pairs[0].company_name
 
-    return {
+    ###### log_tree part
+    import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.identify_missing_reports.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+    
+    if not LOGGING_SETTINGS['identify_missing_reports']:
+        child_node = parent_node
+
+    output_state = {
         "combined_metadata": combined_metadata , 
-        "missing_company_year_pairs" : missing_company_year_pairs
+        "missing_company_year_pairs" : missing_company_year_pairs,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
     }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node=child_node ,
+        child_node=None ,  
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+    return output_state
 
 def download_missing_reports(state: state.OverallState):
     missing_company_year_pairs = state.get('reports_to_download' , [])
     for pair in missing_company_year_pairs:
         financial_report_agent(pair['company_name'] , pair['filing_year'])
+    ###### log_tree part
+    import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.download_missing_reports.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+    
+    if not LOGGING_SETTINGS['download_missing_reports']:
+        child_node = parent_node
+
+    output_state = {
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+    }
+    send_logs(
+        parent_node = parent_node , 
+        curr_node=child_node ,
+        child_node=None ,  
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state 
 
 
 

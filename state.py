@@ -3,6 +3,7 @@ from typing import List, TypedDict, Annotated, Optional, Dict, Literal
 
 from pydantic import BaseModel
 from langchain_core.documents import Document
+from utils import log_message
 
 
 class QuestionNode:
@@ -68,21 +69,34 @@ def merge_question_nodes(
 
     return existing_node
 
-def add_child_to_node(log_tree: Dict[str, List[str]], parent_node: str, child_node: str) -> None:
+def add_child_to_node(existing_log_tree: Dict[str, List[str]], new_log_tree: Dict[str, List[str]]) -> Dict[str, List[str]]:
     """
     Adds a child node to the given parent node in the log_tree.
     If the parent node doesn't exist, it creates the entry with the child.
     
     Args:
-        log_tree: The dictionary representing the log tree.
-        parent_node: The parent node (key).
-        child_node: The child node (value to append).
+        existing_log_tree: Dict[str, List[str]]
+        new_log_tree: Dict[str, List[str]]
     """
-    if parent_node not in log_tree:
-        log_tree[parent_node] = []
-    
-    # Append the child to the list of children for the parent node
-    log_tree[parent_node].append(child_node)
+    # Create a copy of the first dictionary to avoid modifying it in place
+    log_message(f"existing log tree 2 : {existing_log_tree}" , 1 )
+
+    updated_log_tree = existing_log_tree.copy()
+    # Iterate through the second dictionary and merge
+    for key, value in new_log_tree.items():
+        if key in updated_log_tree:
+            # If the key already exists, append the new list to the existing list
+            for item in value:
+                if item not in updated_log_tree[key]:
+                    updated_log_tree[key].append(item)
+            # updated_log_tree[key].extend(value)
+        else:
+            # If the key doesn't exist, create a new entry with the value
+            updated_log_tree[key] = value
+
+    log_message(f"existing log tree : {existing_log_tree} , new_log_tree : {new_log_tree} , \n\n updated_log_tree : {updated_log_tree} " , 1)
+    return updated_log_tree
+    # return updated_log_tree
 
 class OverallState(TypedDict):
     messages: Annotated[List[str], operator.add]
@@ -144,6 +158,9 @@ class OverallState(TypedDict):
     image_url: str
     
     urls: List[str]
+    prev_node: str
+    # combined_logs :
+    log_tree: Annotated[Dict[str, List[str]] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
 
 
 
@@ -203,7 +220,7 @@ class InternalRAGState(TypedDict):
     urls: List[str]
     web_searched: bool
     image_url: str
-    log_tree: Dict[str, List[str] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
+    log_tree: Annotated[Dict[str, List[str]] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
     
 
     

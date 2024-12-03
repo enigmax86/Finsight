@@ -4,6 +4,7 @@ import state, config, nodes
 from retriever import retriever
 from utils import log_message
 from .quant_qual import qq_classifier
+import uuid
 
 
 def metadata_fallback(
@@ -107,9 +108,9 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     metadata_filters = metadata_fallback(
         metadata_filters, documents, metadata_retries, doc_grading_retries
     )
-    state["metadata_retries"] = metadata_retries
-    state["doc_grading_retries"] = doc_grading_retries
-    state["metadata_filters"] = metadata_filters
+    # state["metadata_retries"] = metadata_retries
+    # state["doc_grading_retries"] = doc_grading_retries
+    # state["metadata_filters"] = metadata_filters
 
     # split the question even if it doesn't contain the delimiter as that will just yield the original question
     questions = question.split("xxxxxxxxxx")
@@ -119,12 +120,12 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
             docs.extend(
                 retriever.similarity_search(question, config.NUM_DOCS_TO_RETRIEVE)
             )
-        state["formatted_metadata"] = ""
+        formatted_metadata = ""
     else:
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
         )
-        state["formatted_metadata"] = formatted_metadata
+        # state["formatted_metadata"] = formatted_metadata
         log_message(f"\n\nformatted metadata :\n\n {formatted_metadata} \n\n")
         for question in questions:
             docs.extend(
@@ -135,22 +136,54 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
                 )
             )
 
-    state["documents"] = docs
-    state["documents_after_metadata_filter"] = docs
-    state["prev_node"] = nodes.retrieve_documents_with_metadata.__name__
-    state["original_question"] = state.get("original_question", question)
+    # state["documents"] = docs
+    # state["documents_after_metadata_filter"] = docs
+    # state["prev_node"] = nodes.retrieve_documents_with_metadata.__name__
+    original_question = state.get("original_question", question)
 
-    # ##### log_tree part
-    # state["log_tree"] = {}
-    # curr_node = nodes.retrieve_documents_with_metadata.__name__
-    # prev_node = state.get("prev_node" , "START")
-    # state["log_tree"][prev_node] = [{"node" : curr_node , "state" : state}]
 
-    # state["prev_node"]  = curr_node
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.retrieve_documents_with_metadata.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+    log_tree[parent_node] = [child_node]
+    ######
 
-    # #####
+        ##### Server Logging part
 
-    return state
+    from utils import send_logs
+    from config import LOGGING_SETTINGS
+
+    if not LOGGING_SETTINGS['retrieve_documents_with_metadata']:
+        child_node = parent_node  
+
+    output_state = {
+        "documents" : docs , 
+        "documents_after_metadata_filter" : docs , 
+        "original_question" : original_question , 
+        "formatted_metadata" : formatted_metadata , 
+        "metadata_retries" : metadata_retries , 
+        "doc_grading_retries" : doc_grading_retries , 
+        "metadata_filters" : metadata_filters,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+
+    }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state 
 
 
 def retriever_helper(retriever, question, num_docs, filter):

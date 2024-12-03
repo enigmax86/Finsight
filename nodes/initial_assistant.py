@@ -2,10 +2,13 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate, HumanMessagePromptTemplate
 from pydantic import BaseModel, Field
 
-import state
+import state , nodes
 import config
 from llm import llm
 from utils import log_message
+import uuid
+from utils import send_logs
+from config import LOGGING_SETTINGS
 
 
 class QueryDraftDecision(BaseModel):
@@ -104,13 +107,45 @@ def process_query(state: state.OverallState):
     log_message(f"Refined Question: {decision_data.refined_question}")
     log_message(f"Trigger RAG Pipeline: {decision_data.trigger_rag_pipeline}")
 
+    ###### log_tree part
+    id = str(uuid.uuid4())
+    child_node = nodes.process_query.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+    log_tree[parent_node] = [child_node]
+
+    ######
+    
     if decision_data.trigger_rag_pipeline:
         log_message("RAG pipeline will be triggered.")
-        return {
-            "question": decision_data.refined_question,
-            "messages": [new_message],
-            "final_answer": "none",
-        }
+
+    ##### Server Logging part
+
+        if not LOGGING_SETTINGS['process_query']:
+            child_node = parent_node  
+
+        output_state = {
+                "question": decision_data.refined_question,
+                "messages": [new_message],
+                "final_answer": "none",
+                "prev_node" : child_node,
+                "log_tree" : log_tree ,
+            }
+
+        send_logs(
+            parent_node = parent_node , 
+            curr_node= child_node , 
+            child_node=None , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+        
+        ######
+
+        return output_state 
+    
+    
     else:
         log_message("RAG pipeline will NOT be triggered. Generating direct answer.")
         
@@ -119,9 +154,28 @@ def process_query(state: state.OverallState):
         Conversation history: \n\n {conversation_history} \n\n User: {new_query}
         """
 
+        ##### Server Logging part
 
-        return {
-            "question": new_question,
-            "messages": [new_message],
-            "final_answer": "Generate from context",
-        }
+        if not LOGGING_SETTINGS['process_query']:
+            child_node = parent_node  
+
+        output_state = {
+                "question": decision_data.refined_question,
+                "messages": [new_message],
+                "final_answer": "none",
+                "prev_node" : child_node,
+                "log_tree" : log_tree ,
+            }
+
+        send_logs(
+            parent_node = parent_node , 
+            curr_node= child_node , 
+            child_node=None , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+        
+        ######
+
+        return output_state 
