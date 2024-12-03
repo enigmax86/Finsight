@@ -189,3 +189,5 @@ exposekeys.sh
 hub/
 testing2.py
 main_testing.py
+output_log.txt
+output_log2.txt
