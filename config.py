@@ -168,6 +168,10 @@ LOGGING_SETTINGS = {
     'identify_missing_reports' : True ,
     'download_missing_reports' : True ,
 
+    # kpi_nodes
+    'get_required_values' : True , 
+    'get_required_kpis' : True , 
+
     'decomposer_node_1' : True ,# Always True
     'rag_1_time' : True , 
 
