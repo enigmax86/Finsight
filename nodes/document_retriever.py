@@ -129,7 +129,19 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
         )
+
+        source_files=state.get('query_path',['data/AMZN.pdf'])
+        #source_files=state.get('query_path',[])
+        if(source_files):
+            source_file_str=' && ('
+            for index,path in enumerate(source_files):
+                source_file_str+=f'path == `{path}`'
+                if(index!=len(source_files)-1):
+                    source_file_str+=' || '
+            source_file_str+=')'
+            formatted_metadata+=source_file_str
         # state["formatted_metadata"] = formatted_metadata
+        
         log_message(f"\n\nformatted metadata :\n\n {formatted_metadata} \n\n")
         for question in questions:
             docs.extend(
@@ -140,16 +152,7 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
                 )
             )
     
-    source_files=state.get('query_path',['data/AMZN.pdf'])
-    #source_files=state.get('query_path',[])
-    if(source_files):
-        source_file_str=' && ('
-        for index,path in enumerate(source_files):
-            source_file_str+=f'path == `{path}`'
-            if(index!=len(source_files)-1):
-                source_file_str+=' || '
-        source_file_str+=')'
-        formatted_metadata+=source_file_str
+    
 
         print(formatted_metadata)
 
