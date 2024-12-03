@@ -237,9 +237,22 @@ def generate_answer_from_kpis(state: state.KPIState)->state.OverallState:
         )
         kpis += "\n\n"
 
+    companies_and_years = list(
+        set(
+            [
+                f"{kpi_by_company_year['company_name']}({kpi_by_company_year['year']})"
+                for kpi_by_company_year in state[
+                    "analyses_kpis_by_company_year_calculated"
+                ]
+            ]
+        )
+    )
+    companies_and_years = (
+        ", ".join(companies_and_years[:-1]) + " and " + companies_and_years[-1]
+    )
     res = _generate_answer_from_kpis.invoke(
         {
-            "question": state["question"],
+            "question": f"Analyze the financial performance of {companies_and_years} on the basis of the given KPIs.",
             "kpis": kpis,
         }
     )

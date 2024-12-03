@@ -215,6 +215,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     else:
         citations = []
 
+
     return {
         "answer": answer,
         "doc_generated_answer": doc_generated_answer,
