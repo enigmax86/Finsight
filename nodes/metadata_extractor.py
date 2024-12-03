@@ -7,7 +7,11 @@ from database import FinancialDatabase
 import config
 import state , nodes
 from llm import llm
+import uuid
 from config import GLOBAL_SET_OF_FINANCE_TERMS
+
+from utils import send_logs
+from config import LOGGING_SETTINGS
 
 
 class QueryMetadata(BaseModel):
@@ -64,6 +68,8 @@ Key tasks:
 2. Extract the **Filing Year**:
    - Identify the filing year of the document.
    - Ensure the output contains only **one specific year** (e.g., `2023`) and not a range or ambiguous dates.
+   - In case of relative terms like last year , present year , next year . Use this information : ( Present year is 2024 )
+   - If there are more than 1 years in the question , then take the most recent year ( Present year is 2024 )
    - If no filing year is identified, set "filing_year" to "None".
 
 Respond with the metadata in a structured format.
@@ -293,7 +299,21 @@ def extract_metadata(state: state.InternalRAGState):
         f"question_group{question_group_id}",
     )
 
-    return {
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.extract_metadata.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['extract_metadata']:
+        child_node = parent_node 
+
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+    output_state =  {
         "question": query,
         "metadata": {
             "company_name": company_name,  # name_string / "None" / None
@@ -302,46 +322,22 @@ def extract_metadata(state: state.InternalRAGState):
             "paths":paths
         },
         "category" : category,
-        "prev_node" : nodes.extract_metadata.__name__
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
     }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
     
+    ######
 
-
-
-
-
-    ## Previous Code
-
-    # extracted_metadata = metadata_extractor.invoke(
-    #         {"query": query, "company_set": companies_set}
-    #     )
-    # # Unpack metadata for easy access
-    # company_name = extracted_metadata.company_name
-    # filing_year = extracted_metadata.filing_year
-
-    # metadata = {"company_name": company_name, "year": filing_year}
-    # # topics_union_set = db.get_union_of_topics(metadata , GLOBAL_SET_OF_FINANCE_TERMS)
-    # state["topics_union_set"] = GLOBAL_SET_OF_FINANCE_TERMS
-
-    # valid_topics = extract_topics(
-    #     query, GLOBAL_SET_OF_FINANCE_TERMS
-    # )  # would be a list / empty list
-
-    # log_message(
-    #     "------"
-    #     f"Extracted Metadata - company_name: {company_name}, year: {filing_year}",
-    #     f"question_group{question_group_id}",
-    # )
-
-    # return {
-    #     "question": query,
-    #     "metadata": {
-    #         "company_name": company_name,  # name_string / "None" / None
-    #         "year": filing_year,  # year_string / "None" / None
-    #         "topics": valid_topics,  # list / empty list
-    #     },
-    #     "prev_node" : nodes.extract_metadata.__name__
-    # }
+    return output_state 
 
 
 # class CompanyYearMetadata(BaseModel):

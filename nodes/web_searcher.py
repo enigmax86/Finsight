@@ -10,7 +10,9 @@ from nodes.data_loaders import (
     get_responses,
 )
 from langchain_google_community import GoogleSearchAPIWrapper
-from utils import log_message
+from utils import log_message , send_logs 
+from config import LOGGING_SETTINGS             
+
 
 web_search_tool = TavilySearchResults(max_results=1)
 
@@ -35,9 +37,9 @@ def search_web(state):
     
     
     # print([doc["url"] for doc in docs])
-    urls = [doc["url"] for doc in docs]
-    urls = [tldextract.extract(url) for url in urls]
-    urls = [".".join([url.subdomain, url.domain, url.suffix]) for url in urls]
+    # urls = [doc["url"] for doc in docs]
+    # urls = [tldextract.extract(url) for url in urls]
+    # urls = [".".join([url.subdomain, url.domain, url.suffix]) for url in urls]
     
     documents = []
     # Process docs based on its actual structure
@@ -61,9 +63,48 @@ def search_web(state):
     # Wrap the final results in a Document
     # web_results = Document(page_content=web_results)
 
+    ###### log_tree part
+    import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.search_web.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['search_web']:
+        child_node = parent_node  
+    
+    log_tree[parent_node] = [child_node]
+    ######
+
+    
+    ##### Server Logging part
+
+    output_state = {
+        "documents": documents,
+        "original_question": question, 
+        "web_searched": True, 
+        # "urls": urls , 
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+    }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
     log_message(f" \n\n Web Results : \n\n {documents} \n\n")
 
-    return {"documents": documents, "original_question": question, "web_searched": True, "urls": urls}
+    return output_state
+
+    
+
 
 
 google_search_retriever = GoogleSearchAPIWrapper(
