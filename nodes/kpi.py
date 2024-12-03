@@ -43,6 +43,14 @@ You are given the following documents:
 
 value_llm = get_required_value_prompt | llm.with_structured_output(Value)
 
+def retriever_helper(retriever, question, num_docs, filter):
+    docs = []
+    if filter == "":
+        docs = retriever.similarity_search(question, num_docs)
+    else:
+        docs = retriever.similarity_search(question, num_docs, metadata_filter=filter)
+    return docs
+
 def _get_required_value(input: dict[str, str]):
     """Retrieve the required value based on the input using quantitative and qualitative logic."""
     question = f"What is the {input['key']} for {input['company_name']} in the year {input['year']}?"
@@ -62,50 +70,17 @@ def _get_required_value(input: dict[str, str]):
     else:
         metadata_text += " && is_table_value == `False`"
         metadata_kv += " && table == `False`"
-
-    if category == "Quantitative":
-        if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:
-            with concurrent.futures.ThreadPoolExecutor() as executor:
-                future_text = executor.submit(
-                    retriever.similarity_search,
-                    question,
-                    config.NUM_DOCS_TO_RETRIEVE,
-                    metadata_text
-                )
-                future_table = executor.submit(
-                    retriever.similarity_search,
-                    question,
-                    config.NUM_DOCS_TO_RETRIEVE_TABLE,
-                    metadata_table
-                )
-                future_kv = executor.submit(
-                    retriever.similarity_search,
-                    question,
-                    config.NUM_DOCS_TO_RETRIEVE_KV,
-                    metadata_kv
-                )
-                docs += future_text.result() + future_table.result() + future_kv.result()
-        else:
-            with concurrent.futures.ThreadPoolExecutor() as executor:
-                future_combined = executor.submit(
-                    retriever.similarity_search,
-                    question,
-                    config.NUM_DOCS_TO_RETRIEVE,
-                    formatted_metadata
-                )
-                future_kv = executor.submit(
-                    retriever.similarity_search,
-                    question,
-                    config.NUM_DOCS_TO_RETRIEVE_KV,
-                    metadata_kv
-                )
-                docs += future_combined.result() + future_kv.result()
+    if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            future_text = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE, metadata_text)
+            future_table = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE_TABLE, metadata_table)
+            future_kv = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv)
+            docs += future_text.result() + future_table.result() + future_kv.result()
     else:
-        docs += retriever.similarity_search(
-            question,
-            config.NUM_DOCS_TO_RETRIEVE,
-            formatted_metadata
-        )
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            future_text_table = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE, formatted_metadata)
+            future_kv = executor.submit(retriever_helper, retriever, question, config.NUM_DOCS_TO_RETRIEVE_KV, metadata_kv)
+            docs+=future_text_table.result() + future_kv.result()
     if len(docs) == 0:
         docs += retriever.similarity_search(question, config.NUM_DOCS_TO_RETRIEVE, "")
 
@@ -133,8 +108,8 @@ def get_required_kpis(state: state.KPIState):
 
     analyses_kpis = []
     for company_year_pair in company_year_pairs:
-        company_name = company_year_pair.company_name
-        year = company_year_pair.filing_year
+        company_name = company_year_pair["company_name"]
+        year = company_year_pair["filing_year"]
         analyses_kpis.append(
             {
                 "company_name": company_name,
