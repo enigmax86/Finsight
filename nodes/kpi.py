@@ -4,13 +4,15 @@ from concurrent.futures import ThreadPoolExecutor
 from pydantic import BaseModel
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
-
+# from .quant_qual import qq_classifier
+import concurrent.futures
 import state
 from llm import llm
+import nodes
 from retriever import retriever
 from nodes.calculator import execute_task_and_get_result
 from nodes.missing_reports import company_year_extractor
-
+import config
 
 class Value(BaseModel):
     company_name: str
@@ -37,10 +39,72 @@ You are given the following documents:
 
 value_llm = get_required_value_prompt | llm.with_structured_output(Value)
 
-
 def _get_required_value(input: dict[str, str]):
+    """Retrieve the required value based on the input using quantitative and qualitative logic."""
     question = f"What is the {input['key']} for {input['company_name']} in the year {input['year']}?"
-    docs = retriever.similarity_search(question)
+    # metadata_filters = input.get("metadata_filters", "")
+    docs = []
+    category="Quantitative"
+    metadata_text = "table == `False`"
+    metadata_table = "table == `True`"
+    metadata_kv = "is_table_value == `True`"
+    metadata={"company_name":input["company_name"],"year":input["year"]}
+    formatted_metadata = nodes.convert_metadata_to_jmespath(metadata,["company_name","year"])
+
+    if formatted_metadata:
+        metadata_text += f" && {formatted_metadata}"
+        metadata_table += f" && {formatted_metadata}"
+        metadata_kv += f" && {formatted_metadata}"
+    else:
+        metadata_text += " && is_table_value == `False`"
+        metadata_kv += " && table == `False`"
+
+    if category == "Quantitative":
+        if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future_text = executor.submit(
+                    retriever.similarity_search,
+                    question,
+                    config.NUM_DOCS_TO_RETRIEVE,
+                    metadata_text
+                )
+                future_table = executor.submit(
+                    retriever.similarity_search,
+                    question,
+                    config.NUM_DOCS_TO_RETRIEVE_TABLE,
+                    metadata_table
+                )
+                future_kv = executor.submit(
+                    retriever.similarity_search,
+                    question,
+                    config.NUM_DOCS_TO_RETRIEVE_KV,
+                    metadata_kv
+                )
+                docs += future_text.result() + future_table.result() + future_kv.result()
+        else:
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future_combined = executor.submit(
+                    retriever.similarity_search,
+                    question,
+                    config.NUM_DOCS_TO_RETRIEVE,
+                    formatted_metadata
+                )
+                future_kv = executor.submit(
+                    retriever.similarity_search,
+                    question,
+                    config.NUM_DOCS_TO_RETRIEVE_KV,
+                    metadata_kv
+                )
+                docs += future_combined.result() + future_kv.result()
+    else:
+        docs += retriever.similarity_search(
+            question,
+            config.NUM_DOCS_TO_RETRIEVE,
+            formatted_metadata
+        )
+    if len(docs) == 0:
+        docs += retriever.similarity_search(question, config.NUM_DOCS_TO_RETRIEVE, "")
+
     res = value_llm.invoke({"question": question, "docs": docs})
 
     return Value(
@@ -49,6 +113,7 @@ def _get_required_value(input: dict[str, str]):
         key=input["key"],
         value=res.value,
     )
+
 
 
 def get_required_kpis(state: state.KPIState):
@@ -258,5 +323,5 @@ def generate_answer_from_kpis(state: state.KPIState)->state.OverallState:
     )
 
     return {
-        "partial_answer": res,
+        "partial_answer": [res],
     }
