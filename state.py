@@ -125,6 +125,19 @@ def add_child_to_node(
     # Append the child to the list of children for the parent node
     log_tree[parent_node].append(child_node)
 
+class KPIState(TypedDict):
+    analysis_suggestions: List[
+        str
+    ]  # Suggestions of Analysis types that can be done on query (to ask user)
+    analysis_subject: List[
+        Dict
+    ]  # analyis types to be done after being selected by user
+
+    analyses_to_be_done: list[str]
+    analyses_kpis_by_company_year: list[dict[str, Any]]
+    analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
+    analyses_values: list[dict[str, Any]]
+
 
 class OverallState(TypedDict):
     user_id:str
@@ -137,6 +150,8 @@ class OverallState(TypedDict):
     combined_documents: Annotated[List[Document], operator.add]
     missing_company_year_pairs: List[dict]
     reports_to_download: List[dict]
+
+    partial_answer: Annotated[List[str],operator.add]
 
     db_state: List[dict]
 
@@ -172,9 +187,9 @@ class OverallState(TypedDict):
     ]  # analyis types to be done after being selected by user
 
     analyses_to_be_done: list[str]
-    analyses_kpis_by_company_year: list[dict[str, Any]]
-    analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
-    analyses_values: list[dict[str, Any]]
+    # analyses_kpis_by_company_year: list[dict[str, Any]]
+    # analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
+    # analyses_values: list[dict[str, Any]]
 
     clarifying_questions: Annotated[List[Dict], operator.add]
     clarifications: List[Dict]
