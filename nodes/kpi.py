@@ -77,35 +77,35 @@ def get_required_kpis(state: state.KPIState):
             }
         )
 
-    ###### log_tree part
-    # import uuid , nodes 
-    id = str(uuid.uuid4())
-    child_node = nodes.grade_documents.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
-    log_tree = {}
-    log_tree[parent_node] = [child_node]
-    ######
+    # ###### log_tree part
+    # # import uuid , nodes 
+    # id = str(uuid.uuid4())
+    # child_node = nodes.grade_documents.__name__ + "//" + id
+    # parent_node = state.get("prev_node" , "START")
+    # log_tree = {}
+    # log_tree[parent_node] = [child_node]
+    # ######
 
-    ##### Server Logging part
+    # ##### Server Logging part
 
-    if not LOGGING_SETTINGS['get_required_kpis']:
-        child_node = parent_node  
+    # if not LOGGING_SETTINGS['get_required_kpis']:
+    #     child_node = parent_node  
 
     output_state = {
         "analyses_kpis_by_company_year": analyses_kpis,
     }
 
 
-    send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
-    )
+    # send_logs(
+    #     parent_node = parent_node , 
+    #     curr_node= child_node , 
+    #     child_node=None , 
+    #     input_state=state , 
+    #     output_state=output_state , 
+    #     text=child_node.split("//")[0] ,
+    # )
     
-    ######
+    # ######
 
     return output_state 
 
@@ -155,19 +155,19 @@ def get_required_values(state: state.KPIState):
                         )
                     )
 
-    ###### log_tree part
-    # import uuid , nodes 
-    id = str(uuid.uuid4())
-    child_node = nodes.grade_documents.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
-    log_tree = {}
-    log_tree[parent_node] = [child_node]
-    ######
+    # ###### log_tree part
+    # # import uuid , nodes 
+    # id = str(uuid.uuid4())
+    # child_node = nodes.grade_documents.__name__ + "//" + id
+    # parent_node = state.get("prev_node" , "START")
+    # log_tree = {}
+    # log_tree[parent_node] = [child_node]
+    # ######
 
-    ##### Server Logging part
+    # ##### Server Logging part
 
-    if not LOGGING_SETTINGS['get_required_values']:
-        child_node = parent_node  
+    # if not LOGGING_SETTINGS['get_required_values']:
+    #     child_node = parent_node  
 
     output_state = {
         "analyses_values": [
@@ -184,16 +184,16 @@ def get_required_values(state: state.KPIState):
     }
 
 
-    send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
-    )
+    # send_logs(
+    #     parent_node = parent_node , 
+    #     curr_node= child_node , 
+    #     child_node=None , 
+    #     input_state=state , 
+    #     output_state=output_state , 
+    #     text=child_node.split("//")[0] ,
+    # )
     
-    ######
+    # ######
 
     return output_state 
 
