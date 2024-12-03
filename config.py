@@ -5,7 +5,7 @@ BASE_DATA_DIRECTORY = "MultiData/base_data"
 
 VECTOR_STORE_HOST = "127.0.0.1"
 VECTOR_STORE_PORT = 7000
-VECTOR_STORE_TIMEOUT = 50
+VECTOR_STORE_TIMEOUT = 30
 
 FAST_VECTOR_STORE_HOST = "127.0.0.1"
 FAST_VECTOR_STORE_PORT = 7000
@@ -32,7 +32,7 @@ MULTI_SERVER_HOST = "127.0.0.1"
 MULTI_SERVER_PORT = 8080
 
 # Depth of decomposer
-DECOMPOSER_DEPTH=2
+DECOMPOSER_DEPTH = 2
 
 # Number of documents to retrieve from the vector store
 NUM_DOCS_TO_RETRIEVE = 5
@@ -69,7 +69,7 @@ TOKENIZER_CACHE_DIR = "hub/"
 
 CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 
-EVAL_QUERY_BATCH_SIZE = 6
+EVAL_QUERY_BATCH_SIZE = 10
 
 # Max number of retries for the entire pipeline
 MAX_RETRIES = 2
@@ -83,24 +83,25 @@ LOG_FILE_NAME = "pipeline_log.txt"
 LOGGING_ENDPOINT = "http://192.168.156.15:8000/receive_nodes/"
 
 WORKFLOW_SETTINGS = {
-    "query_expansion": False,
     "metadata_filtering": True,
     "assess_metadata_filters": True,
-    "metadata_filtering_with_quant_qual": True,
+    "metadata_filtering_with_quant_qual": False,
     "reranking": False,
-    "grade_documents": True,
-    "assess_graded_documents": True,
-    "rewrite_with_hyde": True,
+    "grade_documents": False,
+    "assess_graded_documents": False,
+    "rewrite_with_hyde": False,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": True,
-    "grade_web_answer": True,
+    "grade_answer": False,
+    "grade_web_answer": False,
+    #
     "check_safety": True,
+    "query_expansion": False,
     "follow_up_questions": True,
     "with_table_for_quant_qual": True,
     "with_site_blocker": False,
     "vision": False,
-    "calculator": True,
+    "calculator": False,
     "field_to_ignore_from_metadata_for_generation": [
         "created_at",
         "image",
@@ -117,9 +118,9 @@ WORKFLOW_SETTINGS = {
 
 # LOGGING_SETTINGS = {
 #     'START' : True , # Always True
-#     'check_safety': False , 
+#     'check_safety': False ,
 #     # 'process_query' : False ,
-#     'combine_conversation_history_v2' : True , 
+#     'combine_conversation_history_v2' : True ,
 #     'combine_conversation_history' : True ,
 #     'refine_query' : True ,
 #     'ask_clarifying_questions' : False ,
@@ -127,7 +128,7 @@ WORKFLOW_SETTINGS = {
 #     'download_missing_reports' : False ,
 
 #     'decomposer_node_1' : True ,# Always True
-#     'rag_1_time' : True , 
+#     'rag_1_time' : True ,
 
 #     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
 #     'expand_question' : True ,
@@ -139,7 +140,7 @@ WORKFLOW_SETTINGS = {
 #     'grade_answer' : False ,
 #     'search_web' : True ,
 #     'generate_web_answer' : True ,
-#     'grade_web_answer' : False , 
+#     'grade_web_answer' : False ,
 #      ####
 
 #     'aggregate1' : True ,
@@ -160,48 +161,41 @@ WORKFLOW_SETTINGS = {
 
 
 LOGGING_SETTINGS = {
-    'START' : True , # Always True
-    'check_safety': True , 
-    'process_query' : True ,
-    'refine_query' : True ,
-    'ask_clarifying_questions' : True ,
-    'identify_missing_reports' : True ,
-    'download_missing_reports' : True ,
-
+    "START": True,  # Always True
+    "check_safety": True,
+    "process_query": True,
+    "refine_query": True,
+    "ask_clarifying_questions": True,
+    "identify_missing_reports": True,
+    "download_missing_reports": True,
     # kpi_nodes
-    'get_required_values' : True , 
-    'get_required_kpis' : True , 
-
-    'decomposer_node_1' : True , # Always True
-    'rag_1_time' : True , 
-
+    "get_required_values": True,
+    "get_required_kpis": True,
+    "decomposer_node_1": True,  # Always True
+    "rag_1_time": True,
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
-    'expand_question' : True ,
-    'extract_metadata' : True ,
-    'retrieve_documents_with_metadata' : True ,
-    'grade_documents' : True ,
-    'rewrite_with_hyde' : True ,
-    'generate_answer_with_citation_state' : True ,
-    'grade_answer' : True ,
-    'search_web' : True ,
-    'generate_web_answer' : True ,
-    'grade_web_answer' : True , 
-     ####
-
-    'aggregate1' : True ,
-    'decomposer_node_2' : True ,
-    'rag_2_time' : True ,
-
+    "expand_question": True,
+    "extract_metadata": True,
+    "retrieve_documents_with_metadata": True,
+    "grade_documents": True,
+    "rewrite_with_hyde": True,
+    "generate_answer_with_citation_state": True,
+    "grade_answer": True,
+    "search_web": True,
+    "generate_web_answer": True,
+    "grade_web_answer": True,
+    ####
+    "aggregate1": True,
+    "decomposer_node_2": True,
+    "rag_2_time": True,
     ## rag_e2e : Calling 2nd time ( Branching )
-    'aggregate2' : True ,
-    'decomposer_node_3' : True , # Always True
-    'rag_3_time' : True ,
-
+    "aggregate2": True,
+    "decomposer_node_3": True,  # Always True
+    "rag_3_time": True,
     ## rag_e2e : Calling 2nd time ( Branching )
-    'aggregate3' : True ,
-    'combine_answer_v3' : True ,
-    'append_citations' : True ,
-
+    "aggregate3": True,
+    "combine_answer_v3": True,
+    "append_citations": True,
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

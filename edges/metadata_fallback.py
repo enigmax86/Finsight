@@ -5,8 +5,6 @@ def assess_metadata_filter(state: state.InternalRAGState):
     """
     Determines whether to generate an answer, or re-generate a question.
     """
-    question_group_id = state.get("question_group_id", 1)
-
     documents = state["documents"]
     documents_kv = state.get("documents_with_kv", [])
     log_message("---- ASSESSING METADATA FILTERS ----")
