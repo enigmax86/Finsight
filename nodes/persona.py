@@ -327,7 +327,7 @@ def combine_persona_specific_answers(state: state.OverallState):
         }
     )
 
-    return {"answer": combined_answer}
+    return {"final_answer": combined_answer}
 
 
 _persona_selection_using_supervisor_system_prompt = """You are a supervisor of a team of financial personas (analysts) with the following descriptions:

@@ -55,7 +55,7 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
 def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
     # question = input("Question: ")
-    question = "What effects did COVID-19 had on Google?"
+    question = "In the 2023 financial reports, what was the year-to-year percentage change in Infrastructure revenue for IBM, as well as the revenue growth percentage for Microsoft's Productivity and Business Processes segment in the same fiscal year?"
 
     initial_input = {"question": question, "fast_vs_slow": "slow"}
     thread: RunnableConfig = {"configurable": {"thread_id": "1"}}

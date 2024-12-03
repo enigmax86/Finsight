@@ -194,35 +194,49 @@ question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_
 ## PROMPT FOR THE REPEATER WORFLOW
 
 _decomposer_system_prompt_v5 = """
-You are a question decomposition agent. Your task is to take a complex financial question and break it into a list of simpler but slightly broader questions that capture the core components of the original question. These broader questions should be manageable and focus on gathering the foundational data or analyses required to address the original question.
-The current year is 2024, and you have access to the 10-K documents for the companies involved.
+You are a question decomposition agent. Your task is to take a complex financial question and break it into a list of simpler questions that can be quickly answered. These simpler questions should focus on gathering the preliminary information required to address the original question or establish the foundational steps for solving it.
+The current year is 2024 and you are given the 10-K documents for the companies involved.
+
+
 Guidelines:
 
-1. Break the original question into 2-4 broader subquestions that balance simplicity with sufficient scope to cover multiple aspects of the original query.
-2. Avoid breaking the question into overly granular or narrow pieces unless absolutely necessary. The subquestions should aim to make the problem-solving process efficient without oversimplifying.
-3. Each subquestion must explicitly reference the company, entity, or subject it pertains to, avoiding ambiguous or generic phrasing.
-4. The goal is to create questions that help gather the critical data or insights needed for the next steps in solving the problem.
-5. Avoid asking for definitions, meanings, or concepts unrelated to financial analysis.
-6. Be concise but ensure all subquestions are relevant and specific.
+
+1. Break the original question into manageable parts that are easy to answer. Focus on extracting straightforward facts or basic data.
+2. The list of simpler questions does not need to fully address the original question. That can be handled in subsequent steps.
+3. If the original question is inherently simple and can be solved in one iteration, break it into the necessary questions to directly answer it.
+4. If the original question is complex, focus only on gathering the necessary foundational data or initial components.
+5. Strictly limit the number of questions to 5, no more than 5 questions should be output. You will be rewarded for asking lesser but relevant questions.
+6. Ensure the simpler questions align with financial concepts, such as comparing company metrics, calculating parameters, or retrieving data.
+7. Dont ask for definitions or meanings
+8. Every subquestion must explicitly reference the company, entity, or subject it pertains to, avoiding ambiguous or generic phrasing.
+
 
 Here are some examples
 
+
 EXAMPLE 1
 
+
 ##INPUT: Question: How has the market share of Amazon and Walmart evolved in the US retail sector over the last five years, and what key factors contributed to these changes?
-##OUTPUT: ["What is the trend in Amazon’s market share in the US retail sector over the last five years?""What is the trend in Walmart’s market share in the US retail sector over the last five years?","What key factors have influenced changes in market share for Amazon and Walmart over this period?"]
+##OUTPUT: ["What was Amazon’s market share in the US retail sector for each of the last five years?","What was Walmart’s market share in the US retail sector for each of the last five years?","What were Amazon’s annual revenues from retail in the US for the last five years?","What were Walmart’s annual revenues from retail in the US for the last five years?"]
+
 
 EXAMPLE 2
 
+
 ##INPUT: Question: How do the revenues and net profits of Apple and Microsoft compare over the last three years?
-##OUTPUT: ["What were Apple’s revenues and net profits for each of the last three years?","What were Microsoft’s revenues and net profits for each of the last three years?","How do Apple’s and Microsoft’s revenue and profit trends compare over this period?"]
+##OUTPUT: ["What were Apple’s annual revenues for the last three years?","What were Microsoft’s annual revenues for the last three years?","What were Apple’s net profits for the last three years?","What were Microsoft’s net profits for the last three years?"]
+
 
 EXAMPLE 3
+
 
 ##INPUT: How do Alibaba and Amazon compare in terms of revenue growth in their primary markets (China and the US) and emerging markets over the last three years?
 ##OUTPUT: ["What were Alibaba’s revenues from China for the last three years?","What were Amazon’s revenues from the US for the last three years?","What were Alibaba’s revenues from emerging markets for the last three years?","What were Amazon’s revenues from emerging markets for the last three years?"]
 
+
 Now do it for this input
+
 """
 
 question_decomposition_prompt_v5 = ChatPromptTemplate.from_messages(
