@@ -20,6 +20,8 @@ class QuestionNode:
         self.children = []
         self.citations = []
         self.child_citations = []  # New field for child citations
+        self.log_tree = {} 
+        self.child_logs = []  
 
     def add_child(self, child: 'QuestionNode'):
         self.children.append(child)
