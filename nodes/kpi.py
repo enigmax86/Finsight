@@ -5,11 +5,14 @@ from pydantic import BaseModel
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
-import state
+import state , nodes
 from llm import llm
 from retriever import retriever
 from nodes.calculator import execute_task_and_get_result
 from nodes.missing_reports import company_year_extractor
+from utils import send_logs
+from config import LOGGING_SETTINGS
+import uuid
 
 
 class Value(BaseModel):
@@ -74,9 +77,37 @@ def get_required_kpis(state: state.KPIState):
             }
         )
 
-    return {
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.grade_documents.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+
+    if not LOGGING_SETTINGS['get_required_kpis']:
+        child_node = parent_node  
+
+    output_state = {
         "analyses_kpis_by_company_year": analyses_kpis,
     }
+
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state 
 
 
 def get_required_values(state: state.KPIState):
@@ -124,7 +155,21 @@ def get_required_values(state: state.KPIState):
                         )
                     )
 
-    return {
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.grade_documents.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+
+    if not LOGGING_SETTINGS['get_required_values']:
+        child_node = parent_node  
+
+    output_state = {
         "analyses_values": [
             {
                 "key": value.key,
@@ -137,6 +182,20 @@ def get_required_values(state: state.KPIState):
         ],
         "analyses_kpis_by_company_year": kpis_by_company_year,
     }
+
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state 
 
 
 def calculate_kpis_for_company_year(kpis, values, company_name, year):

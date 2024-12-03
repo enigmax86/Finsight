@@ -66,7 +66,7 @@ def tree_log(message, component="main"):
         finally:
             loop.close()
     else:
-        with open(f"logs/{"tree_log.txt"}", "a") as log_file:
+        with open(f"logs/tree_log.txt", "a") as log_file:
             log_file.write(message + "\n")
 
 def send_logs(parent_node= None, curr_node= None, child_node=None, text=None , input_state=None , output_state = None, endpoint = config.LOGGING_ENDPOINT):

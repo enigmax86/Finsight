@@ -2547,3 +2547,8 @@ Event 2 : ((), {'messages': [HumanMessage(content="What was Google's revenue in 
  checkpoint_id : 1efb17bd-c69a-6796-8008-bb2948ebed90
 
 
+Event 1 : {'messages': [], 'question': 'What was the revenue of google in 2022 ?', 'combined_citations': [], 'combined_documents': [], 'partial_answer': [], 'persona_specific_answers': [], 'persona_generated_questions_using_supervisor': [], 'persona_generated_answers_using_supervisor': [], 'decomposed_questions': [], 'decomposed_answers': [], 'qa_pairs': [], 'question_store': [], 'subquestion_store': [], 'clarifying_questions': [], 'log_tree': {}, 'question_group': [], 'analysis_subquestions': [], 'analysis_subresponses': []} 
+ node_name : No node updated 
+ checkpoint_id : 1efb1928-a575-63aa-8000-af056034b18f
+
+
