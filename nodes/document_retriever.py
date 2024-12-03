@@ -233,6 +233,8 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     metadata_kv = "is_table_value == `True`"
     formatted_metadata = ""
 
+    source_files=state.get('query_path',['data/EA','data/AMZN'])
+
     if metadata_filters:
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
@@ -244,6 +246,12 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
             formatted_metadata += " && is_table_value == `False` && table == `False`"
         else:
             formatted_metadata += "is_table_value == `False` && table == `False`"
+    
+    source_file_str=''
+    for i in source_files:
+        source_file_str+=f'(path)==`{i}`'
+    
+    formatted_metadata+=source_file_str
 
     ## Retrieval using rewriting and hyde
     questions = question.split("xxxxxxxxxx")

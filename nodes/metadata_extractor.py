@@ -283,9 +283,7 @@ def extract_metadata(state: state.InternalRAGState):
     filing_year = extracted_metadata.filing_year
     category = extracted_metadata.category
 
-    paths=state.get('query_path',[])
-
-    #metadata = {"company_name": company_name, "year": filing_year,"paths":paths}
+    #metadata = {"company_name": company_name, "year": filing_year}
     # topics_union_set = db.get_union_of_topics(metadata , GLOBAL_SET_OF_FINANCE_TERMS)
     state["topics_union_set"] = GLOBAL_SET_OF_FINANCE_TERMS
 
@@ -319,7 +317,6 @@ def extract_metadata(state: state.InternalRAGState):
             "company_name": company_name,  # name_string / "None" / None
             "year": filing_year,  # year_string / "None" / None
             "topics": valid_topics,  # list / empty list
-            "paths":paths
         },
         "category" : category,
         "prev_node" : child_node,
