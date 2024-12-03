@@ -225,6 +225,13 @@ class OverallState(TypedDict):
     #File paths for retreival filtering
     query_path:List[str]
 
+    #frontend variables
+    message_id: str
+    chat_id: str
+    space_id: str
+
+
+
 
 class InternalRAGState(TypedDict):
     ## Ques
