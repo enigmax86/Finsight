@@ -206,6 +206,9 @@ class OverallState(TypedDict):
 
     overall_retries: int
 
+    #File paths for retreival filtering
+    query_path:List[str]
+
 
 class InternalRAGState(TypedDict):
     ## Ques
@@ -230,7 +233,9 @@ class InternalRAGState(TypedDict):
     ## Metadata
     metadata: dict
     formatted_metadata: str
-    metadata_filters: List[str]  #  [ company_name , year , intra_metadata ]
+    metadata_filters: List[str]  #  [ company_name , year , topics , ]
+    #Query path for filtering
+    query_path:List[str]
 
     ## Answer
     answer: str

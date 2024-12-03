@@ -58,7 +58,7 @@ MAX_METADATA_FILTERING_RETRIES = 2
 MAX_HALLUCINATION_RETRIES = 1
 MAX_ANSWER_GENERATION_RETRIES = 1
 
-METADATA_FILTER_INIT = ["company_name", "year"]  # ["company_name" , "year" , "topics"]
+METADATA_FILTER_INIT = ["company_name", "year","document"]  # ["company_name" , "year" , "topics"]
 
 # Max number of personas to create
 MAX_PERSONAS_GENERATED = 4

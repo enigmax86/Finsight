@@ -58,6 +58,8 @@ else:
 
     graph.add_edge(START, "retriever")
 
+
+
 if WORKFLOW_SETTINGS["grade_documents"]:
     graph.add_node(nodes.grade_documents.__name__, nodes.grade_documents)
 
