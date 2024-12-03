@@ -130,8 +130,8 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
             metadata, metadata_filters
         )
 
-        source_files=state.get('query_path',['data/AMZN.pdf'])
-        #source_files=state.get('query_path',[])
+        
+        source_files=state.get('query_path',[])
         if(source_files):
             source_file_str=' && ('
             for index,path in enumerate(source_files):
@@ -263,8 +263,8 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
         else:
             formatted_metadata += "is_table_value == `False` && table == `False`"
     
-    source_files=state.get('query_path',['data/AMZN.pdf'])
-    #source_files=state.get('query_path',[])
+    
+    source_files=state.get('query_path',[])
 
     if(source_files):
         source_file_str=' && ('
