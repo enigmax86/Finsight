@@ -120,8 +120,8 @@ WORKFLOW_SETTINGS = {
 #     'START' : True , # Always True
 #     'check_safety': False ,
 #     # 'process_query' : False ,
-#     'combine_conversation_history_v2' : True ,
-#     'combine_conversation_history' : True ,
+    # 'combine_conversation_history_v2' : True ,
+    # 'combine_conversation_history' : True ,
 #     'refine_query' : True ,
 #     'ask_clarifying_questions' : False ,
 #     'identify_missing_reports' : False ,
@@ -163,7 +163,8 @@ WORKFLOW_SETTINGS = {
 LOGGING_SETTINGS = {
     "START": True,  # Always True
     "check_safety": True,
-    "process_query": True,
+    'combine_conversation_history_v2' : True ,
+    'combine_conversation_history' : True ,
     "refine_query": True,
     "ask_clarifying_questions": True,
     "identify_missing_reports": True,
