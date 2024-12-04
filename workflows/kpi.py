@@ -3,7 +3,7 @@ from langgraph.graph import StateGraph, START, END
 import state
 from nodes import kpi as kpis_nodes
 
-graph = StateGraph(state.OverallState)
+graph = StateGraph(state.KPIState)
 
 # fmt: off
 graph.add_node(kpis_nodes.get_required_kpis.__name__, kpis_nodes.get_required_kpis)

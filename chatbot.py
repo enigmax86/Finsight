@@ -181,44 +181,48 @@ def chatbot():
                             f"{i}: {option['company_name']} ({option['filing_year']})"
                         )
 
-                # Get the user input as a number
-                selected_option = int(input("Enter the option number: ")) - 1
+                    # Get the user input as a number
+                    selected_option = int(input("Enter the option number: ")) - 1
 
-                # Validate the input and fetch the selected item
-                if 0 <= selected_option < len(options):
-                    analysis_subject = options[selected_option]
+                    # Validate the input and fetch the selected item
+                    if 0 <= selected_option < len(options):
+                        analysis_companies_by_year = options[selected_option]
 
-                    analysis_suggestions = state.get("analysis_suggestions", None)
-                    if analysis_suggestions is None:
-                        analysis_suggestions = get_all_available_financial_analyses()
+                        analysis_suggestions = state.get("analysis_suggestions", None)
+                        if analysis_suggestions is None:
+                            analysis_suggestions = (
+                                get_all_available_financial_analyses()
+                            )
 
-                    # Let the user choose the type of analysis to run
-                    idx = list(range(1, len(analysis_suggestions) + 1))
-                    analysis_options = "\n".join(
-                        [
-                            f"({i}) {option}"
-                            for i, option in zip(idx, analysis_suggestions)
-                        ]
-                    )
-                    analysis_topics = (
-                        input(
-                            f"Select the type of analysis you want to get done:\n{analysis_options}\nChoose any options: "
+                        # Let the user choose the type of analysis to run
+                        idx = list(range(1, len(analysis_suggestions) + 1))
+                        analysis_options = "\n".join(
+                            [
+                                f"({i}) {option}"
+                                for i, option in zip(idx, analysis_suggestions)
+                            ]
                         )
-                        .replace(" ", "")
-                        .split(",")
-                    )
-                    analysis_topics = [
-                        analysis_suggestions[int(i) - 1].lower()
-                        for i in analysis_topics
-                    ]
+                        analysis_topics = (
+                            input(
+                                f"Select the type of analysis you want to get done:\n{analysis_options}\nChoose any options: "
+                            )
+                            .replace(" ", "")
+                            .split(",")
+                        )
+                        analysis_topics = [
+                            analysis_suggestions[int(i) - 1].lower()
+                            for i in analysis_topics
+                        ]
 
-                    app.update_state(
-                        thread,
-                        {
-                            "analyses_to_be_done": analysis_topics,
-                            "analysis_subject": [analysis_subject],
-                        },
-                    )
+                        app.update_state(
+                            thread,
+                            {
+                                "analyses_to_be_done": analysis_topics,
+                                "analysis_companies_by_year": [
+                                    analysis_companies_by_year
+                                ],
+                            },
+                        )
 
             for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 print("#4", app.get_state(thread).next)
@@ -234,11 +238,11 @@ def chatbot():
             if inp.lower() not in ["y", "yes"]:
                 break
 
-        #     last_state = next(app.get_state_history(thread))
-        #     overall_retries = last_state.values.get("overall_retries", 0)
-        #     if overall_retries >= config.MAX_RETRIES:
-        #         print("Max retries exceeded! Exiting...")
-        #         break
+            #     last_state = next(app.get_state_history(thread))
+            #     overall_retries = last_state.values.get("overall_retries", 0)
+            #     if overall_retries >= config.MAX_RETRIES:
+            #         print("Max retries exceeded! Exiting...")
+            #         break
 
             to_restart_from = app.update_state(
                 last_state.config,
