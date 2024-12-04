@@ -334,6 +334,7 @@ class InternalRAGState(TypedDict):
     documents_after_metadata_filter: List[
         Document
     ]  # Retains docs after metadata filtering
+    documents_with_kv: List[Document]  # Retains docs with key value pairs
     fallback_qq_retriever: bool
     combined_documents: Annotated[
         List[Document], operator.add
