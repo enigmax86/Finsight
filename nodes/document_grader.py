@@ -26,12 +26,19 @@ class DocumentGraderInput(BaseModel):
     document: str
 
 
-_system_prompt = """You are a grader assessing relevance of a retrieved document to a user question. \n 
-    If the document contains keyword(s) or semantic meaning related to the user question, grade it as relevant. \n
-    It does not need to be a stringent test. The goal is to filter out erroneous retrievals. \n
-    While (irrelevant documents marked as relevant) are acceptable, (relevant documents marked as irrelevant) must be avoided at all costs.\n
-    Provide a simple binary score: "yes" for relevant and "no" for irrelevant.\n
-    Give a binary score 'yes' or 'no' score to indicate whether the document is relevant to the question."""
+_system_prompt = """You are a grader assessing relevance of a retrieved document to a user question. 
+    - Consider a document relevant if it contains substantial information that can help answer the question.
+    - For fact-based queries, look for potential information even in large tables or lengthy documents.
+    - Be inclusive in your assessment - err on the side of keeping potentially useful documents.
+    - Extract partial relevance - a document doesn't need to contain the ENTIRE answer to be considered relevant.
+    - Look for keywords, semantic meaning, and potential information sources.
+    
+    Provide a score:
+    - 'yes' if the document contains ANY potentially useful information
+    - 'no' only if the document is clearly unrelated or irrelevant
+    
+    Remember: It's better to include a marginally relevant document than to exclude a potentially useful one."""
+
 grade_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt),
