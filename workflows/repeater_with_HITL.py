@@ -16,7 +16,7 @@ from nodes.question_decomposer import (
     check_sufficient,
 )
 from .rag_e2e import rag_e2e
-from nodes.question_decomposer import question_combiner_v2
+
 from state import QuestionNode
 from utils import send_logs
 from config import LOGGING_SETTINGS
