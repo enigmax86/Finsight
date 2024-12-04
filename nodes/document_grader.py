@@ -84,20 +84,25 @@ def grade_documents(state: state.InternalRAGState):
     # import uuid , nodes 
     id = str(uuid.uuid4())
     child_node = nodes.grade_documents.__name__ + "//" + id
+    prev_node_rewrite = child_node
     parent_node = state.get("prev_node" , "START")
+    if parent_node == "":
+        parent_node = "START"
     log_tree = {}
+
+    if not LOGGING_SETTINGS['grade_documents'] :
+        child_node = parent_node  
+    
     log_tree[parent_node] = [child_node]
     ######
 
     ##### Server Logging part
 
-    if not LOGGING_SETTINGS['grade_documents']:
-        child_node = parent_node  
-
     output_state = {
         "documents": filtered_docs,
         "irrelevancy_reason": concatenated_reasons,
         "doc_grading_retries": doc_grading_retries + 1,
+        "prev_node_rewrite" : prev_node_rewrite , 
         "prev_node" : child_node,
         "log_tree" : log_tree ,
     }

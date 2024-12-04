@@ -10,7 +10,7 @@ import sys
 initial_input = {
     "question": "What was the revenue of google in 2022 ?",
     "analyses_to_be_done" : ["SWOT analysis"],
-    "analysis_subject" : [{"company_name": "alphabet", "filing_year" : "2022", }]
+    "analysis_companies_by_year" : [{"company_name": "alphabet", "filing_year" : "2022", }]
 }
 
 res = kpi_workflow.invoke(initial_input)
