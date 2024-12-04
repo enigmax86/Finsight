@@ -191,6 +191,10 @@ class KPIState(TypedDict):
     analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
     analyses_values: list[dict[str, Any]]
     final_answer: str
+    prev_node : str 
+    log_tree: Annotated[
+        Dict[str, List[str]], add_child_to_node
+    ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
 
 
 class OverallState(TypedDict):

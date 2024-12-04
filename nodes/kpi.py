@@ -15,6 +15,7 @@ from nodes.missing_reports import company_year_extractor
 from utils import send_logs , log_message
 from config import LOGGING_SETTINGS
 import uuid
+import config
 
 
 class Value(BaseModel):
@@ -57,62 +58,62 @@ def _get_required_value(input: dict[str, str]):
     question = f"What is the {input['key']} for {input['company_name']} in the year {input['year']}?"
 
     docs = []
-    metadata_text = "table == `False`"
-    metadata_table = "table == `True`"
-    metadata_kv = "is_table_value == `True`"
-    metadata = {"company_name": input["company_name"], "year": input["year"]}
-    formatted_metadata = nodes.convert_metadata_to_jmespath(
-        metadata, ["company_name", "year"]
-    )
+    # metadata_text = "table == `False`"
+    # metadata_table = "table == `True`"
+    # metadata_kv = "is_table_value == `True`"
+    # metadata = {"company_name": input["company_name"], "year": input["year"]}
+    # formatted_metadata = nodes.convert_metadata_to_jmespath(
+    #     metadata, ["company_name", "year"]
+    # )
 
-    if formatted_metadata:
-        metadata_text += f" && {formatted_metadata}"
-        metadata_table += f" && {formatted_metadata}"
-        metadata_kv += f" && {formatted_metadata}"
-    else:
-        metadata_text += " && is_table_value == `False`"
-        metadata_kv += " && table == `False`"
-    if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:
-        with concurrent.futures.ThreadPoolExecutor() as executor:
-            future_text = executor.submit(
-                retriever_helper,
-                retriever,
-                question,
-                config.NUM_DOCS_TO_RETRIEVE,
-                metadata_text,
-            )
-            future_table = executor.submit(
-                retriever_helper,
-                retriever,
-                question,
-                config.NUM_DOCS_TO_RETRIEVE_TABLE,
-                metadata_table,
-            )
-            future_kv = executor.submit(
-                retriever_helper,
-                retriever,
-                question,
-                config.NUM_DOCS_TO_RETRIEVE_KV,
-                metadata_kv,
-            )
-            docs += future_text.result() + future_table.result() + future_kv.result()
-    else:
-        with concurrent.futures.ThreadPoolExecutor() as executor:
-            future_text_table = executor.submit(
-                retriever_helper,
-                retriever,
-                question,
-                config.NUM_DOCS_TO_RETRIEVE,
-                formatted_metadata,
-            )
-            future_kv = executor.submit(
-                retriever_helper,
-                retriever,
-                question,
-                config.NUM_DOCS_TO_RETRIEVE_KV,
-                metadata_kv,
-            )
-            docs += future_text_table.result() + future_kv.result()
+    # if formatted_metadata:
+    #     metadata_text += f" && {formatted_metadata}"
+    #     metadata_table += f" && {formatted_metadata}"
+    #     metadata_kv += f" && {formatted_metadata}"
+    # else:
+    #     metadata_text += " && is_table_value == `False`"
+    #     metadata_kv += " && table == `False`"
+    # if config.WORKFLOW_SETTINGS["with_table_for_quant_qual"]:
+    #     with concurrent.futures.ThreadPoolExecutor() as executor:
+    #         future_text = executor.submit(
+    #             retriever_helper,
+    #             retriever,
+    #             question,
+    #             config.NUM_DOCS_TO_RETRIEVE,
+    #             metadata_text,
+    #         )
+    #         future_table = executor.submit(
+    #             retriever_helper,
+    #             retriever,
+    #             question,
+    #             config.NUM_DOCS_TO_RETRIEVE_TABLE,
+    #             metadata_table,
+    #         )
+    #         future_kv = executor.submit(
+    #             retriever_helper,
+    #             retriever,
+    #             question,
+    #             config.NUM_DOCS_TO_RETRIEVE_KV,
+    #             metadata_kv,
+    #         )
+    #         docs += future_text.result() + future_table.result() + future_kv.result()
+    # else:
+    #     with concurrent.futures.ThreadPoolExecutor() as executor:
+    #         future_text_table = executor.submit(
+    #             retriever_helper,
+    #             retriever,
+    #             question,
+    #             config.NUM_DOCS_TO_RETRIEVE,
+    #             formatted_metadata,
+    #         )
+    #         future_kv = executor.submit(
+    #             retriever_helper,
+    #             retriever,
+    #             question,
+    #             config.NUM_DOCS_TO_RETRIEVE_KV,
+    #             metadata_kv,
+    #         )
+    #         docs += future_text_table.result() + future_kv.result()
 
     # If no docs were retrieved, retrieve again without metadata
     if len(docs) == 0:
@@ -158,6 +159,8 @@ def get_required_kpis(state: state.KPIState):
     id = str(uuid.uuid4())
     child_node = "get_required_kpis" + "//" + id
     parent_node = state.get("prev_node" , "START")
+    if parent_node == "":
+        parent_node = "START"
     log_tree = {}
 
     if not LOGGING_SETTINGS['get_required_kpis']:
@@ -170,6 +173,8 @@ def get_required_kpis(state: state.KPIState):
 
     output_state = {
         "analyses_kpis_by_company_year": analyses_kpis,
+        "prev_node" : child_node ,
+        "log_tree" : log_tree , 
     }
 
     send_logs(
@@ -237,6 +242,8 @@ def get_required_values(state: state.KPIState):
     id = str(uuid.uuid4())
     child_node = "get_required_values" + "//" + id
     parent_node = state.get("prev_node" , "START")
+    if parent_node == '':
+        parent_node = "START"
     log_tree = {}
 
     if not LOGGING_SETTINGS['get_required_values']:
@@ -259,6 +266,8 @@ def get_required_values(state: state.KPIState):
             if value.value is not None and value.value != "None"
         ],
         "analyses_kpis_by_company_year": kpis_by_company_year,
+        "prev_node" : child_node ,
+        "log_tree" : log_tree , 
     }
 
     send_logs(
@@ -313,28 +322,28 @@ def calculate_kpis_for_company_year(kpis, values, company_name, year):
             "calculated_kpis": calculated_kpis,
         }
     
-    ###### log_tree part
-    # import uuid , nodes 
-    id = str(uuid.uuid4())
-    child_node = "calculate_kpis_for_company_year" + "//" + id
-    parent_node = state.get("prev_node" , "START")
-    log_tree = {}
-    log_tree[parent_node] = [child_node]
-    ######
+    # ###### log_tree part
+    # # import uuid , nodes 
+    # id = str(uuid.uuid4())
+    # child_node = "calculate_kpis_for_company_year" + "//" + id
+    # parent_node = state.get("prev_node" , "START")
+    # log_tree = {}
+    # log_tree[parent_node] = [child_node]
+    # ######
 
     ##### Server Logging part
 
-    if not LOGGING_SETTINGS['calculate_kpis_for_company_year']:
-        child_node = parent_node  
+    # if not LOGGING_SETTINGS['calculate_kpis_for_company_year']:
+    #     child_node = parent_node  
     
-    send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
-    )
+    # send_logs(
+    #     parent_node = parent_node , 
+    #     curr_node= child_node , 
+    #     child_node=None , 
+    #     input_state=state , 
+    #     output_state=output_state , 
+    #     text=child_node.split("//")[0] ,
+    # )
     
     return output_state
 
@@ -361,6 +370,8 @@ def calculate_kpis(state: state.KPIState):
     id = str(uuid.uuid4())
     child_node = "calculate_kpis" + "//" + id
     parent_node = state.get("prev_node" , "START")
+    if parent_node == '':
+        parent_node = "START"
     log_tree = {}
 
     if not LOGGING_SETTINGS['calculate_kpis']:
@@ -373,6 +384,8 @@ def calculate_kpis(state: state.KPIState):
 
     output_state = {
         "analyses_kpis_by_company_year_calculated": results,
+        "prev_node" : child_node ,
+        "log_tree" : log_tree , 
     }
 
 
@@ -445,6 +458,7 @@ def generate_answer_from_kpis(state: state.KPIState)->state.OverallState:
         {
             "question": f"Analyze the financial performance of {companies_and_years} on the basis of the given KPIs.",
             "kpis": kpis,
+            
         }
     )
 
@@ -453,6 +467,8 @@ def generate_answer_from_kpis(state: state.KPIState)->state.OverallState:
     id = str(uuid.uuid4())
     child_node = "generate_answer_from_kpis" + "//" + id
     parent_node = state.get("prev_node" , "START")
+    if parent_node == '':
+        parent_node = "START"
     log_tree = {}
 
     if not LOGGING_SETTINGS['generate_answer_from_kpis']:
@@ -465,6 +481,8 @@ def generate_answer_from_kpis(state: state.KPIState)->state.OverallState:
 
     output_state = {
         "partial_answer": res,
+        "prev_node" : child_node ,
+        "log_tree" : log_tree , 
     }
 
 
