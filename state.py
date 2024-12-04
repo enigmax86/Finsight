@@ -20,10 +20,10 @@ class QuestionNode:
         self.children = []
         self.citations = []
         self.child_citations = []  # New field for child citations
-        self.log_tree = {} 
-        self.child_logs = []  
+        self.log_tree = {}
+        self.child_logs = []
 
-    def add_child(self, child: 'QuestionNode'):
+    def add_child(self, child: "QuestionNode"):
         self.children.append(child)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -40,7 +40,7 @@ class QuestionNode:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'QuestionNode':
+    def from_dict(cls, data: Dict[str, Any]) -> "QuestionNode":
         """Reconstruct a QuestionNode from a dictionary."""
         node = cls(
             parent_question=data.get("parent_question"),
@@ -51,10 +51,15 @@ class QuestionNode:
         node.child_answers = data.get("child_answers", [])
         node.children = [cls.from_dict(child) for child in data.get("children", [])]
         node.citations = data.get("citations", [])
-        node.child_citations = data.get("child_citations", [])  # Deserialize child_citations
+        node.child_citations = data.get(
+            "child_citations", []
+        )  # Deserialize child_citations
         return node
 
-def merge_question_dicts(existing_node: Dict[str, Any], new_node: Dict[str, Any]) -> Dict[str, Any]:
+
+def merge_question_dicts(
+    existing_node: Dict[str, Any], new_node: Dict[str, Any]
+) -> Dict[str, Any]:
     if existing_node is None:
         return new_node
 
@@ -109,7 +114,10 @@ def merge_question_dicts(existing_node: Dict[str, Any], new_node: Dict[str, Any]
 
     return existing_node
 
-def add_child_to_node(existing_log_tree: Dict[str, List[str]], new_log_tree: Dict[str, List[str]]) -> Dict[str, List[str]]:
+
+def add_child_to_node(
+    existing_log_tree: Dict[str, List[str]], new_log_tree: Dict[str, List[str]]
+) -> Dict[str, List[str]]:
     """
     Adds a child node to the given parent node in the log_tree.
     If the parent node doesn't exist, it creates the entry with the child.
@@ -119,7 +127,7 @@ def add_child_to_node(existing_log_tree: Dict[str, List[str]], new_log_tree: Dic
         new_log_tree: Dict[str, List[str]]
     """
     # Create a copy of the first dictionary to avoid modifying it in place
-    log_message(f"existing log tree 2 : {existing_log_tree}" , 1 )
+    log_message(f"existing log tree 2 : {existing_log_tree}", 1)
 
     updated_log_tree = existing_log_tree.copy()
     # Iterate through the second dictionary and merge
@@ -134,9 +142,13 @@ def add_child_to_node(existing_log_tree: Dict[str, List[str]], new_log_tree: Dic
             # If the key doesn't exist, create a new entry with the value
             updated_log_tree[key] = value
 
-    log_message(f"existing log tree : {existing_log_tree} , new_log_tree : {new_log_tree} , \n\n updated_log_tree : {updated_log_tree} " , 1)
+    log_message(
+        f"existing log tree : {existing_log_tree} , new_log_tree : {new_log_tree} , \n\n updated_log_tree : {updated_log_tree} ",
+        1,
+    )
     return updated_log_tree
     # return updated_log_tree
+
 
 class KPIState(TypedDict):
     analysis_suggestions: List[
@@ -150,10 +162,11 @@ class KPIState(TypedDict):
     analyses_kpis_by_company_year: list[dict[str, Any]]
     analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
     analyses_values: list[dict[str, Any]]
+    final_answer: str
 
 
 class OverallState(TypedDict):
-    user_id:str
+    user_id: str
     messages: Annotated[List[str], operator.add]
     question: str
     follow_up_questions: List[str]
@@ -163,8 +176,6 @@ class OverallState(TypedDict):
     combined_documents: Annotated[List[Document], operator.add]
     missing_company_year_pairs: List[dict]
     reports_to_download: List[dict]
-
-    partial_answer: Annotated[List[str],operator.add]
 
     db_state: List[dict]
 
@@ -183,10 +194,10 @@ class OverallState(TypedDict):
     critic_counter: int
     decomposed_answers: Annotated[List[str], operator.add]
 
-    question_tree: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
-    question_tree_1: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
-    question_tree_2: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
-    question_tree_3: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
+    question_tree: Annotated[Optional[Dict[str, Any]], merge_question_dicts]
+    question_tree_1: Annotated[Optional[Dict[str, Any]], merge_question_dicts]
+    question_tree_2: Annotated[Optional[Dict[str, Any]], merge_question_dicts]
+    question_tree_3: Annotated[Optional[Dict[str, Any]], merge_question_dicts]
     qa_pairs: Annotated[List[str], operator.add]
     question_store: Annotated[List[str], operator.add]
     subquestion_store: Annotated[List[str], operator.add]
@@ -203,6 +214,7 @@ class OverallState(TypedDict):
     # analyses_kpis_by_company_year: list[dict[str, Any]]
     # analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
     # analyses_values: list[dict[str, Any]]
+    kpi_answer: str
 
     clarifying_questions: Annotated[List[Dict], operator.add]
     clarifications: List[Dict]
@@ -217,35 +229,35 @@ class OverallState(TypedDict):
     urls: List[str]
     prev_node: str
     # combined_logs :
-    log_tree: Annotated[Dict[str, List[str]] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
+    log_tree: Annotated[
+        Dict[str, List[str]], add_child_to_node
+    ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
     combined_metadata: List[Dict]
 
     overall_retries: int
 
-    #File paths for retreival filtering
-    query_path:List[str]
+    # File paths for retreival filtering
+    query_path: List[str]
 
-    #frontend variables
+    # frontend variables
     message_id: str
     chat_id: str
     space_id: str
 
 
-
-
 class InternalRAGState(TypedDict):
     ## Ques
-    user_id:str
+    user_id: str
     original_question: str
     question: str
-    category: Literal['Quantitative', 'Qualitative']
+    category: Literal["Quantitative", "Qualitative"]
     decomposed_answers: Annotated[List[str], operator.add]
     question_group: Annotated[List[str], operator.add]
     question_group_id: str
-    question_tree: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
-    question_tree_1: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
-    question_tree_2: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
-    question_tree_3: Annotated[Optional[Dict[str,Any]], merge_question_dicts]
+    question_tree: Annotated[Optional[Dict[str, Any]], merge_question_dicts]
+    question_tree_1: Annotated[Optional[Dict[str, Any]], merge_question_dicts]
+    question_tree_2: Annotated[Optional[Dict[str, Any]], merge_question_dicts]
+    question_tree_3: Annotated[Optional[Dict[str, Any]], merge_question_dicts]
     analysis_question_groups: List[str]
     expanded_question: str
     analysis_subquestions: Annotated[List[str], operator.add]
@@ -257,8 +269,8 @@ class InternalRAGState(TypedDict):
     metadata: dict
     formatted_metadata: str
     metadata_filters: List[str]  #  [ company_name , year , topics , ]
-    #Query path for filtering
-    query_path:List[str]
+    # Query path for filtering
+    query_path: List[str]
 
     ## Answer
     answer: str
@@ -296,11 +308,9 @@ class InternalRAGState(TypedDict):
     urls: List[str]
     web_searched: bool
     image_url: str
-    log_tree: Annotated[Dict[str, List[str]] , add_child_to_node ]# [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
-    
-
-    
-
+    log_tree: Annotated[
+        Dict[str, List[str]], add_child_to_node
+    ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
 
 
 class QuestionDecomposer(TypedDict):
