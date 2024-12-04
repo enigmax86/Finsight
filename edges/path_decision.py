@@ -1,36 +1,41 @@
-import state, nodes
-from langgraph.graph import END
+import state
 from utils import log_message
 
+import os
 
-def path_decided(state: state.OverallState):
+def is_folder_empty(folder_path):
+    if not os.path.exists(folder_path):
+        print(f"The folder '{folder_path}' does not exist.")
+        return False
+    if not os.path.isdir(folder_path):
+        print(f"The path '{folder_path}' is not a folder.")
+        return False
+    return len(os.listdir(folder_path)) == 0
+
+def decide_path(state: state.OverallState):
+    log_message("----DECIDING PATH 1----")
     path_decided = state["path_decided"]
-    if state["final_answer"] == "Generate from context":
-        log_message("Can be answered from old context")
-        return nodes.general_llm.__name__
+    if is_folder_empty("data") or path_decided == "general":
+        log_message("---SENDING QUERY TO GENERAL MODULE---")
+        return "general"
     if path_decided == "web":
         log_message("---SENDING QUERY TO WEB SEARCH MODULE---")
-        return "web_path"
-    elif path_decided == "general":
-        log_message("---SENDING QUERY TO QUESTION-ANSWERING MODULE---")
-        return nodes.general_llm.__name__
-    elif path_decided == "simple_financial":
-        log_message("---SIMPLE FINANCIAL---")
-        return nodes.ask_clarifying_questions.__name__ if state.get("fast_vs_slow","slow")=="slow" else "rag"
+        return "web"
     else:
         log_message("---SENDING QUERY TO FINANCIAL MODULE---")
-        return nodes.ask_clarifying_questions.__name__
-    
-def path_decided_post_clarification(state:state.OverallState):
+        return "ask_questions"
+
+
+def decide_path_post_clarification(state: state.OverallState):
     path_decided = state["path_decided"]
+    log_message("----DECIDING PATH POST CLARIFICATION----")
+    log_message(f"Path Decided:  {path_decided} | state['final_answer'] : {state['final_answer']}" , 1)
     if state["final_answer"] == "Generate from context":
         log_message("Can be answered from old context")
-        return nodes.general_llm.__name__
+        return "direct"
     if path_decided == "simple_financial":
         return "rag"
-    if path_decided =="complex_financial":
-        return nodes.decompose_question_v2.__name__
-    if path_decided =="analysis":
-        return "analysis"
-    if path_decided == "persona":
+    if path_decided == "complex_financial":
+        return "decomposed_rag"
+    if path_decided == "reason":
         return "persona"

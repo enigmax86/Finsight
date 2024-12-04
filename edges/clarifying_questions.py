@@ -1,12 +1,16 @@
 import state, nodes
 
+
 def refine_query_or_not(state: state.OverallState):
     clarifying_questions = state["clarifying_questions"]
-    if not clarifying_questions:
-        return nodes.decompose_question_v2.__name__
+    if (
+        not clarifying_questions
+        or clarifying_questions[-1]["question_type"] == "none"
+        or len(clarifying_questions) > 3
+    ):
+        return "no"
     else:
-        return nodes.refine_query.__name__
-
+        return "yes"
 
 
 # TODO: What if the user response is like "No Analysis" for the analysis suggested?
@@ -17,4 +21,3 @@ def check_query_type(state: state.OverallState):
         return nodes.decompose_question_v2.__name__
     else:
         return nodes.create_persona.__name__
-

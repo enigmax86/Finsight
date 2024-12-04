@@ -26,3 +26,6 @@ numexpr
 e2b_code_interpreter
 anthropic
 instructor
+langchain-google-community
+bs4
+pdfkit

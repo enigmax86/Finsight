@@ -1,21 +1,48 @@
 from pydantic import BaseModel, Field, root_validator
 from typing import Optional
 from langchain.prompts import ChatPromptTemplate
+from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.messages import AIMessage
+from langchain_core.messages import SystemMessage, HumanMessage
 
-import state
+import state, config , nodes
 from llm import llm
-from utils import log_message
+import uuid
+from utils import log_message , send_logs , tree_log
+from config import LOGGING_SETTINGS
 
 
-basic_citation_prompt = ChatPromptTemplate.from_template(
+
+def remove_unnecessary_metadata_for_generation(docs: list[Document]) -> list[Document]:
     """
-You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
+    Remove unnecessary metadata from the document for generation.
+    """
+    for doc in docs:
+        for key in config.WORKFLOW_SETTINGS[
+            "field_to_ignore_from_metadata_for_generation"
+        ]:
+            doc.metadata.pop(key, None)
+    return docs
+
+
+def remove_unnecessary_metadata_for_generation(docs: list[Document]) -> list[Document]:
+    """
+    Remove unnecessary metadata from the document for generation.
+    """
+    for doc in docs:
+        for key in config.WORKFLOW_SETTINGS[
+            "field_to_ignore_from_metadata_for_generation"
+        ]:
+            doc.metadata.pop(key, None)
+    return docs
+
+
+basic_citation_prompt = """
+You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know. You are also provided an image which the user has uploaded and may or may not be relevant to the question.
 
 - Provide clear and concise answers.
 - Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.                                                          
-- Do not hallucinate. 
+- Do not hallucinate ( Make sure that you use the exact values from the context in the generated answer always. You can't afford a mistake here )
 - If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
 - Use inline citations in the text (e.g., [[1/<filename.txt>/<page_no.>]], [[2/<filename2.txt/<page_no2.>]], etc.) to refer to specific sources in the citation list.
 - In the citations list make sure to include the parent document (PDF) title and page number
@@ -24,16 +51,7 @@ Sources : ( [1] Parent Document Title, path to the document , Page Number )
 
 Make sure to include the actual filename , filepath , page number and not just this string. 
 
-Question: {question}
-
-Context: {context}
-
-Answer: 
 """
-)
-
-rag_chain_basic = basic_citation_prompt | llm | StrOutputParser()
-
 
 def generate_answer(state: state.InternalRAGState):
     """
@@ -41,9 +59,28 @@ def generate_answer(state: state.InternalRAGState):
     """
 
     log_message("---GENERATE---")
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
     documents = state["documents"]
+    image_url = state.get("image_url", "")
 
+    chat_prompt_template = ChatPromptTemplate.from_messages(
+        messages=[
+            SystemMessage(content=basic_citation_prompt),
+            HumanMessage(
+                content=[
+                    {
+                        "type": "text",
+                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)}",
+                    },
+                    {"type": "text", "text": f"Question: {question}"},
+                ]
+            ),
+        ]
+    )
+
+    # print(chat_prompt_template)
+    rag_chain_basic = chat_prompt_template | llm | StrOutputParser()
+    # print(rag_chain_basic)
     # RAG generation
     answer: str = rag_chain_basic.invoke({"context": documents, "question": question})
     return {"answer": answer, "citation": []}
@@ -109,8 +146,7 @@ class WebAnswerOutput(BaseModel):
     )
 
 
-prompt = ChatPromptTemplate.from_template(
-    """You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
+ans_with_structured_citations_prompt = """You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know. You are also provided an image which the user has uploaded and may or may not be relevant to the question.
 
 **Instructions:**
 - Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.  
@@ -121,7 +157,8 @@ prompt = ChatPromptTemplate.from_template(
     - "file_name" : Exact Name of the PDF file or document. ( Never create hypothetical or artificial name )
     - "file_path": Exact Path of the PDF file or document.  ( Never create hypothetical or artificial file name )
 3. Do not hallucinate. 
-4. If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
+4. Never use relative terms for year reference like last year , next year in answer . Use absolute year number references. 
+5. If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
 **Output Format:**
 {{
   "main_answer": "<Main Answer>",
@@ -136,13 +173,7 @@ prompt = ChatPromptTemplate.from_template(
   ]
 }}
 
-Question: {question}
-
-Context: {context}
-
-Answer: """
-)
-rag_chain = prompt | llm.with_structured_output(GeneratedAnswerOutput)
+"""
 
 
 def generate_answer_with_citation_state(state: state.InternalRAGState):
@@ -150,23 +181,100 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     Generates the answer based on the documents and the question present in the state.
     Returns structured output.
     """
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
     documents = state["documents"]
+    image_url = state.get("image_url", "")
+    image_desc=state.get("image_desc","")
 
-    res: GeneratedAnswerOutput = rag_chain.invoke({"context": documents, "question": question})  # type: ignore
+    if image_url == "":
+        chat_prompt_template = ChatPromptTemplate.from_messages(
+            messages = [
+                SystemMessage(content=ans_with_structured_citations_prompt),
+                HumanMessage(content=[
+                    {
+                        "type": "text",
+                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)}",
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Question: {question}"
+                    }
+                ])
+            ]
+        )
+    else:
+        image_url = f"data:image/jpeg;base64,{image_url}"
+        chat_prompt_template = ChatPromptTemplate.from_messages(
+            messages = [
+                SystemMessage(content=ans_with_structured_citations_prompt),
+                HumanMessage(content=[
+                    {
+                        "type": "text",
+                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage description being shared may or may not be relevant to the question.",
+                    },
+                    {
+                        "type": "text",
+                        "text": {f"Image Description: {image_desc}"}
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Question: {question}"
+                    }
+                ])
+            ]
+        )
+    rag_chain = chat_prompt_template | llm.with_structured_output(GeneratedAnswerOutput)
+    res: GeneratedAnswerOutput = rag_chain.invoke({})  # type: ignore
 
-    state["answer"] = res.main_answer
+    doc_generated_answer = res.main_answer
+    answer = res.main_answer
     # if res.citations :
     if res.citations:
-        state["citations"] = [
+        citations = [
             citation.model_dump() for citation in res.citations
         ]  # Convert Citation objects to dictionaries
     else:
-        state["citations"] = []
-    # else :
-    #     state["citations"] = None
+        citations = []
+    for cit in citations:
+        cit["unique_id"] = str(uuid.uuid4())
 
-    return state
+
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.generate_answer_with_citation_state.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    # tree_log(f" tree_log_parent_node : {parent_node}" , 1)
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['generate_answer_with_citation_state'] or state.get("send_log_tree_logs" , "") == "False":
+        child_node = parent_node 
+    
+    log_tree[parent_node] = [child_node]
+    ######
+
+    
+    ##### Server Logging part
+    output_state = {
+        "answer" : answer ,
+        "doc_generated_answer" : doc_generated_answer ,
+        "citations" : citations ,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+    }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state
 
 
 class AnswerWithCitationOutput(BaseModel):
@@ -178,7 +286,7 @@ class AnswerWithCitationOutput(BaseModel):
 
 
 format1 = """
-Inline citations :  `[[<number>/<website_link>]]` ( <number> means sequencial numbering )
+Inline citations :  `[[<number>/<website_link>/<unique_id>]]` ( <number> means sequencial numbering )
 At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers. Each source should include:
    - Citation number ( matching the inline citation)
    - Title (Title of the article or page)
@@ -191,7 +299,7 @@ At the end of the answer, include a "Sources" section listing all the citations 
 """
 
 format2 = """
-Inline citations : `[[<number>/<file_name>/<page_number>]]` ( <number> means sequencial numbering )
+Inline citations : `[[<number>/<file_name>/<page_number>/<unique_id>]]` ( <number> means sequencial numbering )
 At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers. Each source should include:
    - Citation number (matching the inline citation).
    - File name. (exact file name)
@@ -226,8 +334,8 @@ Example 2 :
 
  [If there is a url in the citation then use format_for_web_sources]
  [Use format_from_document_sources: If there is no url in the citation which means the citation is from the ]
- \n Format_for_web_sources  : {format1} \n 
- \n Format_for_document_sources : {format2} \n
+ Format_for_web_sources  : {format1}
+ Format_for_document_sources : {format2}
 
 Ensure:
 - Inline citations are correctly numbered.
@@ -280,10 +388,40 @@ def append_citations(state: state.OverallState):
 
     # Invoke the LLM with the prompt
     result = citation_adder.invoke(input_data)
+    final_answer_with_citations = result.final_answer
 
-    state["final_answer_with_citations"] = result.final_answer
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.append_citations.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+    if not LOGGING_SETTINGS['append_citations']:
+        child_node = parent_node  
+    log_tree[parent_node] = [child_node]
+    ######
 
-    return state
+    ##### Server Logging part
+
+    output_state = { 
+        "final_answer_with_citations" : final_answer_with_citations ,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+        "combine_answer_parents" : child_node , 
+    }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state
 
 
 ## WEB ANSWER TEMPLATE
@@ -301,6 +439,8 @@ You are an assistant for question-answering tasks, and you can refer to the foll
     - "website" : exact website url from where context is retrived.
 3. Do not hallucinate. 
 4. If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
+5. Make sure you make things absolute in the final answer : Whenever you are generating answer with values which contain relative terms ( Eg : last year , previous year, next year) using the present year data of the context and make all those relative terms absolute specially in the case of years. 
+
 **Output Format:**
 {{
   "main_answer": "<Main Answer>",
@@ -331,17 +471,74 @@ def generate_web_answer(state: state.InternalRAGState):
     question_group_id = state.get("question_group_id", 1)
 
     # log_message("---GENERATE---",f"question_group{question_group_id}")
-    question = state["original_question"]
+    question = state.get("original_question",state["question"])
     documents = state["documents"]
 
+    if config.WORKFLOW_SETTINGS["with_site_blocker"]:
+        for doc in documents:
+            url = doc.metadata["url"]
+            if sum([allowed_url in url for allowed_url in state.get("urls", [])]) == 0:
+                documents.remove(doc)
+
     log_message(f"web_documents: {documents}", f"question_group{question_group_id}")
-    answer: str = rag_chain_web.invoke({"context": documents, "question": question})
+    res: WebAnswerOutput = rag_chain_web.invoke(
+        {
+            "context": remove_unnecessary_metadata_for_generation(documents),
+            "question": question,
+        }
+    )  # type: ignore
+
+    web_generated_answer = res.main_answer
+    answer = res.main_answer
+    citations = res.citations
+    res_citations = []
+    for cite in citations:
+        res_citations.append({"citation_content" : cite.citation_content , "title" : cite.title , "website" : cite.website,"unique_id":str(uuid.uuid4())})
     log_message(
-        f"-------FINAL ANSWER GENERATION--------\n------ {answer}",
+        f"-------FINAL ANSWER GENERATION--------\n------ {res}",
         f"question_group{question_group_id}",
     )
 
-    state["answer"] = answer.main_answer
-    state["citations"] = answer.citations
+    web_generated_answer = res.main_answer
+    answer = res.main_answer
+    citations = res.citations
 
-    return state
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.generate_web_answer.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['generate_web_answer'] or state.get("send_log_tree_logs" , "") == "False":
+        child_node = parent_node  
+        
+    log_tree[parent_node] = [child_node]
+    ######
+
+    
+    ##### Server Logging part
+
+
+
+    output_state = {
+        "web_generated_answer" : web_generated_answer , 
+        "answer" : answer ,
+        "citations" : citations ,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+    }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+
+    ######
+
+    return output_state

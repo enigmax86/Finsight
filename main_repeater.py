@@ -29,7 +29,8 @@ def chatbot():
             break
 
         # Input to the workflow
-        input_data = {"question": user_query}
+        input_data = {"question": user_query,
+                      "image_path": "./images/image3.jpeg"}
 
         # Run the workflow
         # log_message("---PROCESSING QUERY---")

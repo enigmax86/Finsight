@@ -159,6 +159,9 @@ These are some examples to show how to perform the above instruction:
 
 input: {"question": "Who was Albert Einstein and what is he best known for?", "answer": "He was a German-born theoretical physicist, widely acknowledged to be one of the greatest and most influential physicists of all time. He was best known for developing the theory of relativity, he also made important contributions to the development of the theory of quantum mechanics.", "sentences": {0: "He was a German-born theoretical physicist, widely acknowledged to be one of the greatest and most influential physicists of all time.", 1: "He was best known for developing the theory of relativity, he also made important contributions to the development of the theory of quantum mechanics."}}
 output: [{"sentence_index": 0, "simplified_sentences": ["Albert Einstein was a German-born theoretical physicist.", "Albert Einstein was widely acknowledged to be one of the greatest and most influential physicists of all time."]}, {"sentence_index": 1, "simplified_sentences": ["Albert Einstein was best known for developing the theory of relativity.", "Albert Einstein made important contributions to the development of the theory of quantum mechanics."]}]
+
+input: {"question": "How many authorized dealerships and agents did Volkswagen have as of December 31, 2023?", "answer": As of December 31, 2023, Volkswagen had 4,618 authorized dealerships and agents., "sentences": {0: 'As of December 31, 2023, Volkswagen had 4,618 authorized dealerships and agents.'}}
+output: [{"sentence_index": 0, "simplified_sentences": ["As of December 31, 2023, Volkswagen had a total of 4,618 authorized dealerships and agents."]}]
 """
 
 sentence_simplification_prompt = ChatPromptTemplate.from_messages(
@@ -193,6 +196,7 @@ class FaithfulnessVerdictOutput(BaseModel):
 
 faithfulness_verdict_system_prompt = """Your task is to judge the faithfulness of a series of statements based on a given context.
 For each statement you must return verdict as 1 if the statement can be directly inferred based on the context or 0 if the statement can not be directly inferred based on the context.
+While checking the numbers in the statements, you should allow for some margin of error. For example, if the context mentions that John is 25 years old, you should consider statements like "John is in his mid-twenties" or "John is around 25 years old" as faithful". Or if the context mentions a number as 4.5, you should consider statements like "around 5" or "less than 5" or "5" or "4" as faithful.
 
 These are some examples to show how to perform the above instruction:
 
@@ -201,6 +205,9 @@ output: [{"sentence": "John is majoring in Biology.", "reason": "John's major is
 
 input: {"context": "Photosynthesis is a process used by plants, algae, and certain bacteria to convert light energy into chemical energy.", "statements": ["Albert Einstein was a genius."]}
 output: [{"sentence": "Albert Einstein was a genius.", "reason":"The context and statement are unrelated", "verdict": 0}]
+
+input: {"context": In the 2023 financial reports, IBM's Consulting revenue was $19,985 million, reflecting a year-to-year percentage growth of 4.6%. For Google Cloud, the revenue for 2023 was $33,088 million, which represents a significant increase from $26,280 million in 2022, resulting in a percentage growth of approximately 25.5%., "statements": ["In 2023, IBM's Consulting revenue increased by 4.6% compared to the previous year.", 'Google Cloud revenues increased by 26% in 2023.']}
+output:[{"sentence": "In 2023, IBM's Consulting revenue increased by 4.6% compared to the previous year.", "reason": "The context explicitly states that IBM's Consulting revenue reflected a year-to-year percentage growth of 4.6%.", "verdict": 1}, {"sentence": "Google Cloud revenues increased by 26% in 2023.", "reason": "The context mentions that Google Cloud's revenue growth was approximately 25.5%, which is close to 26%. Therefore, this statement can be considered to be approximataly correct", "verdict": 1}]
 """
 
 faithfulness_verdict_prompt = ChatPromptTemplate.from_messages(

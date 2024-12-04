@@ -1,301 +1,353 @@
-from typing import List, Optional, Dict
+import json
+from typing import List, Optional
 from pydantic import BaseModel, Field
+from database import FinancialDatabase
 from langchain_core.prompts import ChatPromptTemplate
+import datetime
 
 import state
 from llm import llm
-from utils import log_message
+from utils import log_message , send_logs
+from config import LOGGING_SETTINGS
 
-from .KPIs import possible_KPIs
+with open("experiments/kpis/kpis.json") as f:
+    data = json.load(f)
+available_financial_analyses = "\n".join(
+    [f"\t{n+1}. {val['topic']}" for n, val in enumerate(data)]
+)
 
-KPIs = "\n".join([f"\t{n+1}. {k}" for n, k in enumerate(possible_KPIs.keys())])
+db = FinancialDatabase()
+company_year_data = ", ".join(
+    [
+        f"({d['company_name']}, {d['filing_year']})"
+        for d in db.get_all_company_year_pairs()
+    ]
+)
+
+today = datetime.date.today()
+today = today.strftime("%B %d, %Y")
 
 class ClarifyingQuestion(BaseModel):
-    """Generates clarifying questions based on the initial user query to help guide retrieval more effectively."""
+    """Generates a single clarifying question based on the initial user query, strictly ensuring the question is essential."""
 
-    clarifying_questions: Optional[List[str]] = Field(
+    question_type: str = Field(
+        ...,
+        description="The type of question to ask: 'multiple-choice', 'single-choice', or 'direct-answer'. If no question is needed, use 'none'.",
+    )
+    question: Optional[str] = Field(
         default=None,
-        description="Suggest specific clarifying questions to ask the user to refine the query before retrieval.",
+        description="The single clarifying question to ask the user. Leave null if no question is needed.",
     )
-
-class ClarifyingMCQ(BaseModel):
-    """Generates clarifying MCQ based on the initial user query to help guide retrieval more effectively."""
-    clarifying_mcq: Optional[List[Dict[str, str | List[str]]]] = Field(
-        default=[],
-        description="Suggest specific clarifying multiple correct answer type questions with options to ask the user to refine the query before retrieval.",
+    options: Optional[List[str]] = Field(
+        default=None,
+        description="List of options if the question is of type 'multiple-choice' or 'single-choice'. Leave null if not applicable.",
     )
 
 
 # System prompt for generating clarifying questions based on the initial query
-_system_prompt_for_clarify = """You are a query evaluator tasked with analyzing user queries related to 10-K reports for financial analysis. Your role is to identify potential ambiguities, incomplete aspects, or areas where additional clarification could improve the quality of information retrieval.  
+_system_prompt_for_clarify_strict = """
 
-If the user query is clear and specific, respond with an empty list indicating no clarifying questions.
+You are an advanced query evaluator specializing in financial analysis of 10-K reports. Your primary goal is to determine whether a user query requires clarification to ensure accurate and relevant retrieval of information.
 
-If the query is ambiguous or lacks necessary detail for effective information retrieval, respond with insightful and relevant clarifying questions, adhering to the following guidelines:  
-1. Suggest a **maximum of 1 clarifying question**.  
-2. Ensure the questions are **specific, non-redundant, and add value** to the query.  
-3. Avoid generic or unnecessary questions that might annoy the user.  
+---
 
-Your goal is to refine the query to ensure precise and actionable information retrieval while maintaining user satisfaction.  
+### Strict Instructions:
 
-    
-    Here are a few examples:
+1. If there is any potential ambiguity or missing detail, PROACTIVELY ASK clarifying questions. Ensure questions resolve ambiguity or fill gaps critical for accurate and complete information retrieval.
+2. If the query is sufficiently clear and actionable, respond with:
+  
+   {{
+       "question_type": "none",
+       "question": null,
+       "options": null
+   }}
+   
+3. If clarification is needed, select the most suitable question type:
+   - Direct Answer: For open-ended and user-specific clarifications (e.g., *"What time frame should the analysis cover?"*).
+   - Single Choice: When only one relevant option must be selected (e.g., *"Which year's filing should be analyzed?"*).
+   - Multiple Choice: For queries with multiple valid options (e.g., *"What aspects of the 10-K report should the analysis focus on?"*).
 
+---
+
+### Guidelines for Question Generation:
+- Necessity Check: Do not ask a question unless it is absolutely required to complete the retrieval task accurately. Every question must address a specific gap in the query.
+- Address Ambiguities Proactively: If any part of the query could be interpreted differently or leaves room for detail, ASK a question to refine the understanding.
+- Relevance: Ensure the question is directly tied to the context of financial analysis of 10-K reports.
+- Contextual Awareness: Consider available data (e.g., companies, years) to generate realistic options. 
+- Clarity & Precision: Frame questions in a manner that is specific, concise, and unambiguous, resembling how a financial expert would inquire.
+- Avoid Repetition: Do not repeat any question which has been clarified already. 
+
+### Guidelines for Option Creation (if the question is Single Choice or Multiple Choice):
+- Options: Ensure at least two options for Single Choice and at least three for Multiple Choice.
+- Relevance: Tailor options to the query's context to make them actionable.
+- Logical Organization: Arrange options in a logical sequence, such as by importance, chronological order, or category.
+- Avoid Generic Filler: Avoid generic options unless the context justifies it and it adds clarity.
+
+---
+
+### Examples:
+
+#### Example 1:
+User Query: *"What was Net income of Tesla in 2021 based on their 10-K filing?"*  
+Response:  
+{{
+    "question_type": "none",
+    "question": null,
+    "options": null
+}}
+---
+
+#### Example 2:
+User Query: *"Provide insights on the latest 10-K filing."*  
+Response:  
+{{
+    "question_type": "direct-answer",
+    "question": "Could you specify the company for which you need the latest 10-K filing analyzed?",
+    "options": null
+}}
+---
+
+#### Example 3:
+User Query: *"Explain the risk factors in latest financial report of Meta."*  
+Response:  
+{{
+    "question_type": "multiple-choice",
+    "question": "Which categories of risks in Meta's latest financial report are you most interested in?",
+    "options": ["Financial risks (e.g., revenue volatility)", "Technological risks (e.g., innovation or data security)", "Legal and regulatory risks (e.g., antitrust or privacy laws)", "Market competition risks (e.g., new entrants, competitors)"]
+}}
+---
+
+#### Example 4:
+User Query: *"What are the key governance practices in Apple's filings?""*  
+Response:  
+{{
+    "question_type": "multiple-choice",
+    "question": "Which specific governance practices in Apple's filings would you like to explore?",
+    "options": ["Board structure and composition", "Executive compensation and incentives", "Shareholder rights and voting mechanisms", "Diversity, equity, and inclusion initiatives"]
+}}
+---
+
+#### Example 5:
+User Query: *"Compare revenues of Meta and Google for the year 2020."*  
+Response:  
+{{
+    "question_type": "none",
+    "question": null,
+    "options": null
+}}
+---
+
+#### Example 6:
+User Query: *"Can you provide details about Meta's profitability for 2021?"*  
+Response:  
+{{
+    "question_type": "single-choice",
+    "question": "Which metric of profitability are you most interested in?",
+    "options": ["Net income", "Operating margin", "Gross margin", "Return on equity (ROE)"]
+}}
+---
+
+#### Example 7:
+User Query: *"What are Microsoft's key achievements in their 10-K?"*  
+Response:  
+{{
+    "question_type": "single-choice",
+    "question": "Which year's achievements would you like to focus on?",
+    "options": ["2020", "2021", "2022", "2023"]
+}}
+
+---
+
+#### Example 8:
+User Query: *"What are the takeaways from Google's latest filings?"*  
+Response:  
+{{
+    "question_type": "multiple-choice",
+    "question": "Which key takeaways from Google's filings would you like to focus on?",
+    "options": ["Financial performance (e.g., revenue, profit)", "Risk factors", "Market position and competition", "Governance practices"]
+}}
+
+---
+
+    Now, given the following user query, generate clarifying question as needed:"""
+
+
+_system_prompt_for_clarify_relaxed = """
+You are an advanced query evaluator specializing in financial analysis of 10-K reports. Your goal is to refine user queries by asking clarifying questions that enhance the accuracy, relevance, and depth of the final response. Your questioning approach reflects the thoughtful inquiry process of a professional financial analyst.
+
+---
+### Guidelines for Clarifying Questions:
+
+1. **Enhance Context**:  
+   If there are any ambiguities or missing details in the query, proactively ask a clarifying question that adds significant value to the query's context or ensures accurate retrieval. Avoid redundant or trivial questions. Examples of valuable clarifications include:
+   - Determining the scope of analysis (e.g., timeframe, company, specific metrics).
+   - Identifying focus areas (e.g., risk factors, revenue trends, governance practices).
+   - Understanding the type of analysis required (e.g., which liquidity or profitability metrics).
+
+2. **Research-Oriented Inquiry**:  
+   Frame questions that uncover key details a financial analyst would typically explore. For instance:
+   - Which specific time period should the analysis cover?
+   - Are there particular metrics or comparisons of interest?
+   - Should the focus be on a section of the 10-K (e.g., risk factors, financial highlights)?
+
+3. **Clarity & Relevance**:  
+   Questions must be concise, directly tied to the query, and focused on financial analysis. Do not ask general or unrelated questions.
+
+4. **Contextual Awareness**:  
+   - If the query involves vague terms like "latest," resolve ambiguity using today's date.
+   - Tailor your questions to align with the context of the query (e.g., known companies or available datasets).
+   - You would be provided a list of clarifying questions already clarified by the user, DO NOT REPEAT THEM.
+
+5. **Logical Options**:  
+   For Single Choice or Multiple Choice questions, ensure options are:
+   - Realistic and relevant (e.g., years, metrics, focus areas).
+   - Organized logically (e.g., by chronological order or importance).
+
+---
+
+### Types of Questions:
+- **Direct Answer**: For open-ended clarifications (e.g., "What time period should the analysis focus on?").  
+- **Single Choice**: When a single option needs to be specified (e.g., "Which company's 10-K filing should be analyzed?").  
+- **Multiple Choice**: For queries involving multiple valid options (e.g., "What aspects of the 10-K filing are of interest?").
+
+---
+
+### Examples:
 **Example 1:**
-**User Query:** *"What were the major risks highlighted in Tesla's 10-K filing?"*  
-**Response:** No clarifying questions
-
----
-
+**User Query:** *"What are the key insights from Tesla's latest 10-K?"*
+**Response:**
+{{
+    "question_type": "multiple-choice",
+    "question": "Which aspects of Tesla's latest 10-K are you most interested in?",
+    "options": ["Financial performance (e.g., revenue, profit)", "Risk factors", "Governance practices", "Market trends"]
+}}
 **Example 2:**
-**User Query:** *"Can you provide insights on Apple's revenue trends?"*  
-**Response:**  
-1. "Would you like the revenue trends to be analyzed for a specific time frame (e.g., year-on-year, quarterly)?"  
-2. "Are you interested in segment-wise revenue (e.g., product categories like iPhone, Mac, services)?"  
-3. "Do you want a comparison of Apple's revenue trends with its competitors or the industry average?"
-
----
-
+**User Query:** *"Explain Apple's governance practices in their 10-K filings."*
+**Response:**
+{{
+    "question_type": "single-choice",
+    "question": "Which governance practices of Apple are you interested in?",
+    "options": ["Board structure", "Executive compensation", "Shareholder rights", "Diversity and inclusion initiatives"]
+}}
 **Example 3:**
-**User Query:** *"How has Amazon's operating margin evolved over time?"*  
-**Response:**  
-1. "Over what time frame should the analysis focus (e.g., past 3 years, 5 years, or specific fiscal periods)?"  
-2. "Would you like the analysis segmented by business unit, such as AWS versus retail operations?"
-
----
-
+**User Query:** *"What was the net income of Meta in 2021?"*
+**Response:**
+{{
+    "question_type": "none",
+    "question": null,
+    "options": null
+}}
 **Example 4:**
-**User Query:** *"What is Microsoft's strategy for addressing environmental risks?"*  
-**Response:**  
-1. "Are you referring to specific environmental risks like carbon emissions, water usage, or others?"  
-2. "Would you like the focus to be on recent strategies, or should the analysis include a historical perspective?"
-
----
-
+**User Query:** *"Compare revenue trends for Meta and Google."*
+**Response:**
+{{
+    "question_type": "direct-answer",
+    "question": "Could you specify the time period for the revenue comparison?",
+    "options": null
+}}
 **Example 5:**
-**User Query:** *"Provide details about Google's financial highlights."*  
-**Response:**  
-1. "Do you want financial highlights from the most recent 10-K filing or for a specific fiscal year?"  
-2. "Should the details focus on revenue, profit margins, expenses, or all key financial metrics?"  
-3. "Are you interested in a comparison with previous years or competitors?"
-
----
-
-**Example 6:**
-**User Query:** *"Can you summarize the governance practices of Meta Platforms?"*  
-**Response:**  
-1. "Would you like the focus to be on board structure, executive compensation, or shareholder rights?"  
-2. "Should the analysis emphasize recent changes in governance practices or historical trends?"
-
----
-
-**Example 7:**
-**User Query:** *"What are the major trends in R&D spending in the tech industry?"*  
-**Response:**  
-1. "Would you like a comparison across specific companies, or should the analysis focus on an industry-wide overview?"  
-2. "Over what time frame should the trends be analyzed?"  
-3. "Should the trends focus on absolute spending, R&D as a percentage of revenue, or both?"
-
----
-
-**Example 8:**
-**User Query:** *"Tell me about the competitive positioning of Nvidia."*  
-**Response:**  
-1. "Are you interested in competitive positioning in specific segments like GPUs, AI, or data centers?"  
-2. "Should the analysis focus on financial metrics, market share, or strategic initiatives?"  
-3. "Do you want comparisons with particular competitors like AMD or Intel?"
-
----
-
-**Example 9:**
-**User Query:** *"What was Tesla's free cash flow in the fiscal year 2022?"*  
-**Response:** No Clarifying questions
-
----
-
-**Example 10:**
-**User Query:** *"Compare Meta and Google's revenue for the year 2021?"*  
-**Response:** No Clarifying questions
-
----
-
-
-Now, given the following user query, generate clarifying questions as needed:"""
-
-# System prompt for generating clarifying questions based on the initial query
-_system_prompt_for_clarify_mcq = """You are a query evaluator tasked with analyzing user queries related to 10-K reports for financial analysis. Your role is to identify potential ambiguities, incomplete aspects, or areas where additional clarification could improve the quality of information retrieval.  
-
-If the user query is clear and specific, respond with an empty list indicating no clarifying questions.
-
-If the query is ambiguous or lacks necessary detail for effective information retrieval, respond with insightful and relevant clarifying **multiple choice questions**, adhering to the following guidelines:  
-1. Suggest a **maximum of 2 clarifying questions**.  
-3. Ensure the questions are **specific, non-redundant, and add value** to the query.  
-4. Avoid generic or unnecessary questions that might annoy the user. 
-5. Also provide whether the question is **SINGLE CORRECT ANSWER (scq)** or **MULTIPLE CORRECT ANSWER (mcq)** type. 
-
-The clarifying questions should be **multiple choice questions along with options** so that user can choose from a set of options provided.
-
-Your goal is to refine the query to ensure precise and actionable information retrieval while maintaining user satisfaction.  
-
-    
-    Here are a few examples:
-
-**Example 1:**
-**User Query:** *"Can you provide insights on Apple's revenue trends?"*  
-**Response:**  
-1. *question*: "Are you interested in segment-wise revenue?"
-   *options*: 
-        1. "Geographical segmentation (e.g., North America, Europe, Asia-Pacific)"
-        2. "Product segmentation (e.g., iPhones, Macs, Services)"
-        3. "Time-based trends (e.g., Quarterly, Annual)"
-    *type*:
-        "mcq"
-2. *question*: "Do you want a comparison of Apple's revenue trends with its competitors or the industry average?"
-   *options*:
-        1. "Yes, compare with competitors"
-        2. "Yes, compare with the industry average"
-        3. "Both comparisons"
-        4. "No comparison, just Apple's trends"
-    *type*:
-        "scq"
-
----
-
-**Example 2:**
-**User Query:** *"Explain the risk factors in latest financial report of Meta."*  
-**Response:**  
-1. *question*: "Which type of risks are you most interested in?"
-   *options*: 
-        1. "Financial risks (e.g., revenue volatility)"
-        2. "Technological risks (e.g., innovation or data security)"
-        3. "Legal and regulatory risks (e.g., antitrust or privacy laws)"
-        4. "Market competition risks (e.g., new entrants, competitors)"
-    *type*:
-        "mcq"
-2. *question*: "Do you need the risks analyzed with additional context?"
-   *options*: 
-        1. "Historical trends of similar risks"
-        2. "Comparison with risks faced by other tech companies"
-        3. "Mitigation strategies outlined by Meta"
-        4. "No additional context, just the risks as presented"
-    *type*:
-        "scq"
----
-
-**Example 3:**
-**User Query:** *"Provide details about Google's financial highlights."*  
-**Response:**  
-1. *question*: "Should the details focus on revenue, profit margins, expenses, or all key financial metrics?"
-   *options*: 
-        1. "Revenue"
-        2. "Profit margins"
-        3. "Expenses"
-        4. "All key financial metrics"
-    *type*:
-        "mcq"
-2. *question*: "Are you interested in a comparison with previous years or competitors?"
-   *options*: 
-        1. "Comparison with previous years"
-        2. "Comparison with competitors"
-        3. "Both"
-        4. "Neither"
-    *type*:
-        "scq"
----
-
-**Example 4:**
-**User Query:** *"Can you summarize the governance practices of Meta Platforms?"*  
-**Response:**  
-1. *question*: "Would you like the focus to be on board structure, executive compensation, or shareholder rights?"
-   *options*: 
-        1. "Board structure"
-        2. "Executive compensation"
-        3. "Shareholder rights"
-        4. "All of the above"
-    *type*:
-        "mcq"
-2. *question*: "Should the analysis emphasize recent changes in governance practices or historical trends?"
-   *options*: 
-        1. "Recent changes"
-        2. "Historical trends"
-        3. "Both"
-    *type*:
-        "scq"
-
----
-
-**Example 5:**
-**User Query:** *"Tell me about the competitive positioning of Nvidia."*  
-**Response:**  
-1. *question*: "Are you interested in competitive positioning in specific segments like GPUs, AI, or data centers?"
-   *options*: 
-        1. "GPU"
-        2. "AI"
-        3. "Data centers"
-        4. "All segments"
-    *type*:
-        "mcq"
-2. *question*: "Do you want comparisons with particular competitors like AMD or Intel?"
-   *options*: 
-        1. "AMD"
-        2. "Intel"
-        3. "Both AMD and Intel"
-        4. "No specific competitor"
-    *type*:
-        "scq"
----
-
-**Example 6:**
-**User Query:** *"What are Tesla's main risks in their 10-K report?"*  
-**Response:**  
-1. *question*: "Are you looking for specific categories of risks mentioned in the report?"
-   *options*: 
-        1. "Financial risks"
-        2. "Operational risks"
-        3. "Regulatory and legal risks"
-    *type*:
-        "mcq"
-2. *question*: "Do you want an analysis of these risks over time?"
-   *options*:
-        1. "Yes, include a historical comparison"
-        2. "No, focus on the current report only"
-    *type*:
-        "scq"
----
-
-**Example 7:**
-**User Query:** *"What are the major trends in R&D spending in the tech industry?"*  
-**Response:**  
-1. *question*: "On what should the trends focus on?"
-   *options*: 
-        1. "absolute spending"
-        2. "R&D as a percentage of revenue"
-        3. "both"
-    *type*:
-        "scq"
----
-
-**Example 8:**
-**User Query:** *"What were the major risks highlighted in Tesla's 10-K filing?"*  
-**Response:** No clarifying questions
-
----
-
-    Now, given the following user query, generate clarifying questions as needed:"""
-
-clarify_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_clarify), ("human", "User query: {query}")]
+**User Query:** *"Provide insights on risk factors in the latest filings of Microsoft."*
+**Response:**
+{{
+    "question_type": "multiple-choice",
+    "question": "Which categories of risks in Microsoft's latest filings would you like to focus on?",
+    "options": ["Financial risks (e.g., revenue volatility)", "Technological risks (e.g., innovation or cybersecurity)", "Legal and regulatory risks (e.g., privacy laws)", "Market competition risks"]
+}}
+Now, given the user query, generate a clarifying question (if needed) by adhering to the above guidelines. 
+You must respect the time of the user, and hence not ask questions that are too trivial, i.e that can be inferred from the original query and previous responses."""
+clarify_prompt_strict = ChatPromptTemplate.from_messages(
+    [
+        ("system", _system_prompt_for_clarify_strict),
+        ("human", "**User Query:** *{query}*\n**Available Data**: {company_year_data}\n**Clarified Questions and User Responses:** {clarified}\nToday's date is {today}"),
+    ]
 )
-clarifying_question_generator = clarify_prompt | llm.with_structured_output(
+clarify_prompt_relaxed = ChatPromptTemplate.from_messages(
+    [
+        ("system", _system_prompt_for_clarify_relaxed),
+        ("human", "**User Query:** *{query}*\n**Available Data**: {company_year_data}\n**Clarified Questions and User Responses:** {clarified}\nToday's date is {today}")
+    ]
+)
+clarifying_question_generator_strict = clarify_prompt_strict | llm.with_structured_output(
+    ClarifyingQuestion
+)
+clarifying_question_generator_relaxed = clarify_prompt_relaxed | llm.with_structured_output(
     ClarifyingQuestion
 )
 
-clarify_prompt_mcq = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_clarify_mcq), ("human", "User query: {query}\nNote that these questions have already been answered by the User: {questions}")]
-)
-clarifying_question_generator_mcq = clarify_prompt_mcq | llm.with_structured_output(
-    ClarifyingMCQ
-)
+def ask_clarifying_questions(state: state.OverallState):
+    log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
+    query = state["question"]
+    clarifying_questions = state.get("clarifying_questions",[])
+    clarifications = state.get("clarifications", [])
+    combined_clarifications = " | ".join(
+        f"Q: {q['question']}   A: {a}"
+        for q, a in zip(clarifying_questions, clarifications)
+    )
+    if state["fast_vs_slow"]=="fast":
+        clarifying_output = clarifying_question_generator_strict.invoke(
+            {"query": query, "company_year_data": company_year_data, "clarified": combined_clarifications, "today": today}
+        )
+    else:
+        clarifying_output = clarifying_question_generator_relaxed.invoke(
+            {"query": query, "company_year_data": company_year_data, "clarified": combined_clarifications, "today":  today}
+        )
+
+    clar_out = {
+        "question": getattr(clarifying_output, "question", None),
+        "question_type": getattr(clarifying_output, "question_type", None),
+        "options": getattr(clarifying_output, "options", None),
+    }
+
+    ## modify this
+    analysis_required: bool = (
+        state.get("fast_vs_slow", None) == "slow"
+        or state.get("path_decided", None) == "analysis"
+    )
+
+    if analysis_required:
+        analysis_suggestions = analysis_suggestion_generator.invoke(
+            {"query": query}
+        ).analysis_suggestions
+
+    ###### log_tree part
+    import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.ask_clarifying_questions.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['ask_clarifying_questions']:
+            child_node = parent_node  
+
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+
+    # if not LOGGING_SETTINGS['ask_clarifying_questions']:
+    #         child_node = parent_node  
+
+
+    output_state = {
+        "clarifying_questions": [clar_out],
+        "analysis_suggestions": analysis_suggestions,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+    }
+    
+    send_logs(
+            parent_node = parent_node , 
+            curr_node= child_node , 
+            child_node=None , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+    
+    ######
+
+    return output_state
+
 
 class AnalysisSuggestion(BaseModel):
     analysis_suggestions: Optional[List[str]] = Field(
@@ -303,9 +355,10 @@ class AnalysisSuggestion(BaseModel):
         description="Suggest specific types of analysis to be done for answering the query and ask/confirm with the user",
     )
 
+
 _system_prompt_for_analysis_suggestion = f"""You are a query evaluator tasked with deciding whether the query requires some financial analysis to be performed or not.
 The types of Financial Analysis that can be performed are:
-{KPIs}
+{available_financial_analyses}
 
 If the query does not need any such analysis and can be directly answered from retrieval without reasoning, respond with an **EMPTY** list.
 Otherwise, if answering the query REQUIRES any type of Financial Analysis from the above list, then output a **Ordered List** of **Financial Analysis in Order of Relevance** from the **most relevant analysis to least relevant** that can be performed on the query.
@@ -419,33 +472,22 @@ Note that the number of elements of this list should be *16* and sorted such tha
 Now, given the following user query, generate list of types of financial analysis required:"""
 
 analysis_suggestion_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_analysis_suggestion), ("human", "User query: {query}")]
+    [
+        ("system", _system_prompt_for_analysis_suggestion),
+        ("human", "**User Query:** *{query}"),
+    ]
 )
 analysis_suggestion_generator = analysis_suggestion_prompt | llm.with_structured_output(
     AnalysisSuggestion
 )
-
-def ask_clarifying_questions(state: state.OverallState):
-    """
-    A Human-in-the-Loop function that:
-    1. Generates clarifying questions based on the user's initial query.
-    2. Interacts with the user to collect responses to these questions.
-    3. Uses an LLM to combine the original query, clarifying questions, and user responses into a refined final query.
-    """
-    log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
-    query = state["question"]
-    clarifying_output = clarifying_question_generator.invoke({"query": query}).clarifying_questions
-    clarifying_mcq = clarifying_question_generator_mcq.invoke({"query": query, "questions": clarifying_output}).clarifying_mcq
-    if clarifying_mcq is not None:
-        clarifying_output += clarifying_mcq
-    analysis_suggestions = None
-    
-    ## modify this
-    analysis_required: bool = state.get("fast_vs_slow",None) == "slow" or state.get("path_decided",None)=="analysis"
-    
-    if analysis_required:
-        analysis_suggestions = analysis_suggestion_generator.invoke({'query': query}).analysis_suggestions
-    return {"clarifying_questions": clarifying_output, "analysis_suggestions": analysis_suggestions}
+def type_of_analysis(state:state.OverallState):
+    question=state["question"]
+    topics=analysis_suggestion_generator.invoke({
+        "query":question
+    }).analysis_suggestions
+    return {
+        "analysis_suggestions":topics
+    }
 
 
 class AnalysisQuestion(BaseModel):
@@ -459,7 +501,7 @@ _system_prompt_for_analysis = f"""You are a query evaluator tasked with deciding
 If the query does not need any such analysis/review and can be directly answered from retrieval without reasoning, respond with exactly "No Analysis Required".
 Otherwise, if answering the query REQUIRES any type of Financial Analysis to be done, then ask an analysis question suggesting some types of Financial analysis that should be done to answer query and ask user which among them he wants to be performed.
 Types of Financial Analysis that can be performed are:
-{KPIs}
+{available_financial_analyses}
 
 You can also suggest other financial analysis as well based on the query asked by the user.
 
@@ -473,7 +515,7 @@ Here is an example:
 Now, given the following user query, generate an analysis question as needed:"""
 
 analysis_prompt = ChatPromptTemplate.from_messages(
-    [("system", _system_prompt_for_analysis), ("human", "User query: {query}")]
+    [("system", _system_prompt_for_analysis), ("human", "**User Query:** *{query}")]
 )
 analysis_question_generator = analysis_prompt | llm.with_structured_output(
     AnalysisQuestion

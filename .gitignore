@@ -2,7 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
-
+.sh
 # C extensions
 *.so
 
@@ -81,6 +81,10 @@ target/
 # IPython
 profile_default/
 ipython_config.py
+
+# Testing
+test.py
+test.ipynb
 
 # pyenv
 #   For a library or package, you might want to ignore these files since the code is
@@ -166,6 +170,8 @@ cython_debug/
 # pathway cache
 Cache*
 
+trials
+
 # custom application logs
 logs/
 logs*/
@@ -173,6 +179,7 @@ pipeline_log.txt
 bm_25_my.py
 Chang_vec_store.py
 data/*
+data2/*
 data_33/*
 Dataset/*
 data_int/*
@@ -181,3 +188,11 @@ experiments/indexing/*
 financial_reports.db
 exposekeys.sh
 hub/
+testing2.py
+main_testing.py
+output_log.txt
+output_log2.txt
+main_testing2.py
+persona_testing.py
+graph.png
+chatbot_testing.py

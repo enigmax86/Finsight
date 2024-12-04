@@ -10,14 +10,14 @@ from .rag_e2e import rag_e2e
 
 def rag1_to_rag2(state: state.InternalRAGState):
     if len(state["question_group"][-1]) == 1:
-        return nodes.combine_answers.__name__
+        return nodes.combine_answer_v1.__name__
     else:
         return rag2.__name__
 
 
 def rag2_to_rag3(state: state.InternalRAGState):
     if len(state["question_group"][-1]) == 2:
-        return nodes.combine_answers.__name__
+        return nodes.combine_answer_v1.__name__
     else:
         return rag3.__name__
 
@@ -104,11 +104,13 @@ def rag3(state: state.InternalRAGState):
 
 
 def start_rag(state: state.OverallState):
-    return state
+    return {}
 
 
 graph = StateGraph(state.OverallState)
-graph.add_node(nodes.process_query.__name__, nodes.process_query)
+graph.add_node(
+    nodes.combine_conversation_history.__name__, nodes.combine_conversation_history
+)
 graph.add_node(nodes.check_safety.__name__, nodes.check_safety)
 graph.add_node(nodes.decompose_question_v4.__name__, nodes.decompose_question_v4)
 graph.add_node(nodes.critic_node.__name__, nodes.critic_node)
@@ -116,15 +118,15 @@ graph.add_node(start_rag.__name__, start_rag)
 graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
-graph.add_node(nodes.combine_answers.__name__, nodes.combine_answers)
+graph.add_node(nodes.combine_answer_v1.__name__, nodes.combine_answer_v1)
 graph.add_node(nodes.ask_follow_up_questions.__name__, nodes.ask_follow_up_questions)
 graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
 graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
 
 graph.add_edge(START, nodes.check_safety.__name__)
-graph.add_edge(nodes.check_safety.__name__, nodes.process_query.__name__)
+graph.add_edge(nodes.check_safety.__name__, nodes.combine_conversation_history.__name__)
 graph.add_conditional_edges(
-    nodes.process_query.__name__,
+    nodes.combine_conversation_history.__name__,
     edges.route_initial_query,
     {
         nodes.ask_clarifying_questions.__name__: nodes.ask_clarifying_questions.__name__,
@@ -133,8 +135,11 @@ graph.add_conditional_edges(
 )
 graph.add_conditional_edges(
     nodes.check_safety.__name__,
-    edges.query_modified_or_not,
-    {nodes.process_query.__name__: nodes.process_query.__name__, END: END},
+    edges.query_safe_or_not,
+    {
+        nodes.combine_conversation_history.__name__: nodes.combine_conversation_history.__name__,
+        END: END,
+    },
 )
 graph.add_conditional_edges(
     nodes.ask_clarifying_questions.__name__,
@@ -158,15 +163,15 @@ graph.add_conditional_edges(
     rag1.__name__,
     rag1_to_rag2,
     [
-        nodes.combine_answers.__name__,
+        nodes.combine_answer_v1.__name__,
         rag2.__name__,
     ],
 )
 graph.add_conditional_edges(
-    rag2.__name__, rag2_to_rag3, [nodes.combine_answers.__name__, rag3.__name__]
+    rag2.__name__, rag2_to_rag3, [nodes.combine_answer_v1.__name__, rag3.__name__]
 )
-graph.add_edge(rag3.__name__, nodes.combine_answers.__name__)
-graph.add_edge(nodes.combine_answers.__name__, nodes.ask_follow_up_questions.__name__)
+graph.add_edge(rag3.__name__, nodes.combine_answer_v1.__name__)
+graph.add_edge(nodes.combine_answer_v1.__name__, nodes.ask_follow_up_questions.__name__)
 graph.add_edge(nodes.ask_follow_up_questions.__name__, END)
 from langgraph.checkpoint.memory import MemorySaver
 
