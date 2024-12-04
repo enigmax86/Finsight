@@ -70,7 +70,7 @@ def search_web(state):
     parent_node = state.get("prev_node" , "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS['search_web']:
+    if not LOGGING_SETTINGS['search_web'] or state.get("send_log_tree_logs" , "") == "False":
         child_node = parent_node  
     
     log_tree[parent_node] = [child_node]

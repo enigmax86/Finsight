@@ -88,20 +88,20 @@ WORKFLOW_SETTINGS = {
     "assess_metadata_filters": True,
     "metadata_filtering_with_quant_qual": False,
     "reranking": False,
-    "grade_documents": True,
-    "assess_graded_documents": True,
+    "grade_documents": False,
+    "assess_graded_documents": False,
     "rewrite_with_hyde": True,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": True,
-    "grade_web_answer": True,
+    "grade_answer": False,
+    "grade_web_answer": False,
     #
-    "check_safety": False,
+    "check_safety": True,
     "query_expansion": False,
     "follow_up_questions": True,
     "with_table_for_quant_qual": True,
     "with_site_blocker": False,
-    "vision": False,
+    "vision": True,
     "calculator": False,
     "field_to_ignore_from_metadata_for_generation": [
         "created_at",
@@ -181,24 +181,34 @@ LOGGING_SETTINGS = {
     "create_persona_specific_questions": True,
     "combine_persona_specific_answers": True,
     "persona_agent": True,  # subgraph : nodes below
+    # "generate_question_using_persona" : True,
+
     # persona_agent nodes
     "generate_question_using_persona": True,
     "combine_persona_generated_answers": True,
     "rag_tool_node": True,  # subgraph : invokes rag_e2e
+
+
     "decomposer_node_1": True,  # Always True
     "rag_1_time": True,
+
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
-    "expand_question": True,
-    "extract_metadata": True,
+    "expand_question": False,
+    "extract_metadata": False,
     "retrieve_documents_with_metadata": True,
     "grade_documents": True,
-    "rewrite_with_hyde": True,
+    "rewrite_with_hyde": False,
     "rewrite_question": True,
     "generate_answer_with_citation_state": True,
     "grade_answer": True,
     "search_web": True,
     "generate_web_answer": True,
     "grade_web_answer": True,
+    "rerank_documents" : True , 
+    "retrieve_documents_with_quant_qual" : True , 
+    "check_hallucination" : True , 
+    "check_hallucination_hhem" : True , 
+
     ####
     "aggregate1": True,
     "decomposer_node_2": True,
@@ -211,6 +221,9 @@ LOGGING_SETTINGS = {
     "aggregate3": True,
     "combine_answer_v3": True,
     "append_citations": True,
+
+    "combine_answer_analysis" : True ,
+    "ask_follow_up_questions" : True , 
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

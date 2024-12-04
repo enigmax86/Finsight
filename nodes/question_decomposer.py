@@ -1252,6 +1252,9 @@ NOTE: Image URL and Description may or may not be relevant to the original quest
 answers_combiner2 = answers_combination_prompt2 | llm.with_structured_output(
     CombinedAnswer
 )
+answers_combiner2_with_image = answers_combination_prompt2_with_image | llm.with_structured_output(
+    CombinedAnswer
+)
 
 answers_combiner2_with_image = answers_combination_prompt2_with_image | llm.with_structured_output(
     CombinedAnswer

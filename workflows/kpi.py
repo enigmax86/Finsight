@@ -18,5 +18,5 @@ graph.add_edge(kpis_nodes.get_required_values.__name__, kpis_nodes.calculate_kpi
 graph.add_edge(kpis_nodes.calculate_kpis.__name__, kpis_nodes.generate_answer_from_kpis.__name__)
 graph.add_edge(kpis_nodes.generate_answer_from_kpis.__name__, END)
 # fmt: on
-memory=MemorySaver()
-kpi_workflow = graph.compile(checkpointer=memory)
+# memory=MemorySaver()
+kpi_workflow = graph.compile()

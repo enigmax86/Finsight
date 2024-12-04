@@ -38,13 +38,13 @@ def send_to_answer_analysis(state: state.OverallState):
 graph = StateGraph(state.OverallState)
 
 graph.add_node(nodes.general_llm.__name__, nodes.general_llm)
-graph.add_node("standalone_rag", map_fields_in_node(rag_e2e, {"answer":"final_answer"}))
-graph.add_node("web_rag", map_fields_in_node(web_rag, {"answer":"final_answer"}))
+graph.add_node("standalone_rag", map_fields_in_node(rag_e2e, {"answer":"final_answer" ,  "prev_node" : "combine_answer_parents"}))
+graph.add_node("web_rag", map_fields_in_node(web_rag, {"answer":"final_answer" ,  "prev_node" : "prev_node"}))
 graph.add_node(nodes.identify_missing_reports.__name__, nodes.identify_missing_reports)
 graph.add_node(nodes.download_missing_reports.__name__, nodes.download_missing_reports)
 graph.add_node("decomposed_rag", repeater)
 graph.add_node(dummpy_pre_kpi_node.__name__, dummpy_pre_kpi_node)
-graph.add_node("kpi_rag", map_fields_in_node(kpi_workflow, {"final_answer": "kpi_answer"}))
+graph.add_node("kpi_rag", map_fields_in_node(kpi_workflow, {"final_answer": "kpi_answer" ,  "prev_node" : "combine_answer_parents" }))
 graph.add_node("persona_rag", persona_workflow)
 graph.add_node("combine_answer", nodes.combine_answer_analysis)
 

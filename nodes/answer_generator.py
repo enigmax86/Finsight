@@ -184,6 +184,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     question = state.get("original_question",state["question"])
     documents = state["documents"]
     image_url = state.get("image_url", "")
+    image_desc=state.get("image_desc","")
 
     if image_url == "":
         chat_prompt_template = ChatPromptTemplate.from_messages(
@@ -209,11 +210,11 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
                 HumanMessage(content=[
                     {
                         "type": "text",
-                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage being shared may or may not be relevant to the question.",
+                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage description being shared may or may not be relevant to the question.",
                     },
                     {
-                        "type": "image_url",
-                        "image_url": {"url": f"{image_url}"}
+                        "type": "image_desc",
+                        "image_desc": {f"Image Description: {image_desc}"}
                     },
                     {
                         "type": "text",
@@ -244,7 +245,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     # tree_log(f" tree_log_parent_node : {parent_node}" , 1)
     log_tree = {}
 
-    if not LOGGING_SETTINGS['generate_answer_with_citation_state']:
+    if not LOGGING_SETTINGS['generate_answer_with_citation_state'] or state.get("send_log_tree_logs" , "") == "False":
         child_node = parent_node 
     
     log_tree[parent_node] = [child_node]
@@ -404,6 +405,7 @@ def append_citations(state: state.OverallState):
         "final_answer_with_citations" : final_answer_with_citations ,
         "prev_node" : child_node,
         "log_tree" : log_tree ,
+        "combine_answer_parents" : child_node , 
     }
 
     send_logs(
@@ -506,7 +508,7 @@ def generate_web_answer(state: state.InternalRAGState):
     parent_node = state.get("prev_node" , "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS['generate_web_answer']:
+    if not LOGGING_SETTINGS['generate_web_answer'] or state.get("send_log_tree_logs" , "") == "False":
         child_node = parent_node  
         
     log_tree[parent_node] = [child_node]
