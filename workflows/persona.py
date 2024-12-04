@@ -50,5 +50,4 @@ graph.add_conditional_edges(persona_nodes.create_persona_specific_questions.__na
 graph.add_edge("agent_with_persona", persona_nodes.combine_persona_specific_answers.__name__)
 # fmt: on
 
-memory = MemorySaver()
-persona_workflow = graph.compile(checkpointer=memory)
+persona_workflow = graph.compile()

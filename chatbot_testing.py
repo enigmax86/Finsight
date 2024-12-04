@@ -23,17 +23,20 @@ def store_conversation_with_metadata(conversation_data, folder="data_convo/"):
     file_path = os.path.join(folder, "conversation_history.jsonl")
 
     # Append the data to the JSONL file
-    with jsonlines.open(file_path, mode='a') as writer:
-        writer.write({
-            "record_id": conversation_data["user_id"],
-            "query": conversation_data["question"],
-            "answer": conversation_data["answer"],
-            "type":"conversational_awareness"
-        })
+    with jsonlines.open(file_path, mode="a") as writer:
+        writer.write(
+            {
+                "record_id": conversation_data["user_id"],
+                "query": conversation_data["question"],
+                "answer": conversation_data["answer"],
+                "type": "conversational_awareness",
+            }
+        )
 
     print(f"Conversation successfully stored in {file_path}")
 
-def run_kpi_workflow(question, analysis_topic, analysis_subject):
+
+def run_kpi_workflow(question, analysis_topic, analysis_companies_by_year):
     """
     Function to run the KPI workflow in a separate thread.
     """
@@ -43,7 +46,7 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
             {
                 "question": question,
                 "analyses_to_be_done": analysis_topic,
-                "analysis_subject": analysis_subject,
+                "analysis_companies_by_year": analysis_companies_by_year,
             }
         )["final_answer"]
         print("-------------ANALYSIS ANSWER-------------")
@@ -55,7 +58,7 @@ def run_kpi_workflow(question, analysis_topic, analysis_subject):
 def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
     # question = input("Question: ")
-    question = "Compare the revenue of Google and Apple in 2021 and 2022" 
+    question = "Compare the revenue of Google and Apple in 2021 and 2022"
 
     initial_input = {"question": question, "fast_vs_slow": "slow"}
     thread: RunnableConfig = {"configurable": {"thread_id": "1"}}
@@ -124,9 +127,7 @@ def chatbot():
                 log_message("No further clarifications required.")
                 break
 
-            for event in app.stream(
-                None, thread, stream_mode="values", subgraphs=True
-            ):
+            for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 pass
 
         for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
@@ -178,15 +179,12 @@ def chatbot():
 
                 # Validate the input and fetch the selected item
                 if 0 <= selected_option < len(options):
-                    analysis_subject = options[selected_option]
+                    analysis_companies_by_year = options[selected_option]
 
                 # Let the user choose the type of analysis to run
                 idx = list(range(1, len(analysis_suggestions) + 1))
                 analysis_options = "\n".join(
-                    [
-                        f"({i}) {option}"
-                        for i, option in zip(idx, analysis_suggestions)
-                    ]
+                    [f"({i}) {option}" for i, option in zip(idx, analysis_suggestions)]
                 )
                 analysis_topic = (
                     input(
@@ -203,7 +201,7 @@ def chatbot():
                     thread,
                     {
                         "analyses_to_be_done": analysis_topic,
-                        "analysis_subject": [analysis_subject],
+                        "analysis_companies_by_year": [analysis_companies_by_year],
                     },
                 )
 
@@ -213,7 +211,7 @@ def chatbot():
                     args=(
                         state.get("question", ""),
                         analysis_topic,
-                        analysis_subject,
+                        analysis_companies_by_year,
                     ),
                 )
                 kpi_thread.start()
@@ -228,15 +226,15 @@ def chatbot():
             kpi_thread.join()
         for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
             print(app.get_state(thread).next)
-    
-        state = app.get_state(thread).values
-        conv={}
-        conv["user_id"]=user_id
-        conv["question"]=state["question"]
 
-        conv["answer"]=state['final_answer']
-        conv["type"]="conversational_awareness"
-    
+        state = app.get_state(thread).values
+        conv = {}
+        conv["user_id"] = user_id
+        conv["question"] = state["question"]
+
+        conv["answer"] = state["final_answer"]
+        conv["type"] = "conversational_awareness"
+
         print("\nFINAL ANSWER:", state["final_answer_with_citations"])
         break
         # except Exception as e:
@@ -256,6 +254,7 @@ def chatbot():
         #         {"overall_retries": overall_retries + 1},
         #     )
         #     print("Retrying...")
+
 
 if __name__ == "__main__":
     chatbot()

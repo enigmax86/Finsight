@@ -404,7 +404,6 @@ def rag_3_time(state: state.InternalRAGState):
 
 def aggregate1(state: state.OverallState):
     main_question = state["question"]
-    log_message(f"state['question_tree_1'] , {state["question_tree_1"]}",1)
     question_tree = QuestionNode.from_dict(state["question_tree_1"])
     combined_citations = state["combined_citations"]
     qa_pairs = state["qa_pairs"]
