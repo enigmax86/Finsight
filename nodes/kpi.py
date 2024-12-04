@@ -159,7 +159,9 @@ def get_required_kpis(state: state.KPIState):
     # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "get_required_kpis" + "//" + id
-    parent_node = state.get("prev_node", "START")
+    parent_node = state.get("prev_node" , "START")
+    if parent_node == "":
+        parent_node = "START"
     log_tree = {}
 
     if not config.LOGGING_SETTINGS["get_required_kpis"]:
@@ -172,6 +174,8 @@ def get_required_kpis(state: state.KPIState):
 
     output_state = {
         "analyses_kpis_by_company_year": analyses_kpis,
+        "prev_node" : child_node ,
+        "log_tree" : log_tree , 
     }
 
     send_logs(
@@ -238,7 +242,9 @@ def get_required_values(state: state.KPIState):
     # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "get_required_values" + "//" + id
-    parent_node = state.get("prev_node", "START")
+    parent_node = state.get("prev_node" , "START")
+    if parent_node == '':
+        parent_node = "START"
     log_tree = {}
 
     if not config.LOGGING_SETTINGS["get_required_values"]:
@@ -261,6 +267,8 @@ def get_required_values(state: state.KPIState):
             if value.value is not None and value.value != "None"
         ],
         "analyses_kpis_by_company_year": kpis_by_company_year,
+        "prev_node" : child_node ,
+        "log_tree" : log_tree , 
     }
 
     send_logs(
@@ -316,30 +324,30 @@ def calculate_kpis_for_company_year(kpis, values, company_name, year):
             "year": year,
             "calculated_kpis": calculated_kpis,
         }
-
+    
     # ###### log_tree part
-    # # import uuid , nodes
+    # # import uuid , nodes 
     # id = str(uuid.uuid4())
     # child_node = "calculate_kpis_for_company_year" + "//" + id
-    # parent_node = state.get("prev_node", "START")
+    # parent_node = state.get("prev_node" , "START")
     # log_tree = {}
     # log_tree[parent_node] = [child_node]
     # ######
 
     # ##### Server Logging part
 
-    # if not config.LOGGING_SETTINGS["calculate_kpis_for_company_year"]:
-    #     child_node = parent_node
-
+    # if not LOGGING_SETTINGS['calculate_kpis_for_company_year']:
+    #     child_node = parent_node  
+    
     # send_logs(
-    #     parent_node=parent_node,
-    #     curr_node=child_node,
-    #     child_node=None,
-    #     input_state=state,
-    #     output_state=output_state,
-    #     text=child_node.split("//")[0],
+    #     parent_node = parent_node , 
+    #     curr_node= child_node , 
+    #     child_node=None , 
+    #     input_state=state , 
+    #     output_state=output_state , 
+    #     text=child_node.split("//")[0] ,
     # )
-
+    
     return output_state
 
 
@@ -364,7 +372,9 @@ def calculate_kpis(state: state.KPIState):
     # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "calculate_kpis" + "//" + id
-    parent_node = state.get("prev_node", "START")
+    parent_node = state.get("prev_node" , "START")
+    if parent_node == '':
+        parent_node = "START"
     log_tree = {}
 
     if not config.LOGGING_SETTINGS["calculate_kpis"]:
@@ -377,6 +387,8 @@ def calculate_kpis(state: state.KPIState):
 
     output_state = {
         "analyses_kpis_by_company_year_calculated": results,
+        "prev_node" : child_node ,
+        "log_tree" : log_tree , 
     }
 
     send_logs(
@@ -448,6 +460,7 @@ def generate_answer_from_kpis(state: state.KPIState):
         {
             "question": f"Analyze the financial performance of {companies_and_years} on the basis of the given KPIs.",
             "kpis": kpis,
+            
         }
     )
 
@@ -455,7 +468,9 @@ def generate_answer_from_kpis(state: state.KPIState):
     # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "generate_answer_from_kpis" + "//" + id
-    parent_node = state.get("prev_node", "START")
+    parent_node = state.get("prev_node" , "START")
+    if parent_node == '':
+        parent_node = "START"
     log_tree = {}
 
     if not config.LOGGING_SETTINGS["generate_answer_from_kpis"]:
@@ -467,7 +482,9 @@ def generate_answer_from_kpis(state: state.KPIState):
     ##### Server Logging part
 
     output_state = {
-        "final_answer": res,
+        "partial_answer": res,
+        "prev_node" : child_node ,
+        "log_tree" : log_tree , 
     }
 
     send_logs(

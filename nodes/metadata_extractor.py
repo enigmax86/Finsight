@@ -10,7 +10,7 @@ from llm import llm
 import uuid
 from config import GLOBAL_SET_OF_FINANCE_TERMS
 
-from utils import send_logs
+from utils import send_logs , tree_log
 from config import LOGGING_SETTINGS
 
 
@@ -303,8 +303,8 @@ def extract_metadata(state: state.InternalRAGState):
     child_node = nodes.extract_metadata.__name__ + "//" + id
     parent_node = state.get("prev_node" , "START")
     log_tree = {}
-
-    if not LOGGING_SETTINGS['extract_metadata']:
+    # tree_log(f"send_Log_tree_logs : {state['send_log_tree_logs']}",1)
+    if not LOGGING_SETTINGS['extract_metadata'] or state.get("send_log_tree_logs" , "") == "False":
         child_node = parent_node 
 
     log_tree[parent_node] = [child_node]

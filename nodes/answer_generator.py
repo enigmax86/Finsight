@@ -245,7 +245,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     # tree_log(f" tree_log_parent_node : {parent_node}" , 1)
     log_tree = {}
 
-    if not LOGGING_SETTINGS['generate_answer_with_citation_state']:
+    if not LOGGING_SETTINGS['generate_answer_with_citation_state'] or state.get("send_log_tree_logs" , "") == "False":
         child_node = parent_node 
     
     log_tree[parent_node] = [child_node]
@@ -405,6 +405,7 @@ def append_citations(state: state.OverallState):
         "final_answer_with_citations" : final_answer_with_citations ,
         "prev_node" : child_node,
         "log_tree" : log_tree ,
+        "combine_answer_parents" : child_node , 
     }
 
     send_logs(
@@ -507,7 +508,7 @@ def generate_web_answer(state: state.InternalRAGState):
     parent_node = state.get("prev_node" , "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS['generate_web_answer']:
+    if not LOGGING_SETTINGS['generate_web_answer'] or state.get("send_log_tree_logs" , "") == "False":
         child_node = parent_node  
         
     log_tree[parent_node] = [child_node]

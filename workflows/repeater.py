@@ -566,7 +566,7 @@ def aggregate3(state: state.OverallState):
 
     overall_log_tree = state["log_tree"] 
     parent_node = ""
-    tree_log(question_tree.child_logs , 1)
+    tree_log(f"{question_tree.child_logs}" , 1)
     for tree in question_tree.child_logs:
         # tree_log(tree , 1)
         last_key , last_value = list(tree.items())[-1]

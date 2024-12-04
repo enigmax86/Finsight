@@ -161,10 +161,11 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     ###### log_tree part
     id = str(uuid.uuid4())
     child_node = nodes.retrieve_documents_with_metadata.__name__ + "//" + id
+    prev_node_rewrite = child_node
     parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS["retrieve_documents_with_metadata"]:
+    if not LOGGING_SETTINGS["retrieve_documents_with_metadata"] or state.get("send_log_tree_logs" , "") == "False":
         child_node = parent_node
 
     log_tree[parent_node] = [child_node]
@@ -179,6 +180,7 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
         "metadata_retries": metadata_retries,
         "doc_grading_retries": doc_grading_retries,
         "metadata_filters": metadata_filters,
+        "prev_node_rewrite" : prev_node_rewrite , 
         "prev_node": child_node,
         "log_tree": log_tree,
     }
@@ -223,9 +225,9 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     doc_grading_retries = state.get("doc_grading_retries", 0)
     answer_grading_retries = state.get("answer_generation_retries", 0)
 
-    state["metadata_retries"] = metadata_retries
-    state["doc_grading_retries"] = doc_grading_retries
-    state["metadata_filters"] = metadata_filters
+    # state["metadata_retries"] = metadata_retries
+    # state["doc_grading_retries"] = doc_grading_retries
+    # state["metadata_filters"] = metadata_filters
 
     if (
         metadata_filters != config.METADATA_FILTER_INIT
@@ -337,12 +339,56 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     if len(docs) == 0:
         flag = True
         docs += retriever_helper(retriever, question, config.NUM_DOCS_TO_RETRIEVE, "")
-    state["documents"] = docs
-    state["fallback_qq_retriever"] = flag
-    state["documents_after_metadata_filter"] = docs
-    state["documents_with_kv"] = docs_kv
-    state["prev_node"] = nodes.retrieve_documents_with_quant_qual.__name__
-    state["original_question"] = state.get("original_question", question)
-    state["formatted_metadata"] = formatted_metadata
+    # state["documents"] = docs
+    fallback_qq_retriever = flag
+    # state["documents_after_metadata_filter"] = docs
+    documents_with_kv = docs_kv
+    # state["prev_node = nodes.retrieve_documents_with_quant_qual.__name__
+    original_question = state.get("original_question", question)
+    formatted_metadata = formatted_metadata
 
-    return state
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = nodes.retrieve_documents_with_quant_qual.__name__ + "//" + id
+    parent_node = state.get("prev_node" , "START")
+    if parent_node == "":
+        parent_node = "START"
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['retrieve_documents_with_quant_qual'] or state.get("send_log_tree_logs" , "") == "False":
+        child_node = parent_node  
+    
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+
+    output_state = {
+        "documents": docs,
+        "documents_after_metadata_filter": docs,
+        "documents_with_kv" : documents_with_kv ,
+        "fallback_qq_retriever" : fallback_qq_retriever,
+        "original_question": original_question,
+        "formatted_metadata": formatted_metadata,
+        "metadata_retries": metadata_retries,
+        "doc_grading_retries": doc_grading_retries,
+        "metadata_filters": metadata_filters,
+        "prev_node": child_node,
+        "log_tree": log_tree,
+    }
+
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state 
+    # return output_state

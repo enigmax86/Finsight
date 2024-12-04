@@ -8,6 +8,9 @@ from workflows.rag_e2e import rag_e2e
 from nodes import persona as persona_nodes
 from edges import persona as persona_edges
 
+from utils import send_logs 
+import uuid 
+from config import LOGGING_SETTINGS
 
 def should_continue(state: state.PersonaState):
     last_question = state["persona_generated_questions"][-1]
@@ -17,8 +20,53 @@ def should_continue(state: state.PersonaState):
 
 
 def rag_tool_node(state: state.PersonaState):
-    res = rag_e2e.invoke({"question": state["persona_generated_questions"][-1]})
-    return {"persona_generated_answers": [res["answer"]]}
+    parent_node = state.get("prev_node" , "START")
+
+    res = rag_e2e.invoke({
+        "question": state["persona_generated_questions"][-1],
+        "prev_node" : parent_node , 
+        "send_log_tree_logs" : "False",
+        })
+    
+    
+    ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = "rag_tool_node" + "//" + id
+    # parent_node = state.get("prev_node" , "START")
+    parent_node = res["prev_node"]
+    if parent_node == "":
+        parent_node = "START"
+    log_tree = {}
+
+    if not LOGGING_SETTINGS['rag_tool_node']:
+        child_node = parent_node  
+    
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+
+    output_state = {
+        "persona_generated_answers": [res["answer"]],
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+    }
+
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state 
+    # return {"persona_generated_answers": [res["answer"]]}
 
 
 # fmt: off
