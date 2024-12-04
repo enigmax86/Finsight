@@ -86,15 +86,15 @@ LOGGING_ENDPOINT = "http://192.168.156.15:8000/receive_nodes/"
 WORKFLOW_SETTINGS = {
     "metadata_filtering": True,
     "assess_metadata_filters": True,
-    "metadata_filtering_with_quant_qual": False,
+    "metadata_filtering_with_quant_qual": True,
     "reranking": False,
-    "grade_documents": False,
-    "assess_graded_documents": False,
+    "grade_documents": True,
+    "assess_graded_documents": True,
     "rewrite_with_hyde": True,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": False,
-    "grade_web_answer": False,
+    "grade_answer": True,
+    "grade_web_answer": True,
     #
     "check_safety": True,
     "query_expansion": False,
@@ -182,16 +182,12 @@ LOGGING_SETTINGS = {
     "combine_persona_specific_answers": True,
     "persona_agent": True,  # subgraph : nodes below
     # "generate_question_using_persona" : True,
-
     # persona_agent nodes
     "generate_question_using_persona": True,
     "combine_persona_generated_answers": True,
     "rag_tool_node": True,  # subgraph : invokes rag_e2e
-
-
     "decomposer_node_1": True,  # Always True
     "rag_1_time": True,
-
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
     "expand_question": False,
     "extract_metadata": False,
@@ -204,11 +200,10 @@ LOGGING_SETTINGS = {
     "search_web": True,
     "generate_web_answer": True,
     "grade_web_answer": True,
-    "rerank_documents" : True , 
-    "retrieve_documents_with_quant_qual" : True , 
-    "check_hallucination" : True , 
-    "check_hallucination_hhem" : True , 
-
+    "rerank_documents": True,
+    "retrieve_documents_with_quant_qual": True,
+    "check_hallucination": True,
+    "check_hallucination_hhem": True,
     ####
     "aggregate1": True,
     "decomposer_node_2": True,
@@ -221,9 +216,8 @@ LOGGING_SETTINGS = {
     "aggregate3": True,
     "combine_answer_v3": True,
     "append_citations": True,
-
-    "combine_answer_analysis" : True ,
-    "ask_follow_up_questions" : True , 
+    "combine_answer_analysis": True,
+    "ask_follow_up_questions": True,
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {
