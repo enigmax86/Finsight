@@ -71,6 +71,8 @@ def tree_log(message, component="main"):
 
 def send_logs(parent_node= None, curr_node= None, child_node=None, text=None , input_state=None , output_state = None, endpoint = config.LOGGING_ENDPOINT):
     # Construct the JSON payload
+
+    # return 
     payload = {
         "parent_node": parent_node,
         "current_node": curr_node,
@@ -85,12 +87,18 @@ def send_logs(parent_node= None, curr_node= None, child_node=None, text=None , i
         response = requests.post(endpoint, json=payload)
         
         # Check if the request was successful
-        tree_log(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
+        # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
+        # tree_log(f"{{\n'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n }}" , 1)
+        tree_log(f"{payload}")
         if response.status_code == 200:
-            tree_log(f"{curr_node}  : Request successful." , 1)
+            # tree_log(f"{curr_node}  : Request successful." , 1)
+            # log_message(f"{curr_node}  : Request successful." , 1)
+            # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
+
             return response.json()  # Return the JSON response from the server
         else:
-            tree_log(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
+            # tree_log(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
+            # log_message(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
             return None
         
         # tree_log()

@@ -72,7 +72,10 @@ def check_safety(state: state.OverallState):
     ###### log_tree part
     id = str(uuid.uuid4())
     child_node = nodes.check_safety.__name__ + "//" + id
+    print(f"check safety : {state['prev_node']}" )
     parent_node = state.get("prev_node" , "START")
+    # if parent_node == "":
+
     log_tree = {}
 
     if not LOGGING_SETTINGS['check_safety']:

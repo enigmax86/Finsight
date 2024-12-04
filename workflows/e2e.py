@@ -11,10 +11,11 @@ from .web_rag import web_rag
 from .repeater import repeater
 from .kpi import kpi_workflow
 from .persona import persona_workflow
-
+from utils import log_message
 
 def map_fields_in_node(node, mapping: dict[str, Any]):
     def mapped_node(state):
+        log_message(f"STATE : {state}")
         res = node.invoke(state)
         return {v: res.get(k, None) for k, v in mapping.items()}
 
@@ -35,7 +36,7 @@ graph.add_node(nodes.identify_missing_reports.__name__, nodes.identify_missing_r
 graph.add_node(nodes.download_missing_reports.__name__, nodes.download_missing_reports)
 graph.add_node("decomposed_rag", repeater)
 graph.add_node("kpi_rag", kpi_workflow)
-graph.add_node("persona_rag", persona_workflow)
+# graph.add_node("persona_rag", persona_workflow)
 graph.add_node("combine_answer", nodes.combine_answer_analysis)
 
 graph.add_node(nodes.combine_conversation_history.__name__, nodes.combine_conversation_history)
@@ -95,7 +96,7 @@ graph.add_conditional_edges(
     {
         "rag": "standalone_rag",
         "decomposed_rag": "decomposed_rag",
-        "persona": "persona_rag",
+        "persona": "decomposed_rag",
     },
 )
 
@@ -114,7 +115,7 @@ graph.add_edge("web_rag", rag_end_node)
 graph.add_edge("standalone_rag", "combine_answer")
 graph.add_edge("decomposed_rag", "combine_answer")
 graph.add_edge("kpi_rag", "combine_answer")
-graph.add_edge("persona_rag", "combine_answer")
+# graph.add_edge("persona_rag", "combine_answer")
 
 graph.add_edge("combine_answer",rag_end_node)
 
