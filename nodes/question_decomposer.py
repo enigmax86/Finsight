@@ -161,7 +161,7 @@ def decompose_question(state: state.OverallState):
     return {"decomposed_questions": decomposed_questions}
 
 
-### 2 - question_decomposer_v2 [SERIES - PARALLEL]
+### 2 - question_decomposer_v2 [SERIES - PARALLEL] 
 ## Splits into groups of sequential sbu-questions
 
 _decomposer_system_prompt_v2 = """I'm going to ask you a question. I want you to break it down into groups of sequential sub-questions.
@@ -242,7 +242,7 @@ question_decomposer_v3 = question_decomposition_prompt_v3 | llm.with_structured_
 )
 
 
-### 4 - question_decomposer_v3 [CRITIC]
+### 4 - question_decomposer_v4 [CRITIC]
 ## Decomposes the question taking in input (suggestion) from the critic agent
 
 _decomposer_system_prompt_v4 = """
@@ -793,8 +793,7 @@ question_combiner = question_combination_prompt | llm.with_structured_output(
 )
 
 
-### question_combiner_v1
-
+### question_combiner_v1 [CONTREGEN, CONTREGENV2]
 
 _question_combiner_system_prompt_v1 = """
 Combine the follow-up question with the answers to the child questions to generate a new question that is concise but includes all the necessary information to fully answer the follow-up.
@@ -843,7 +842,7 @@ def combine_questions(child_questions, child_answers, next_question):
     return combined_question_v1.invoke(combined_question_input).combined_question
 
 
-### question_combiner_v2
+### question_combiner_v2 [NOT BEING USED ANYWHERE]
 
 _question_combiner_system_prompt_v2 = """Combine the follow-up question with the previous answer to generate a new question which is concise that includes all the necessary information to fully answer the follow-up.
 Return only the follouw-up or improved question and not the remaining context
@@ -867,7 +866,8 @@ question_combiner_v2 = question_combination_prompt_v2 | llm.with_structured_outp
     CombinedQuestion
 )
 
-### question_combiner_v3
+
+### question_combiner_v3 [REPEATER]
 
 _question_combiner_system_prompt_v3 = """
 You are an information aggregation agent. Your task is to create one new question based on an original question and a set of subquestions with their answers. This question should target missing information needed to fully answer the original question.
@@ -967,7 +967,7 @@ def combine_questions_v3(qa_pairs, question):
     return question_combiner_v3.invoke(combined_question_input).combined_question
 
 
-## answer_combiner
+## answer_combiner [CONTREGEN_V2]
 
 _answer_combiner_system_prompt = """
 Combine the answers to the child questions with the next question to generate a clear and concise answer.
@@ -1022,6 +1022,8 @@ def combine_answer(child_questions, child_answers, next_question):
 
 
 ### answers_combiner and answers_combiner_with_image
+# combine_answer_v1 -> [E2E, CRITIC, PERSONA WITH SUPERVISOR, SERIES PARALLEL]
+# combine_answer_v2 -> [CONTREGEN_V1, CONTREGEN_V2]
 
 _answer_combiner_system_prompt1 = """
 You are provided with:
@@ -1150,7 +1152,7 @@ def combine_answer_v2(state: state.OverallState):
 
 
 
-### answers_combiner2 and answers_combiner2_with_image
+### answers_combiner2 and answers_combiner2_with_image [REPEATER]
 
 _answer_combiner_system_prompt2 = """
 
@@ -1338,7 +1340,7 @@ def combine_answer_v3(state: state.OverallState):
 
 
 
-### SEMANTIC CACHING
+### SEMANTIC CACHING [REPEATER_WITH_CACHE]
 
 cache_answer_system = """
 You are a question answer validation agent. 
