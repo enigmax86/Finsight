@@ -8,7 +8,6 @@ import state, nodes, edges
 from state import add_child_to_node
 from utils import log_message
 from nodes.question_decomposer import (
-    question_decomposer_v4,
     question_decomposer_v5,
     question_decomposer_v6,
     question_combiner,

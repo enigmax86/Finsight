@@ -84,6 +84,7 @@ ipython_config.py
 
 # Testing
 test.py
+test.ipynb
 
 # pyenv
 #   For a library or package, you might want to ignore these files since the code is
@@ -193,3 +194,5 @@ output_log.txt
 output_log2.txt
 main_testing2.py
 persona_testing.py
+graph.png
+chatbot_testing.py

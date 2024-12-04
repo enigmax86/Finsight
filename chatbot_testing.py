@@ -72,6 +72,11 @@ def chatbot():
         inp = None if to_restart_from else initial_input
         # Run the graph until the first interruption
         for event in app.stream(inp, thread, stream_mode="values", subgraphs=True):
+            state_log = f"GET STATE 1\n{app.get_state(thread)}\n\n"
+            state_history_log = f"GET EVENT 1\n{event}\n\n"
+            write_to_log(state_log)
+            write_to_log(state_history_log)
+
             print("#1", app.get_state(thread).next)
             next_nodes = app.get_state(thread).next
             if len(next_nodes) == 0:
@@ -136,6 +141,10 @@ def chatbot():
             for event in app.stream(
                 None, thread, stream_mode="values", subgraphs=True
             ):
+                state_log = f"GET STATE 2\n{app.get_state(thread)}\n\n"
+                state_history_log = f"GET STATE HISTORY 2\n{event}\n\n"
+                write_to_log(state_log)
+                write_to_log(state_history_log)
                 print("#2", app.get_state(thread).next)
 
         # second interrupt: after identify missing reports
@@ -156,6 +165,10 @@ def chatbot():
             app.update_state(thread, {"reports_to_download": reports_to_download})
 
         for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+            state_log = f"GET STATE 3\n{app.get_state(thread)}\n\n"
+            state_history_log = f"GET STATE HISTORY 3\n{event}\n\n"
+            write_to_log(state_log)
+            write_to_log(state_history_log)
             print("#3", app.get_state(thread).next)
 
         # third interrupt: after download missing reports
@@ -224,8 +237,16 @@ def chatbot():
                 )
 
         for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+            state_log = f"GET STATE 4\n{app.get_state(thread)}\n\n"
+            state_history_log = f"GET STATE HISTORY 4\n{event}\n\n"
+            write_to_log(state_log)
+            write_to_log(state_history_log)
             print("#4", app.get_state(thread).next)
         for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
+            state_log = f"GET STATE 5\n{app.get_state(thread)}\n\n"
+            state_history_log = f"GET STATE HISTORY 5\n{event}\n\n"
+            write_to_log(state_log)
+            write_to_log(state_history_log)
             print("#5", app.get_state(thread).next)
 
         # If we reach here, it means the thread has completed successfully
@@ -239,7 +260,7 @@ def chatbot():
         #     if inp.lower() not in ["y", "yes"]:
         #         break
 
-        #     last_state = next(app.get_state_history(thread))
+        #     last_state = next(event)
         #     overall_retries = last_state.values.get("overall_retries", 0)
         #     if overall_retries >= config.MAX_RETRIES:
         #         print("Max retries exceeded! Exiting...")

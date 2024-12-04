@@ -46,7 +46,7 @@ graph.add_node("decomposed_rag", repeater)
 graph.add_node(dummpy_pre_kpi_node.__name__, dummpy_pre_kpi_node)
 graph.add_node("kpi_rag", map_fields_in_node(kpi_workflow, {"final_answer": "kpi_answer" ,  "prev_node" : "combine_answer_parents" }))
 graph.add_node("persona_rag", persona_workflow)
-graph.add_node("combine_answer", nodes.combine_answer_analysis)
+graph.add_node("combine_answer_v1", nodes.combine_answer_analysis)
 
 graph.add_node(nodes.combine_conversation_history.__name__, nodes.combine_conversation_history)
 
@@ -119,12 +119,12 @@ else:
 
 graph.add_edge(nodes.general_llm.__name__, rag_end_node)
 graph.add_edge("web_rag", rag_end_node)
-graph.add_edge("standalone_rag", "combine_answer")
-graph.add_edge("decomposed_rag", "combine_answer")
-graph.add_edge("kpi_rag", "combine_answer")
-graph.add_edge("persona_rag", "combine_answer")
+graph.add_edge("standalone_rag", "combine_answer_v1")
+graph.add_edge("decomposed_rag", "combine_answer_v1")
+graph.add_edge("kpi_rag", "combine_answer_v1")
+graph.add_edge("persona_rag", "combine_answer_v1")
 
-graph.add_edge("combine_answer",rag_end_node)
+graph.add_edge("combine_answer_v1",rag_end_node)
 
 # fmt: on
 

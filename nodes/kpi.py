@@ -5,6 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pydantic import BaseModel
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+import pathway as pw
+from pathway.udfs import DiskCache
 
 import state
 from llm import llm
@@ -12,6 +14,12 @@ from retriever import retriever
 from nodes.calculator import execute_task_and_get_result
 from utils import send_logs, log_message
 import config
+
+
+class PWValue(pw.Schema):
+    company_name: str
+    filing_year: str
+    key: Optional[str]
 
 
 class Value(BaseModel):
@@ -49,9 +57,12 @@ def retriever_helper(retriever, question, num_docs, filter):
     return docs
 
 
-def _get_required_value(input: dict[str, str]):
+@pw.udf(cache_strategy=DiskCache())
+def _get_required_value_with_pw(
+    company_name: str, year: str, key: str
+) -> dict[str, str | Optional[str]]:
     """Retrieve the required value based on the input using quantitative and qualitative logic."""
-    question = f"What is the {input['key']} for {input['company_name']} in the year {input['year']}?"
+    question = f"What is the {key} for {company_name} in the year {year}?"
 
     docs = []
     # metadata_text = "table == `False`"
@@ -117,12 +128,32 @@ def _get_required_value(input: dict[str, str]):
 
     res = value_llm.invoke({"question": question, "docs": docs})
 
-    return Value(
-        company_name=input["company_name"],
-        year=input["year"],
-        key=input["key"],
-        value=res.value,
+    return {
+        "company_name": company_name,
+        "year": year,
+        "key": key,
+        "value": res.value,
+    }
+
+
+def _get_required_value(inp: dict[str, str]):
+    table = pw.debug.table_from_rows(
+        PWValue, [(inp["company_name"], inp["year"], inp["key"])]
     )
+    res = table.select(
+        value=_get_required_value_with_pw(
+            pw.this.company_name,
+            pw.this.filing_year,
+            pw.this.key,
+        )
+    )
+    res = list(pw.debug.table_to_dicts(res)[1]["value"].values())[0].as_dict()
+    return {
+        "company_name": inp["company_name"],
+        "year": inp["year"],
+        "key": inp["key"],
+        "value": res["value"],
+    }
 
 
 def get_required_kpis(state: state.KPIState):
@@ -133,11 +164,10 @@ def get_required_kpis(state: state.KPIState):
     )
     log_message(
         f"---- GETTING REQUIRED KPIs FOR {len(analyses_to_be_done)} analyses: {analyses_to_be_done}",
-        1,
     )
     kpis = []
     for analysis in analyses_to_be_done:
-        with open(f"experiments/kpis/kpis/{analysis}.json") as f:
+        with open(f"experiments/kpis/kpis/{analysis.lower()}.json") as f:
             _kpis = json.load(f)["kpis"]
         kpis.extend(_kpis)
 
@@ -159,7 +189,7 @@ def get_required_kpis(state: state.KPIState):
     # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "get_required_kpis" + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     if parent_node == "":
         parent_node = "START"
     log_tree = {}
@@ -174,8 +204,8 @@ def get_required_kpis(state: state.KPIState):
 
     output_state = {
         "analyses_kpis_by_company_year": analyses_kpis,
-        "prev_node" : child_node ,
-        "log_tree" : log_tree , 
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
@@ -225,15 +255,16 @@ def get_required_values(state: state.KPIState):
         )
 
     for value in values:
-        if value.value is None:
+        if value["value"] is None:
             for kpis in kpis_by_company_year:
                 if (
-                    kpis["company_name"] == value.company_name
-                    and kpis["year"] == value.year
+                    kpis["company_name"] == value["company_name"]
+                    and kpis["year"] == value["year"]
                 ):
                     kpis["kpis"] = list(
                         filter(
-                            lambda kpi: value.key not in kpi["values_need_in_formula"],
+                            lambda kpi: value["key"]
+                            not in kpi["values_need_in_formula"],
                             kpis["kpis"],
                         )
                     )
@@ -242,8 +273,8 @@ def get_required_values(state: state.KPIState):
     # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "get_required_values" + "//" + id
-    parent_node = state.get("prev_node" , "START")
-    if parent_node == '':
+    parent_node = state.get("prev_node", "START")
+    if parent_node == "":
         parent_node = "START"
     log_tree = {}
 
@@ -258,17 +289,17 @@ def get_required_values(state: state.KPIState):
     output_state = {
         "analyses_values": [
             {
-                "key": value.key,
-                "value": value.value,
-                "company_name": value.company_name,
-                "year": value.year,
+                "key": value["key"],
+                "value": value["value"],
+                "company_name": value["company_name"],
+                "year": value["year"],
             }
             for value in values
-            if value.value is not None and value.value != "None"
+            if value["value"] is not None and value["value"] != "None"
         ],
         "analyses_kpis_by_company_year": kpis_by_company_year,
-        "prev_node" : child_node ,
-        "log_tree" : log_tree , 
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
@@ -324,9 +355,9 @@ def calculate_kpis_for_company_year(kpis, values, company_name, year):
             "year": year,
             "calculated_kpis": calculated_kpis,
         }
-    
+
     # ###### log_tree part
-    # # import uuid , nodes 
+    # # import uuid , nodes
     # id = str(uuid.uuid4())
     # child_node = "calculate_kpis_for_company_year" + "//" + id
     # parent_node = state.get("prev_node" , "START")
@@ -337,17 +368,17 @@ def calculate_kpis_for_company_year(kpis, values, company_name, year):
     # ##### Server Logging part
 
     # if not LOGGING_SETTINGS['calculate_kpis_for_company_year']:
-    #     child_node = parent_node  
-    
+    #     child_node = parent_node
+
     # send_logs(
-    #     parent_node = parent_node , 
-    #     curr_node= child_node , 
-    #     child_node=None , 
-    #     input_state=state , 
-    #     output_state=output_state , 
+    #     parent_node = parent_node ,
+    #     curr_node= child_node ,
+    #     child_node=None ,
+    #     input_state=state ,
+    #     output_state=output_state ,
     #     text=child_node.split("//")[0] ,
     # )
-    
+
     return output_state
 
 
@@ -372,8 +403,8 @@ def calculate_kpis(state: state.KPIState):
     # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "calculate_kpis" + "//" + id
-    parent_node = state.get("prev_node" , "START")
-    if parent_node == '':
+    parent_node = state.get("prev_node", "START")
+    if parent_node == "":
         parent_node = "START"
     log_tree = {}
 
@@ -387,8 +418,8 @@ def calculate_kpis(state: state.KPIState):
 
     output_state = {
         "analyses_kpis_by_company_year_calculated": results,
-        "prev_node" : child_node ,
-        "log_tree" : log_tree , 
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
@@ -460,7 +491,6 @@ def generate_answer_from_kpis(state: state.KPIState):
         {
             "question": f"Analyze the financial performance of {companies_and_years} on the basis of the given KPIs.",
             "kpis": kpis,
-            
         }
     )
 
@@ -468,8 +498,8 @@ def generate_answer_from_kpis(state: state.KPIState):
     # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "generate_answer_from_kpis" + "//" + id
-    parent_node = state.get("prev_node" , "START")
-    if parent_node == '':
+    parent_node = state.get("prev_node", "START")
+    if parent_node == "":
         parent_node = "START"
     log_tree = {}
 
@@ -483,8 +513,8 @@ def generate_answer_from_kpis(state: state.KPIState):
 
     output_state = {
         "partial_answer": res,
-        "prev_node" : child_node ,
-        "log_tree" : log_tree , 
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(

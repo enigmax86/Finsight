@@ -60,29 +60,6 @@ def critic_check(state: state.OverallState):
         return "decompose"
 
 
-# TODO - Delete this function
-def send_further_decompose(state: state.QuestionDecomposer):
-    """
-    Sends the decomposition back into the decomposition
-    """
-    subquestions = state["subquestions"]
-    if state["decompose_further"]:
-        return [
-            Send(
-                "decompose_question_v3",
-                {
-                    "question": question,
-                    "collection": state["collection"],
-                    "counter": state["counter"],
-                },
-            )
-            for question in subquestions
-        ]
-
-    else:
-        return nodes.answer_v3.__name__
-
-
 def get_nodes_by_layer(root: QuestionNode, target_layer: int) -> List[QuestionNode]:
     result = []
 
