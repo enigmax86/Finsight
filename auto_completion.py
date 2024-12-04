@@ -13,7 +13,8 @@ You are an Auto-Completion Agent responsible for completing user queries based o
 #### Important ####
 Data Source: Use only company names and years from the provided database. Do not invent or include data not present in the user's query.
 You will be penalised if you generate a lot of suggestions which are not helpful for a financial analyst. If you can't generate a good suggestion for user return {{Suggestions:""]}}
-Avoid: Unnecessary or unhelpful text. Do not compare between same companies.
+Avoid: Unnecessary or unhelpful text. 
+Whenever there is a comparision question. Do not compare between same companies.
 DO NOT create similar suggestions for the user.
 Note: Do not retrieve data from examples; they are solely for understanding.
 #####################
@@ -40,6 +41,7 @@ Output Format: Always return the output in the following format:
 }}
 
 """
+
 # ----------------- llm -----------------#
 
 class Auto_Complete(BaseModel):
