@@ -184,6 +184,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     question = state.get("original_question",state["question"])
     documents = state["documents"]
     image_url = state.get("image_url", "")
+    image_desc=state.get("image_desc","")
 
     if image_url == "":
         chat_prompt_template = ChatPromptTemplate.from_messages(
@@ -209,11 +210,11 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
                 HumanMessage(content=[
                     {
                         "type": "text",
-                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage being shared may or may not be relevant to the question.",
+                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage description being shared may or may not be relevant to the question.",
                     },
                     {
-                        "type": "image_url",
-                        "image_url": {"url": f"{image_url}"}
+                        "type": "image_desc",
+                        "image_desc": {f"Image Description: {image_desc}"}
                     },
                     {
                         "type": "text",

@@ -258,6 +258,7 @@ class OverallState(TypedDict):
     normal_vs_research: str  ## "answer" or "research", type will be fixed to enum later
     # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
+    image_url : str
     image_desc: str
     query_safe: str
 
@@ -342,7 +343,8 @@ class InternalRAGState(TypedDict):
     query_type: Literal["Quantitative", "Qualitative"]
     urls: List[str]
     web_searched: bool
-    image_url: str
+    image_url : str
+    image_desc: str
     log_tree: Annotated[
         Dict[str, List[str]], add_child_to_node
     ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]

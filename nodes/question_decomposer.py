@@ -967,7 +967,22 @@ Here is the original question: {original_question}""",
         ),
     ]
 )
+answers_combination_prompt_with_image = ChatPromptTemplate.from_messages(
+    [
+        ("system", _answer_combiner_system_prompt),
+        (
+            "human",
+            """Here are the decomposed questions and their answers: \n{decomposed_qa_pairs}\n
+Here is the original question: {original_question}\n
+Here is an image url for reference: data:image/jpeg;base64,{image_url}\n
+and corresponding description: {image_desc}""",
+        ),
+    ]
+)
 answers_combiner = answers_combination_prompt | llm.with_structured_output(
+    CombinedAnswer
+)
+answers_combiner_with_image = answers_combination_prompt_with_image | llm.with_structured_output(
     CombinedAnswer
 )
 
@@ -1158,13 +1173,32 @@ answers_combination_prompt2 = ChatPromptTemplate.from_messages(
             "human",
             """##INPUT:\nOriginal Question: {original_question}
 
-Question Answer Pairs:\n{decomposed_qa_pairs}
+Question Answer Pairs:\n{decomposed_qa_pairs}\n
+
+##OUTPUT: """,
+        ),
+    ]
+)
+answers_combination_prompt2_with_image = ChatPromptTemplate.from_messages(
+    [
+        ("system", _answer_combiner_system_prompt2),
+        (
+            "human",
+            """##INPUT:\nOriginal Question: {original_question}
+
+Question Answer Pairs:\n{decomposed_qa_pairs}\n
+Image URL : data:image/jpeg;base64,{image_url}\n
+Image Description : {image_desc}\n
+NOTE: Image URL and Description may or may not be relevant to the original question. 
 
 ##OUTPUT: """,
         ),
     ]
 )
 answers_combiner2 = answers_combination_prompt2 | llm.with_structured_output(
+    CombinedAnswer
+)
+answers_combiner2_with_image = answers_combination_prompt2_with_image | llm.with_structured_output(
     CombinedAnswer
 )
 
@@ -1211,12 +1245,22 @@ def combine_answers(state: state.OverallState):
         decomposed_qa_pairs.append(f"{question}: {answer}")
     decomposed_qa_pairs = "\n".join(decomposed_qa_pairs)
 
-    combined_answer = answers_combiner.invoke(
-        {
-            "original_question": original_question,
-            "decomposed_qa_pairs": decomposed_qa_pairs,
-        }
-    )
+    if state.get("image_url","")!="":
+        combined_answer = answers_combiner_with_image.invoke(
+            {
+                "original_question": original_question,
+                "decomposed_qa_pairs": decomposed_qa_pairs,
+                "image_desc":state.get("image_desc",""),
+                "image_url":state.get("image_url","")
+            }
+        )
+    else:
+        combined_answer = answers_combiner.invoke(
+            {
+                "original_question": original_question,
+                "decomposed_qa_pairs": decomposed_qa_pairs
+            }
+        )
     combined_answer = combined_answer.combined_answer
 
     log_message(f"Combined answer: {combined_answer}")
@@ -1236,12 +1280,22 @@ def combine_answer_v2(state: state.OverallState):
     original_question = state["question"]
     question_tree = state["question_tree"]
     decomposed_qa_pairs = get_questions_and_answers_by_layer(question_tree, 1)
-    combined_answer = answers_combiner.invoke(
-        {
-            "original_question": original_question,
-            "decomposed_qa_pairs": decomposed_qa_pairs,
-        }
-    )
+    if state.get("image_url","")!="":
+        combined_answer = answers_combiner_with_image.invoke(
+            {
+                "original_question": original_question,
+                "decomposed_qa_pairs": decomposed_qa_pairs,
+                "image_desc":state.get("image_desc",""),
+                "image_url":state.get("image_url","")
+            }
+        )
+    else:
+        combined_answer = answers_combiner.invoke(
+            {
+                "original_question": original_question,
+                "decomposed_qa_pairs": decomposed_qa_pairs
+            }
+        )
     combined_answer = combined_answer.combined_answer
 
     log_message(f"Combined answer: {combined_answer}")
@@ -1273,13 +1327,23 @@ def combine_answer_v3(state: state.OverallState):
     qa_pairs = "\n".join(state["qa_pairs"])
 
     original_question = state["question"]
+    if state.get("image_url","")!="":
+        combined_answer = answers_combiner2_with_image.invoke(
+            {
+                "original_question": original_question,
+                "decomposed_qa_pairs": qa_pairs,
+                "image_desc":state.get("image_desc",""),
+                "image_url":state.get("image_url","")
+            }
+        )
+    else:
+        combined_answer = answers_combiner2.invoke(
+            {
+                "original_question": original_question,
+                "decomposed_qa_pairs": qa_pairs
+            }
+        )
 
-    combined_answer = answers_combiner2.invoke(
-        {
-            "original_question": original_question,
-            "decomposed_qa_pairs": qa_pairs,
-        }
-    )
     combined_answer = combined_answer.combined_answer
 
     ###### log_tree part
