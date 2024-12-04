@@ -187,6 +187,8 @@ def add_child_to_node(
 
 def prev_node_merge(existing_str: str, new_str: str) -> str:
     # log_message(f"Updating prev node | existing_str : {existing_str} , new_str : {new_str}", 1)
+    if new_str is None:
+        return existing_str
     return new_str
 
 
@@ -247,7 +249,7 @@ class OverallState(TypedDict):
     # analyses_kpis_by_company_year: list[dict[str, Any]]
     # analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
     # analyses_values: list[dict[str, Any]]
-    kpi_answer: str
+    kpi_answer: Annotated[str, prev_node_merge]
 
     clarifying_questions: Annotated[List[Dict], operator.add]
     clarifications: List[Dict]
