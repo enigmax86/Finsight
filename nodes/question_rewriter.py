@@ -172,7 +172,7 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     # documents = state["documents"]
     answer = state.get("answer", "")
     insufficiency_reason = state.get("insufficiency_reason", "")
-    prev_node = state["prev_node"]
+    # prev_node = state["prev_node"]
     prev_node_rewrite = state.get("prev_node_rewrite" , "")
     irrelevancy_reason = state.get("irrelevancy_reason", "")
 

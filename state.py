@@ -488,6 +488,8 @@ class VisualizerState(TypedDict):
 class PersonaState(TypedDict):
     persona: dict[str, str]
     persona_question: str
+    image_url:str
+    image_desc:str
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[List[str], operator.add]

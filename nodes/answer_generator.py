@@ -213,8 +213,8 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
                         "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage description being shared may or may not be relevant to the question.",
                     },
                     {
-                        "type": "image_desc",
-                        "image_desc": {f"Image Description: {image_desc}"}
+                        "type": "text",
+                        "text": {f"Image Description: {image_desc}"}
                     },
                     {
                         "type": "text",
@@ -235,6 +235,8 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
         ]  # Convert Citation objects to dictionaries
     else:
         citations = []
+    for cit in citations:
+        cit["unique_id"] = str(uuid.uuid4())
 
 
     ###### log_tree part
@@ -284,7 +286,7 @@ class AnswerWithCitationOutput(BaseModel):
 
 
 format1 = """
-Inline citations :  `[[<number>/<website_link>]]` ( <number> means sequencial numbering )
+Inline citations :  `[[<number>/<website_link>/<unique_id>]]` ( <number> means sequencial numbering )
 At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers. Each source should include:
    - Citation number ( matching the inline citation)
    - Title (Title of the article or page)
@@ -297,7 +299,7 @@ At the end of the answer, include a "Sources" section listing all the citations 
 """
 
 format2 = """
-Inline citations : `[[<number>/<file_name>/<page_number>]]` ( <number> means sequencial numbering )
+Inline citations : `[[<number>/<file_name>/<page_number>/<unique_id>]]` ( <number> means sequencial numbering )
 At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers. Each source should include:
    - Citation number (matching the inline citation).
    - File name. (exact file name)
@@ -491,7 +493,7 @@ def generate_web_answer(state: state.InternalRAGState):
     citations = res.citations
     res_citations = []
     for cite in citations:
-        res_citations.append({"citation_content" : cite.citation_content , "title" : cite.title , "website" : cite.website})
+        res_citations.append({"citation_content" : cite.citation_content , "title" : cite.title , "website" : cite.website,"unique_id":str(uuid.uuid4())})
     log_message(
         f"-------FINAL ANSWER GENERATION--------\n------ {res}",
         f"question_group{question_group_id}",
