@@ -283,7 +283,7 @@ def extract_metadata(state: state.InternalRAGState):
     filing_year = extracted_metadata.filing_year
     category = extracted_metadata.category
 
-    metadata = {"company_name": company_name, "year": filing_year}
+    #metadata = {"company_name": company_name, "year": filing_year}
     # topics_union_set = db.get_union_of_topics(metadata , GLOBAL_SET_OF_FINANCE_TERMS)
     state["topics_union_set"] = GLOBAL_SET_OF_FINANCE_TERMS
 

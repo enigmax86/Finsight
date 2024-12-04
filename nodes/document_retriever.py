@@ -129,7 +129,19 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
         )
+
+        source_files=state.get('query_path',['data/AMZN.pdf'])
+        #source_files=state.get('query_path',[])
+        if(source_files):
+            source_file_str=' && ('
+            for index,path in enumerate(source_files):
+                source_file_str+=f'path == `{path}`'
+                if(index!=len(source_files)-1):
+                    source_file_str+=' || '
+            source_file_str+=')'
+            formatted_metadata+=source_file_str
         # state["formatted_metadata"] = formatted_metadata
+        
         log_message(f"\n\nformatted metadata :\n\n {formatted_metadata} \n\n")
         for question in questions:
             docs.extend(
@@ -139,6 +151,10 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
                     metadata_filter=formatted_metadata,
                 )
             )
+    
+    
+
+        print(formatted_metadata)
 
     # state["documents"] = docs
     # state["documents_after_metadata_filter"] = docs
@@ -233,6 +249,8 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     metadata_kv = "is_table_value == `True`"
     formatted_metadata = ""
 
+    
+
     if metadata_filters:
         formatted_metadata = nodes.convert_metadata_to_jmespath(
             metadata, metadata_filters
@@ -244,6 +262,20 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
             formatted_metadata += " && is_table_value == `False` && table == `False`"
         else:
             formatted_metadata += "is_table_value == `False` && table == `False`"
+    
+    source_files=state.get('query_path',['data/AMZN.pdf'])
+    #source_files=state.get('query_path',[])
+
+    if(source_files):
+        source_file_str=' && ('
+        for index,path in enumerate(source_files):
+            source_file_str+=f'path == `{path}`'
+            if(index!=len(source_files)-1):
+                source_file_str+=' || '
+        source_file_str+=')'
+        formatted_metadata+=source_file_str
+
+        print(formatted_metadata)
 
     ## Retrieval using rewriting and hyde
     questions = question.split("xxxxxxxxxx")
@@ -283,5 +315,6 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     state["documents_with_kv"] = docs_kv
     state["prev_node"] = nodes.retrieve_documents_with_quant_qual.__name__
     state["original_question"] = state.get("original_question", question)
+    state['formatted_metadata']=formatted_metadata
 
     return state
