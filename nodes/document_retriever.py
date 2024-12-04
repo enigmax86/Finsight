@@ -131,16 +131,16 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
             metadata, metadata_filters
         )
 
-        # source_files = state.get("query_path", ["data/AMZN.pdf"])
+        
         source_files=state.get('query_path',[])
-        if source_files:
-            source_file_str = " && ("
-            for index, path in enumerate(source_files):
-                source_file_str += f"path == `{path}`"
-                if index != len(source_files) - 1:
-                    source_file_str += " || "
-            source_file_str += ")"
-            formatted_metadata += source_file_str
+        if(source_files):
+            source_file_str=' && ('
+            for index,path in enumerate(source_files):
+                source_file_str+=f'path == `{path}`'
+                if(index!=len(source_files)-1):
+                    source_file_str+=' || '
+            source_file_str+=')'
+            formatted_metadata+=source_file_str
         # state["formatted_metadata"] = formatted_metadata
 
         log_message(f"\n\nformatted metadata :\n\n {formatted_metadata} \n\n")
@@ -256,8 +256,7 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
         else:
             formatted_metadata += "is_table_value == `False` && table == `False`"
 
-    # source_files = state.get("query_path", ["data/AMZN.pdf"])
-    source_files=state.get('query_path',[])
+    source_files = state.get("query_path", [])
 
     if source_files:
         source_file_str = " && ("
@@ -334,9 +333,9 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
             )
 
     ## Fallback when 0 doc retrieved
-    flag = 0
+    flag = False
     if len(docs) == 0:
-        flag = 1
+        flag = True
         docs += retriever_helper(retriever, question, config.NUM_DOCS_TO_RETRIEVE, "")
     state["documents"] = docs
     state["fallback_qq_retriever"] = flag
