@@ -334,6 +334,7 @@ class InternalRAGState(TypedDict):
     documents_after_metadata_filter: List[
         Document
     ]  # Retains docs after metadata filtering
+    documents_with_kv: List[Document]  # Retains docs with key value pairs
     fallback_qq_retriever: bool
     combined_documents: Annotated[
         List[Document], operator.add
@@ -488,6 +489,8 @@ class VisualizerState(TypedDict):
 class PersonaState(TypedDict):
     persona: dict[str, str]
     persona_question: str
+    image_url:str
+    image_desc:str
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[List[str], operator.add]
