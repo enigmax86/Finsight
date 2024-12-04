@@ -272,6 +272,7 @@ class OverallState(TypedDict):
     normal_vs_research: str  ## "answer" or "research", type will be fixed to enum later
     # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
+    image_url : str
     image_desc: str
     query_safe: str
 
@@ -333,6 +334,7 @@ class InternalRAGState(TypedDict):
     documents_after_metadata_filter: List[
         Document
     ]  # Retains docs after metadata filtering
+    documents_with_kv: List[Document]  # Retains docs with key value pairs
     fallback_qq_retriever: bool
     combined_documents: Annotated[
         List[Document], operator.add
@@ -358,7 +360,8 @@ class InternalRAGState(TypedDict):
     query_type: Literal["Quantitative", "Qualitative"]
     urls: List[str]
     web_searched: bool
-    image_url: str
+    image_url : str
+    image_desc: str
     log_tree: Annotated[
         Dict[str, List[str]], add_child_to_node
     ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
@@ -486,6 +489,8 @@ class VisualizerState(TypedDict):
 class PersonaState(TypedDict):
     persona: dict[str, str]
     persona_question: str
+    image_url:str
+    image_desc:str
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[List[str], operator.add]

@@ -96,12 +96,12 @@ WORKFLOW_SETTINGS = {
     "grade_answer": False,
     "grade_web_answer": False,
     #
-    "check_safety": False,
+    "check_safety": True,
     "query_expansion": False,
     "follow_up_questions": True,
     "with_table_for_quant_qual": True,
     "with_site_blocker": False,
-    "vision": False,
+    "vision": True,
     "calculator": False,
     "field_to_ignore_from_metadata_for_generation": [
         "created_at",
