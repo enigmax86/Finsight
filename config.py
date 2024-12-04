@@ -32,7 +32,7 @@ MULTI_SERVER_HOST = "127.0.0.1"
 MULTI_SERVER_PORT = 8080
 
 # Depth of decomposer
-DECOMPOSER_DEPTH = 2
+DECOMPOSER_DEPTH = 3
 
 # Number of documents to retrieve from the vector store
 NUM_DOCS_TO_RETRIEVE = 5
@@ -53,6 +53,7 @@ NUM_METRICS = 3
 NUM_CHARTS = 5
 
 # Max retries for different nodes
+# 2 2 1 1
 MAX_DOC_GRADING_RETRIES = 2
 MAX_METADATA_FILTERING_RETRIES = 2
 MAX_HALLUCINATION_RETRIES = 1
@@ -72,7 +73,7 @@ CHAIN_DEBUG_CONFIG: RunnableConfig = {"callbacks": [ConsoleCallbackHandler()]}
 EVAL_QUERY_BATCH_SIZE = 10
 
 # Max number of retries for the entire pipeline
-MAX_RETRIES = 2
+MAX_RETRIES = 3
 
 # Max number of questions that the query clarifier should ask
 MAX_QUESTIONS_TO_ASK = 3
@@ -87,15 +88,15 @@ WORKFLOW_SETTINGS = {
     "assess_metadata_filters": True,
     "metadata_filtering_with_quant_qual": False,
     "reranking": False,
-    "grade_documents": False,
-    "assess_graded_documents": False,
+    "grade_documents": True,
+    "assess_graded_documents": True,
     "rewrite_with_hyde": True,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": False,
-    "grade_web_answer": False,
+    "grade_answer": True,
+    "grade_web_answer": True,
     #
-    "check_safety": True,
+    "check_safety": False,
     "query_expansion": False,
     "follow_up_questions": True,
     "with_table_for_quant_qual": True,
@@ -120,8 +121,8 @@ WORKFLOW_SETTINGS = {
 #     'START' : True , # Always True
 #     'check_safety': False ,
 #     # 'process_query' : False ,
-    # 'combine_conversation_history_v2' : True ,
-    # 'combine_conversation_history' : True ,
+# 'combine_conversation_history_v2' : True ,
+# 'combine_conversation_history' : True ,
 #     'refine_query' : True ,
 #     'ask_clarifying_questions' : False ,
 #     'identify_missing_reports' : False ,
@@ -163,8 +164,8 @@ WORKFLOW_SETTINGS = {
 LOGGING_SETTINGS = {
     "START": True,  # Always True
     "check_safety": True,
-    'combine_conversation_history_v2' : True ,
-    'combine_conversation_history' : True ,
+    "combine_conversation_history_v2": True,
+    "combine_conversation_history": True,
     "refine_query": True,
     "ask_clarifying_questions": True,
     "identify_missing_reports": True,
@@ -172,6 +173,18 @@ LOGGING_SETTINGS = {
     # kpi_nodes
     "get_required_values": True,
     "get_required_kpis": True,
+    "calculate_kpis_for_company_year": True,
+    "calculate_kpis": True,
+    "generate_answer_from_kpis": True,
+    # persona_nodes
+    "create_persona": True,
+    "create_persona_specific_questions": True,
+    "combine_persona_specific_answers": True,
+    "persona_agent": True,  # subgraph : nodes below
+    # persona_agent nodes
+    "generate_question_using_persona": True,
+    "combine_persona_generated_answers": True,
+    "rag_tool_node": True,  # subgraph : invokes rag_e2e
     "decomposer_node_1": True,  # Always True
     "rag_1_time": True,
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
@@ -180,6 +193,7 @@ LOGGING_SETTINGS = {
     "retrieve_documents_with_metadata": True,
     "grade_documents": True,
     "rewrite_with_hyde": True,
+    "rewrite_question": True,
     "generate_answer_with_citation_state": True,
     "grade_answer": True,
     "search_web": True,

@@ -26,7 +26,6 @@ from .charts_and_insights_agent import (
     get_charts__parallel
 )
 from .persona import send_personas_and_questions
-from .initial_router import route_initial_query
 from .path_decision import (
     decide_path,
     decide_path_post_clarification,
