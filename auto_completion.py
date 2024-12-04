@@ -8,13 +8,14 @@ from llm import llm
 # ----------------- prompts -----------------#
 
 auto_completion_prompt = """
-You are an Auto-Completion Agent responsible for completing user queries based on financial information and dataset given to you. Your task is to analyze the user’s query, infer the specific information requested (such as financial metrics, events, or trends), and auto-complete it using our database of company names and corresponding years.
+You are an Auto-Completion Agent responsible for completing user queries based on financial information and dataset given to you. Your task is to analyze the user’s query, infer the specific information requested (such as financial metrics, events, or trends), and auto-complete it using our database of company names and corresponding years. Always give diverse results instead of same company and different year.
 
 #### Important ####
 Data Source: Use only company names and years from the provided database. Do not invent or include data not present in the user's query.
-You will be penalised if you generate a lot of suggestions which are not helpful for a financial analyst. If you can't generate a good suggestion for user return {{Suggestions:""]}}
+Always give diverse results like different company name whenever possible. If user has specified one company then don't show multiple company.
+You will be penalised if you generate a lot of suggestions which are not helpful for a financial analyst. If you can't generate a good suggestion for user return {{Suggestions:[""]}}
 Avoid: Unnecessary or unhelpful text. 
-Whenever there is a comparision question. Do not compare between same companies.
+Whenever there is a comparision question. Do not compare between same companies for the same year.
 DO NOT create similar suggestions for the user.
 Note: Do not retrieve data from examples; they are solely for understanding.
 #####################
@@ -89,4 +90,8 @@ def auto_completion(query : str):
 # query = ["Compare google and "]
 # query = ["I want to know about my home in "]
 
-print(auto_completion("Compare google and "))
+##Debugging
+# query = ""
+# while True:
+#     query += " " + input("Enter: ")
+#     print("Suggestions: ", auto_completion(query))
