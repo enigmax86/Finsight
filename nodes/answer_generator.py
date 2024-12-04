@@ -8,7 +8,7 @@ from langchain_core.messages import SystemMessage, HumanMessage
 import state, config , nodes
 from llm import llm
 import uuid
-from utils import log_message , send_logs
+from utils import log_message , send_logs , tree_log
 from config import LOGGING_SETTINGS
 
 
@@ -241,6 +241,7 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     id = str(uuid.uuid4())
     child_node = nodes.generate_answer_with_citation_state.__name__ + "//" + id
     parent_node = state.get("prev_node" , "START")
+    # tree_log(f" tree_log_parent_node : {parent_node}" , 1)
     log_tree = {}
 
     if not LOGGING_SETTINGS['generate_answer_with_citation_state']:

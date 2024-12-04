@@ -4,7 +4,7 @@ import state
 from nodes import kpi as kpis_nodes
 from langgraph.checkpoint.memory import MemorySaver
 
-graph = StateGraph(state.OverallState)
+graph = StateGraph(state.KPIState)
 
 # fmt: off
 graph.add_node(kpis_nodes.get_required_kpis.__name__, kpis_nodes.get_required_kpis)
