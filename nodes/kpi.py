@@ -19,7 +19,7 @@ import config
 class PWValue(pw.Schema):
     company_name: str
     filing_year: str
-    key: str
+    key: Optional[str]
 
 
 class Value(BaseModel):
