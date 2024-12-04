@@ -9,7 +9,7 @@ from nodes.question_decomposer import (
     question_decomposer_v3,
     question_combiner,
     combine_questions,
-    combine_answers_v3,
+    combine_answer,
 )
 from workflows.rag_e2e import rag_e2e
 
@@ -111,7 +111,7 @@ def rag_2_layer(state: state.InternalRAGState):
         log_message(
             f"Combined question:  {question}", f"question_group{question_group_id}"
         )
-        question_node.answer = combine_answers_v3(
+        question_node.answer = combine_answer(
             question_node.children, question_node.child_answers, question
         )
     else:
@@ -136,7 +136,7 @@ def rag_1_layer(state: state.InternalRAGState):
         log_message(
             f"Combined question:  {question}", f"question_group{question_group_id}"
         )
-        question_node.answer = combine_answers_v3(
+        question_node.answer = combine_answer(
             question_node.children, question_node.child_answers, question
         )
     else:

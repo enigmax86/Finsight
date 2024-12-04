@@ -21,7 +21,7 @@ from .question_decomposer import (
     question_decomposer_v3,
     # answer_v3,
     critic_node,
-    combine_answers,
+    combine_answer_v1,
     combine_answer_v2,
     combine_answer_v3,
     check_sufficient,
