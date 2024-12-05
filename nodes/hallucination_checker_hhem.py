@@ -57,7 +57,7 @@ def check_hallucination_hhem(state: state.InternalRAGState):
     # Initialize HHEM classifier
     classifier = pipeline(
         "text-classification",
-        model="vectara/hallucination_evaluation_model",
+        model="hallucination_evaluation_model-transformers-hhem-2.1-open-v1",
         tokenizer=AutoTokenizer.from_pretrained(
             "google/flan-t5-base", cache_dir=config.TOKENIZER_CACHE_DIR
         ),

@@ -326,7 +326,23 @@ def ask_clarifying_questions(state: state.OverallState):
 
     # if not LOGGING_SETTINGS['ask_clarifying_questions']:
     #         child_node = parent_node  
-
+    
+    ######
+    if(len(clarifying_questions)!=0 and clarifying_questions[-1]["question_type"]=="none"):
+        output_state = {
+            "analysis_suggestions": analysis_suggestions,
+            "prev_node" : child_node,
+            "log_tree" : log_tree ,
+        }
+        send_logs(
+                parent_node = parent_node , 
+                curr_node= child_node , 
+                child_node=None , 
+                input_state=state , 
+                output_state=output_state , 
+                text=child_node.split("//")[0] ,
+            )
+        return output_state
 
     output_state = {
         "clarifying_questions": [clar_out],
@@ -334,7 +350,6 @@ def ask_clarifying_questions(state: state.OverallState):
         "prev_node" : child_node,
         "log_tree" : log_tree ,
     }
-    
     send_logs(
             parent_node = parent_node , 
             curr_node= child_node , 
@@ -343,9 +358,6 @@ def ask_clarifying_questions(state: state.OverallState):
             output_state=output_state , 
             text=child_node.split("//")[0] ,
         )
-    
-    ######
-
     return output_state
 
 

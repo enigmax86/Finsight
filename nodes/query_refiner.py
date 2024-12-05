@@ -31,7 +31,6 @@ def refine_query(state: state.OverallState):
     clarifying_questions = state["clarifying_questions"]
     query = state["question"]
     clarifications = state["clarifications"]
-
     # Process clarifying questions and responses into a structured format
     combined_clarifications = " | ".join(
         f"Q: {q['question']}   A: {a}"
@@ -56,6 +55,24 @@ def refine_query(state: state.OverallState):
 
     ##### Server Logging part
 
+    if clarifications[-1].strip()=="ignore":
+        clar_out = {
+            "question": None,
+            "question_type": "none",
+            "options": None,
+        }
+        output_state = {"clarifying_questions":clar_out,
+        "prev_node" : child_node,
+        "log_tree" : log_tree}
+        send_logs(
+            parent_node , 
+            child_node , 
+            input_state=state , 
+            output_state=output_state , 
+            text=child_node.split("//")[0] ,
+        )
+        return output_state
+    
     output_state = {
         "question": final_query.content,
         "prev_node" : child_node,
