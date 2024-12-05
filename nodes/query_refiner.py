@@ -56,7 +56,7 @@ def refine_query(state: state.OverallState):
 
     ##### Server Logging part
 
-    if clarifications[-1].strip()=="ignore":
+    if clarifications[-1].strip()=="ignore" or not clarifications:
         clar_out = {
             "question": None,
             "question_type": "none",
