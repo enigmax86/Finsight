@@ -1,6 +1,8 @@
 from langchain_core.runnables import RunnableConfig
 from langchain.callbacks.tracers import ConsoleCallbackHandler
 
+INITIAL_MODEL_PROVIDER = "llama"
+
 BASE_DATA_DIRECTORY = "MultiData/base_data"
 
 VECTOR_STORE_HOST = "127.0.0.1"
@@ -52,6 +54,8 @@ DOCS_RELEVANCE_THRESHOLD = 1
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
+CACHE_RETREIVER_DOCS=3
+
 # Max retries for different nodes
 # 2 2 1 1
 MAX_DOC_GRADING_RETRIES = 2
@@ -77,6 +81,11 @@ MAX_RETRIES = 3
 
 # Max number of questions that the query clarifier should ask
 MAX_QUESTIONS_TO_ASK = 3
+
+#FALL BACK TESTING
+WEB_FALL_BACK=False
+OPENAI_FALL_BACK=False
+RETREIVER_FALL_BACK=False
 
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"

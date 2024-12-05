@@ -1,6 +1,6 @@
 from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
-
+from pydantic import BaseModel , Field
 import state
 from llm import llm
 from utils import send_logs
@@ -17,7 +17,13 @@ final_query_prompt = ChatPromptTemplate.from_messages(
         ),
     ]
 )
-final_query_generator = final_query_prompt | llm
+
+class Refine(BaseModel):
+    content: str = Field(
+        description = "Refined query"
+    )
+
+final_query_generator = final_query_prompt | llm.with_structured_output(Refine)
 
 
 def refine_query(state: state.OverallState):
