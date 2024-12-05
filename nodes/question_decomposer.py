@@ -1401,7 +1401,7 @@ def cache_retreiver_call(query):
     docs=cache_retreiver.similarity_search(
         query,
         config.CACHE_RETREIVER_DOCS,
-        metadata_filter=nodes.convert_metadata_to_jmespath({"type":"cache"})
+        metadata_filter=nodes.convert_metadata_to_jmespath({"is_cache":"True"})
         )
     answers_str=[f"{no}. {i.metadata['answer']}" for no,i in enumerate(docs)]
     index=cache_answer.invoke(

@@ -66,7 +66,7 @@ def combine_conversation_history(state: state.OverallState, vector_store=None):
         query,
         config.NUM_PREV_MESSAGES,
         metadata_filter=nodes.convert_metadata_to_jmespath({
-            "type":"conversational_awareness",
+            "is_cache":"False",
             "record_id":user_id
         }
         ),

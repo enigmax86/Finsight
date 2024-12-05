@@ -14,12 +14,14 @@ from nodes.question_decomposer import (
 from .rag_e2e import rag_e2e
 from state import QuestionNode
 
-def write_cache(query,answer):
-    id=str(uuid.uuid4())
-    #combined_answer=answer+' '+citations
-    entry={"record_id":id,"query":query,"answer":answer,"type":"cache"}
+
+def write_cache(query, answer):
+    id = str(uuid.uuid4())
+    # combined_answer=answer+' '+citations
+    entry = {"record_id": id, "query": query, "answer": answer, "type": "cache"}
     with open("./data_cache/answers.jsonlines", "a") as f:
         f.write(json.dumps(entry) + "\n")
+
 
 # Function to build the question tree
 def build_question_tree(
@@ -34,9 +36,11 @@ def build_question_tree(
 ):
     if depth > max_depth:
         return None  # Stop building beyond max depth
-    
-    current_node = QuestionNode(parent_question=parent_question, question=question, layer=depth)
-    if (depth==max_depth):
+
+    current_node = QuestionNode(
+        parent_question=parent_question, question=question, layer=depth
+    )
+    if depth == max_depth:
         return current_node
 
     if sufficient:
@@ -113,30 +117,40 @@ def decomposer_node_1(state: state.OverallState):
 def decomposer_node_2(state: state.OverallState):
     # question=state["question_store"][-1]
     question = state["question_store"][-1]
-    subquestion_store=state['subquestion_store']
-    combined_citations = state.get("combined_citations",[])
-    tree = build_question_tree(question, 0, 1, None, True,subquestion_store)
+    subquestion_store = state["subquestion_store"]
+    combined_citations = state.get("combined_citations", [])
+    tree = build_question_tree(question, 0, 1, None, True, subquestion_store)
     new_subquestion_store = [i.question for i in tree.children]
-    return {"question_tree_2": tree.to_dict(), "subquestion_store": new_subquestion_store}
+    return {
+        "question_tree_2": tree.to_dict(),
+        "subquestion_store": new_subquestion_store,
+    }
 
 
 def decomposer_node_3(state: state.OverallState):
     # question=state["question_store"][-1]
     question = state["question_store"][-1]
-    subquestion_store=state['subquestion_store']
-    combined_citations = state.get("combined_citations",[])
+    subquestion_store = state["subquestion_store"]
+    combined_citations = state.get("combined_citations", [])
     tree = build_question_tree(question, 0, 1, None, True, subquestion_store)
     new_subquestion_store = [i.question for i in tree.children]
-    return {"question_tree_3": tree.to_dict(), "subquestion_store": new_subquestion_store}
+    return {
+        "question_tree_3": tree.to_dict(),
+        "subquestion_store": new_subquestion_store,
+    }
 
 
 def rag_1_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    cache_output=cache_retreiver_call(question)
-    documents=None
-    question_tree=None
-    if(cache_output=='No'):
+    try:
+        cache_output = cache_retreiver_call(question)
+    except:
+        cache_output = None
+
+    documents = None
+    question_tree = None
+    if cache_output is None or cache_output == "No":
         res = rag_e2e.invoke(
             {
                 "question": question,
@@ -147,8 +161,8 @@ def rag_1_time(state: state.InternalRAGState):
         question_node = search_question_in_tree(question_tree, question)
         question_node.answer = res["answer"]
         question_node.citations = res["citations"]
-        documents=res['documents']
-        write_cache(question,res['answer'])
+        documents = res["documents"]
+        write_cache(question, res["answer"])
 
         return {
             # "decomposed_questions": [prev_question],
@@ -160,22 +174,23 @@ def rag_1_time(state: state.InternalRAGState):
     else:
         question_tree = QuestionNode.from_dict(state["question_tree_1"])
         question_node = search_question_in_tree(question_tree, question)
-        question_node.answer = cache_output['answer']
-        
+        question_node.answer = cache_output["answer"]
+
         return {
             "question_tree_1": question_tree.to_dict(),
         }
-
-    
 
 
 def rag_2_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    cache_output=cache_retreiver_call(question)
-    documents=None
-    question_tree=None
-    if(cache_output=='No'):
+    try:
+        cache_output = cache_retreiver_call(question)
+    except:
+        cache_output = None
+    documents = None
+    question_tree = None
+    if cache_output is None or cache_output == "No":
         res = rag_e2e.invoke(
             {
                 "question": question,
@@ -186,8 +201,8 @@ def rag_2_time(state: state.InternalRAGState):
         question_node = search_question_in_tree(question_tree, question)
         question_node.answer = res["answer"]
         question_node.citations = res["citations"]
-        documents=res['documents']
-        write_cache(question,res['answer'])
+        documents = res["documents"]
+        write_cache(question, res["answer"])
 
         return {
             # "decomposed_questions": [prev_question],
@@ -199,8 +214,8 @@ def rag_2_time(state: state.InternalRAGState):
     else:
         question_tree = QuestionNode.from_dict(state["question_tree_2"])
         question_node = search_question_in_tree(question_tree, question)
-        question_node.answer = cache_output['answer']
-        
+        question_node.answer = cache_output["answer"]
+
         return {
             "question_tree_2": question_tree.to_dict(),
         }
@@ -209,10 +224,13 @@ def rag_2_time(state: state.InternalRAGState):
 def rag_3_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    cache_output=cache_retreiver_call(question)
-    documents=None
-    question_tree=None
-    if(cache_output=='No'):
+    try:
+        cache_output = cache_retreiver_call(question)
+    except:
+        cache_output = None
+    documents = None
+    question_tree = None
+    if cache_output is None or cache_output == "No":
         res = rag_e2e.invoke(
             {
                 "question": question,
@@ -223,8 +241,8 @@ def rag_3_time(state: state.InternalRAGState):
         question_node = search_question_in_tree(question_tree, question)
         question_node.answer = res["answer"]
         question_node.citations = res["citations"]
-        documents=res['documents']
-        write_cache(question,res['answer'])
+        documents = res["documents"]
+        write_cache(question, res["answer"])
 
         return {
             # "decomposed_questions": [prev_question],
@@ -236,8 +254,8 @@ def rag_3_time(state: state.InternalRAGState):
     else:
         question_tree = QuestionNode.from_dict(state["question_tree_3"])
         question_node = search_question_in_tree(question_tree, question)
-        question_node.answer = cache_output['answer']
-        
+        question_node.answer = cache_output["answer"]
+
         return {
             "question_tree_3": question_tree.to_dict(),
         }
@@ -247,7 +265,7 @@ def aggregate1(state: state.OverallState):
     main_question = state["question"]
     question_tree = QuestionNode.from_dict(state["question_tree_1"])
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
+    qa_pairs = state["qa_pairs"]
     # combined_citations = state
     # question_node=workflows.search_question_in_tree()
 
@@ -255,20 +273,19 @@ def aggregate1(state: state.OverallState):
 
     new_qa_pairs = [f"{i.question}: {i.answer}" for i in question_tree.children]
 
-    
     qa_pairs.extend(new_qa_pairs)
     combined_citations.extend(question_tree.child_citations)
 
     new_question = combine_questions_v3(qa_pairs, main_question)
     answered = check_sufficient.invoke(
-        {"question": new_question, "qa_pairs": '\n'.join(qa_pairs)}
+        {"question": new_question, "qa_pairs": "\n".join(qa_pairs)}
     ).sufficient_answer
 
     return {
         "question_store": [new_question],
         "qa_pairs": new_qa_pairs,
         "sufficient": answered,
-        "combined_citations" : combined_citations
+        "combined_citations": combined_citations,
     }
 
 
@@ -276,7 +293,7 @@ def aggregate2(state: state.OverallState):
     main_question = state["question"]
     question_tree = QuestionNode.from_dict(state["question_tree_2"])
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
+    qa_pairs = state["qa_pairs"]
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
@@ -290,14 +307,14 @@ def aggregate2(state: state.OverallState):
     new_question = combine_questions_v3(qa_pairs, main_question)
 
     answered = check_sufficient.invoke(
-        {"question": new_question, "qa_pairs": '\n'.join(qa_pairs)}
+        {"question": new_question, "qa_pairs": "\n".join(qa_pairs)}
     ).sufficient_answer
 
     return {
         "question_store": [new_question],
         "qa_pairs": new_qa_pairs,
         "sufficient": answered,
-        "combined_citations" : combined_citations,
+        "combined_citations": combined_citations,
     }
 
 
@@ -306,7 +323,7 @@ def aggregate3(state: state.OverallState):
     question_tree = QuestionNode.from_dict(state["question_tree_3"])
     # question_node=workflows.search_question_in_tree()
     combined_citations = state["combined_citations"]
-    qa_pairs=state['qa_pairs']
+    qa_pairs = state["qa_pairs"]
     # question_node=workflows.search_question_in_tree()
 
     aggregate_child_answers(question_tree)
@@ -315,19 +332,15 @@ def aggregate3(state: state.OverallState):
 
     qa_pairs.extend(new_qa_pairs)
 
-
     combined_citations.extend(question_tree.child_citations)
 
-    return {
-        "qa_pairs":new_qa_pairs,
-        "combined_citations" : combined_citations
-    }
+    return {"qa_pairs": new_qa_pairs, "combined_citations": combined_citations}
 
 
 graph = StateGraph(state.OverallState)
-#graph.add_node(nodes.process_query.__name__, nodes.process_query)
-#graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
-#graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
+# graph.add_node(nodes.process_query.__name__, nodes.process_query)
+# graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
+# graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
 
 graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
 graph.add_node(decomposer_node_2.__name__, decomposer_node_2)
@@ -343,7 +356,7 @@ graph.add_node(rag_3_time.__name__, rag_3_time)
 
 graph.add_node(nodes.combine_answer_v3.__name__, nodes.combine_answer_v3)
 
-graph.add_node(nodes.append_citations.__name__ , nodes.append_citations)
+graph.add_node(nodes.append_citations.__name__, nodes.append_citations)
 
 # graph.add_node(nodes.append_citations.__name__ , nodes.append_citations)
 graph.add_edge(START, decomposer_node_1.__name__)
@@ -378,8 +391,8 @@ graph.add_conditional_edges(
 )
 graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
 graph.add_edge(aggregate3.__name__, nodes.combine_answer_v3.__name__)
-graph.add_edge(nodes.combine_answer_v3.__name__,nodes.append_citations.__name__)
-graph.add_edge(nodes.append_citations.__name__ , END)
+graph.add_edge(nodes.combine_answer_v3.__name__, nodes.append_citations.__name__)
+graph.add_edge(nodes.append_citations.__name__, END)
 
 # fmt: on
 
