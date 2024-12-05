@@ -78,6 +78,11 @@ MAX_RETRIES = 3
 # Max number of questions that the query clarifier should ask
 MAX_QUESTIONS_TO_ASK = 3
 
+#FALL BACK TESTING
+WEB_FALL_BACK=False
+OPENAI_FALL_BACK=False
+RETREIVER_FALL_BACK=False
+
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
 

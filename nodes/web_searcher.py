@@ -12,6 +12,7 @@ from nodes.data_loaders import (
 from langchain_google_community import GoogleSearchAPIWrapper
 from utils import log_message, send_logs
 from config import LOGGING_SETTINGS
+import config
 
 
 web_search_tool = TavilySearchResults(max_results=1)
@@ -90,6 +91,9 @@ def search_web(state):
         "log_tree": log_tree,
     }
 
+    if (config.WEB_FALL_BACK):
+        raise RuntimeError("This is a runtime error (FALLBACK CODE)")
+
     send_logs(
         parent_node=parent_node,
         curr_node=child_node,
@@ -102,6 +106,8 @@ def search_web(state):
     ######
 
     log_message(f" \n\n Web Results : \n\n {documents} \n\n")
+
+
 
     return output_state
 
