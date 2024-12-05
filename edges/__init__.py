@@ -11,6 +11,7 @@ from .decomposed_questions import (
     repeat_3,
     check_answer_fit_1,
     check_answer_fit_2,
+    cache_check
 )
 from .docs_relevance import assess_graded_documents
 from .decomposed_questions import send_decomposed_questions, critic_check

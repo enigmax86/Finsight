@@ -22,8 +22,97 @@ from pathway.xpacks.llm.document_store import DocumentStore
 from pathway.xpacks.llm.servers import DocumentStoreServer
 import config
 from llm import llm
+from workflows.repeater import repeater
+from workflows.rag_e2e import rag_e2e
+from workflows.post_processing import visual_workflow
 
 os.environ["TESSDATA_PREFIX"] = "/home/ganeshr/miniconda3/envs/harshit/share/tessdata/"
+
+
+from typing import Callable
+
+import pathway as pw
+from pathway.internals.udfs.utils import coerce_async
+from pathway.xpacks.llm.servers import BaseRestServer
+
+import config
+import uuid
+
+
+def serve_callable(
+        server,
+        route: str,
+        schema: type[pw.Schema],
+        callable_func: Callable,
+        **additional_endpoint_kwargs,
+    ):
+        def func_to_transformer(fn):
+            HTTP_CONN_RESPONSE_KEY = "result"
+
+            async_fn = coerce_async(fn)
+
+            class FuncAsyncTransformer(
+                pw.AsyncTransformer, output_schema=pw.schema_from_types(result=dict)
+            ):
+                async def invoke(self, *args, **kwargs) -> dict:
+                    args = tuple(
+                        (
+                            arg.value
+                            if isinstance(arg, (pw.Json, pw.PyObjectWrapper))
+                            else arg
+                        )
+                        for arg in args
+                    )
+                    kwargs = {
+                        k: (
+                            v.value
+                            if isinstance(v, (pw.Json, pw.PyObjectWrapper))
+                            else v
+                        )
+                        for k, v in kwargs.items()
+                    }
+
+                    result = await async_fn(*args, **kwargs)
+
+                    return {HTTP_CONN_RESPONSE_KEY: result}
+
+            def table_transformer(table: pw.Table) -> pw.Table:
+                return FuncAsyncTransformer(input_table=table).successful
+
+            return table_transformer
+
+        server.serve(
+            route,
+            schema,
+            handler=func_to_transformer(callable_func),
+            **additional_endpoint_kwargs,
+        )
+
+        return callable_func
+
+   
+class InputSchema(pw.Schema):
+    question: str = pw.column_definition(
+        description="Your question that you want the answer to",
+    )
+
+
+def handler(question: str) -> list[str]:
+    question_group_id = str(uuid.uuid4())
+    res = rag_e2e.invoke(
+        {
+            "question": question,
+            "question_group_id": question_group_id,
+        }
+    )
+
+    documents=[doc.model_dump() for doc in res['documents']]
+    documents_after_metada=[doc.model_dump() for doc in res['documents_after_metadata_filter']]
+    res['documents']=documents
+    res['documents_after_metadata_filter']=documents_after_metada
+    return res
+
+rest_kwargs = {"methods": ("GET", "POST")}
 
 
 class FinancialStatementSchema(BaseModel):
@@ -176,4 +265,12 @@ if __name__ == "__main__":
         port=config.VECTOR_STORE_PORT,
         document_store=doc_store,
     )
+<<<<<<< Updated upstream
     server.run()
+=======
+
+    ##ADDING IN SERVE CALLABLE FOR OTHER END POINTS
+    serve_callable(server,"/answer", InputSchema, handler, **rest_kwargs)
+
+    server.run()
+>>>>>>> Stashed changes

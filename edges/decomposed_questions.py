@@ -251,3 +251,10 @@ def check_answer_fit_2(state: state.OverallState):
         return "combine_answer_v3"
     else:
         return "decomposer_node_3"
+
+def cache_check(state: state.InternalRAGState):
+    if(state['cache_output']=='No'):
+        return 'no_cache'
+    else:
+        return 'cache_present'
+

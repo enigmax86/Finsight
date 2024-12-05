@@ -9,8 +9,8 @@ from utils import log_message
 import uuid
 from utils import send_logs
 from config import LOGGING_SETTINGS
-from retriever import cache_retreiver
-from prompt import prompts
+from retriever import cache_retriever
+
 
 class QueryDraftDecision(BaseModel):
     """Draft a refined query and determine routing."""
@@ -59,7 +59,7 @@ def combine_conversation_history(state: state.OverallState, vector_store=None):
     retrieved_contexts = []
     log_message("Retrieving relevant conversational history from vector DB.")
     query = state["question"]
-    retrieved_contexts = cache_retreiver.similarity_search(
+    retrieved_contexts = cache_retriever.similarity_search(
         query,
         config.NUM_PREV_MESSAGES,
         metadata_filter=nodes.convert_metadata_to_jmespath(
@@ -152,7 +152,7 @@ def combine_conversation_history(state: state.OverallState, vector_store=None):
 #     # Retrieve relevant context from vector DB
 #     log_message("Retrieving relevant conversational history from vector DB.")
 #     query = state["question"]
-#     retrieved_contexts = cache_retreiver.similarity_search(
+#     retrieved_contexts = cache_retriever.similarity_search(
 #         query,
 #         config.NUM_PREV_MESSAGES,
 #         metadata_filter=nodes.convert_metadata_to_jmespath(

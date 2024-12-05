@@ -8,9 +8,15 @@ from config import NUM_PREV_MESSAGES
 import state
 from state import QuestionNode, OverallState
 from llm import llm
+<<<<<<< Updated upstream
 from retriever import cache_retreiver
 from prompt import prompts
 import uuid, nodes
+=======
+from retriever import cache_retriever
+
+import uuid , nodes 
+>>>>>>> Stashed changes
 from utils import send_logs
 from config import LOGGING_SETTINGS
 import config
@@ -829,6 +835,7 @@ Answers:
 
 cache_answer = cache_answer_prompt | llm.with_structured_output(CacheSufficient)
 
+<<<<<<< Updated upstream
 
 def cache_retreiver_call(query):
     docs = cache_retreiver.similarity_search(
@@ -839,14 +846,65 @@ def cache_retreiver_call(query):
     answers_str = [f"{no}. {i.metadata['answer']}" for no, i in enumerate(docs)]
     index = cache_answer.invoke(
         {"question": query, "answers": "\n".join(answers_str)}
+=======
+def cache_retriever_call(query):
+    docs=cache_retriever.similarity_search(
+        query,
+        config.cache_retriever_DOCS,
+        metadata_filter=nodes.convert_metadata_to_jmespath({"is_cache":"True"})
+        )
+    #print(docs)
+    answers_str=[f"{no}. {i.metadata['answer']}" for no,i in enumerate(docs)]
+    #print(query)
+    #print(answers_str)
+    index=cache_answer.invoke(
+        {
+            "question":query,
+            "answers":'\n'.join(answers_str)
+        }
+>>>>>>> Stashed changes
     ).index
+    print(index)
 
     if index == -1:
         return "No"
 
     else:
+<<<<<<< Updated upstream
         entry = docs[index]
         answer = entry.metadata["answer"]
         final = {"answer": answer}
 
     return final
+=======
+        entry=docs[index]
+        answer=entry.metadata['answer']
+        final=answer
+        #final={'answer':answer}
+    
+    #print('FINAL',final)
+
+    return final
+    
+#making the node for it
+
+def cache_retriever_node(state:state.InternalRAGState ):
+
+    output=cache_retriever_call(state['question'])
+    answer=''
+    if output!='no':
+        answer=output
+    print(output)
+
+    return{
+        'cache_output':output,
+        'final_answer':answer,
+        'answer':answer
+    }
+
+
+
+
+
+
+>>>>>>> Stashed changes

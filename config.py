@@ -54,7 +54,7 @@ DOCS_RELEVANCE_THRESHOLD = 1
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
-CACHE_RETREIVER_DOCS = 3
+cache_retriever_DOCS = 3
 
 # Max retries for different nodes
 # 2 2 1 1
@@ -79,6 +79,7 @@ EVAL_QUERY_BATCH_SIZE = 10
 # Max number of retries for the entire pipeline
 MAX_RETRIES = 3
 
+
 # Max number of questions that the query clarifier should ask
 MAX_QUESTIONS_TO_ASK = 3
 
@@ -88,6 +89,7 @@ SIMULATE_ERRORS = {
     "anthropic": False,
     "gemini": False,
     "llama": False,
+    'mistral': False,
     "tavily": False,
     "google": False,
     "bing": False,
@@ -109,9 +111,15 @@ WORKFLOW_SETTINGS = {
     "rewrite_with_hyde": False,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
+<<<<<<< Updated upstream
     "grade_answer": True,
     "grade_web_answer": True,
     #
+=======
+    "grade_answer": False,
+    "grade_web_answer": False,
+    "semantic_cache": True,
+>>>>>>> Stashed changes
     "check_safety": True,
     "query_expansion": False,
     "follow_up_questions": True,

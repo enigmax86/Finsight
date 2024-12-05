@@ -374,6 +374,8 @@ class InternalRAGState(TypedDict):
     prev_node_rewrite: str
 
 
+    cache_output: str
+
 class QuestionDecomposer(TypedDict):
     subquestions: Annotated[List[str], operator.add]
     collection: Annotated[List[str], operator.add]
