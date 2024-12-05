@@ -251,9 +251,40 @@ def split_path_decider_1(state: state.OverallState):
     log_message(
         f"---DECIDED THE PATH FOR THE QUERY: {path_decider_output.path_decided}---"
     )
-    return {
+
+            ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = "split_path_decider_1" + "//" + id
+    # parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node" , "")
+    log_tree = {}
+    # tree_log(f"send_Log_tree_logs : {state['send_log_tree_logs']}",1)
+    if not LOGGING_SETTINGS['split_path_decider_1'] or state.get("send_log_tree_logs" , "") == "False":
+        child_node = parent_node 
+
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+    output_state =  {
         "path_decided": path_decider_output.path_decided,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
     }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state 
 
 
 split_decider_second_prompt_normal = ChatPromptTemplate.from_messages(
@@ -287,9 +318,40 @@ def split_path_decider_2(state: state.OverallState):
         path_decider_output = split_path_second_decider_research.invoke(
             {"query": query}
         )
-    return {
+
+            ###### log_tree part
+    # import uuid , nodes 
+    id = str(uuid.uuid4())
+    child_node = "split_path_decider_2" + "//" + id
+    # parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node" , "")
+    log_tree = {}
+    # tree_log(f"send_Log_tree_logs : {state['send_log_tree_logs']}",1)
+    if not LOGGING_SETTINGS['split_path_decider_2'] or state.get("send_log_tree_logs" , "") == "False":
+        child_node = parent_node 
+
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+    output_state =  {
         "path_decided": path_decider_output.path_decided,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
     }
+
+    send_logs(
+        parent_node = parent_node , 
+        curr_node= child_node , 
+        child_node=None , 
+        input_state=state , 
+        output_state=output_state , 
+        text=child_node.split("//")[0] ,
+    )
+    
+    ######
+
+    return output_state
 
 
 ## TODO:rewrite the following prompt

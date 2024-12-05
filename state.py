@@ -496,3 +496,6 @@ class PersonaState(TypedDict):
     persona_specific_answers: Annotated[List[str], operator.add]
     prev_node : Annotated[str , prev_node_merge]
     persona_last_nodes : Annotated[str , prev_node_merge2] # parent nodes for combine_persona_specific_answers
+    log_tree: Annotated[
+        Dict[str, List[str]], add_child_to_node
+    ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]

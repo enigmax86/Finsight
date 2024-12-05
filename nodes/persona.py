@@ -177,7 +177,7 @@ def create_persona_specific_questions(state: state.OverallState):
         ],
         "prev_node" : child_node,
         "log_tree" : log_tree ,
-        "combine_answer_parents" : child_node ,
+        # "combine_answer_parents" : child_node ,
     }
 
 
@@ -504,6 +504,7 @@ def combine_persona_specific_answers(state: state.OverallState):
         "final_answer": combined_answer,
         "prev_node" : child_node,
         "log_tree" : log_tree ,
+         "combine_answer_parents" : child_node ,
     }
 
 

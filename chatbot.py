@@ -228,7 +228,7 @@ def chatbot():
             # If we reach here, it means the thread has completed successfully
 
             state = app.get_state(thread).values
-            print("\nFINAL ANSWER:", state["final_answer"])
+            print("\nFINAL ANSWER:", state["final_answer_with_citations"])
             break
         except Exception as e:
             print(f"Error: {e}")

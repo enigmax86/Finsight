@@ -164,6 +164,9 @@ WORKFLOW_SETTINGS = {
 LOGGING_SETTINGS = {
     "START": True,  # Always True
     "check_safety": True,
+    "split_path_decider_2" : True , 
+    "split_path_decider_1" : True , 
+
     "combine_conversation_history_v2": True,
     "combine_conversation_history": True,
     "refine_query": True,
@@ -194,7 +197,7 @@ LOGGING_SETTINGS = {
 
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
     "expand_question": False,
-    "extract_metadata": False,
+    "extract_metadata": True,
     "retrieve_documents_with_metadata": True,
     "grade_documents": True,
     "rewrite_with_hyde": False,

@@ -220,6 +220,7 @@ For each company mentioned in the query, return the corresponding year if it is 
 - Always extract the convert the names of all companies to their parent companies in the output. (Eg; <google> to <alphabet> , <facebook> to <meta> etc.)
 - Remove extra text from the names of companies (Eg: <Alphabet Inc.> to <Alphabet>)
 - Note : Present year is 2024 . ( Use this to extract year for relative terms like : this year , last year ,  next year etc.)
+- Never Return int output for year. Always give string output in all cases.
 
 **Query**: {query}
 """
