@@ -47,7 +47,7 @@ pw.universes.promise_are_pairwise_disjoint(t1, t2)
 t3 = t1.concat(t2)
 docs = t3.select(
     data=pw.this.query + "########" + pw.this.answer,
-    _metadata={"is_cache":pw.this.type=="cache"},
+    _metadata={"is_cache":"True"},
     **t3,
 )
 

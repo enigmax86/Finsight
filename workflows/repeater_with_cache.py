@@ -48,6 +48,7 @@ def build_question_tree(
         subquestions = question_decomposer_v5.invoke(
             {"question": question}
         ).decomposed_questions
+        subquestions.append(question)
     # Recursively build child nodes for each subquestion
     for subquestion in subquestions:
         child_node = build_question_tree(

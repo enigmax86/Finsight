@@ -13,6 +13,7 @@ from retriever import cache_retreiver
 import uuid , nodes 
 from utils import send_logs
 from config import LOGGING_SETTINGS
+import config
 
 # HELPER FUNCTIONS
 
@@ -1394,8 +1395,14 @@ cache_answer = cache_answer_prompt | llm.with_structured_output(
     CacheSufficient
 )
 
+
+
 def cache_retreiver_call(query):
-    docs=cache_retreiver.similarity_search(query,3)
+    docs=cache_retreiver.similarity_search(
+        query,
+        config.CACHE_RETREIVER_DOCS,
+        metadata_filter=nodes.convert_metadata_to_jmespath({"type":"cache"})
+        )
     answers_str=[f"{no}. {i.metadata['answer']}" for no,i in enumerate(docs)]
     index=cache_answer.invoke(
         {
