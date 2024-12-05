@@ -3,7 +3,8 @@ from typing import Optional
 from langchain.schema import Document
 from langchain_core.callbacks import CallbackManagerForToolRun
 from langchain_community.tools.tavily_search import TavilySearchResults
-from langchain_community.utilities import BingSearchAPIWrapper, GoogleSearchAPIWrapper
+from langchain_community.utilities import BingSearchAPIWrapper
+from langchain_google_community import GoogleSearchAPIWrapper
 from langchain_core.tools import BaseTool
 
 

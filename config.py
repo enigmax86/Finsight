@@ -1,7 +1,7 @@
 from langchain_core.runnables import RunnableConfig
 from langchain.callbacks.tracers import ConsoleCallbackHandler
 
-INITIAL_MODEL_PROVIDER = "llama"
+INITIAL_MODEL_PROVIDER = "openai"
 
 BASE_DATA_DIRECTORY = "MultiData/base_data"
 
@@ -54,7 +54,7 @@ DOCS_RELEVANCE_THRESHOLD = 1
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
-CACHE_RETREIVER_DOCS=3
+CACHE_RETREIVER_DOCS = 3
 
 # Max retries for different nodes
 # 2 2 1 1

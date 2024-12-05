@@ -107,7 +107,6 @@ class LLM(BaseChatModel):
                 try:
                     log_message(f"Attempt {attempt + 1} using {model_name}")
                     if self._schema_given:
-                        print(f"using {model}")
                         return model.with_structured_output(self._schema_given).invoke(
                             input, config, **kwargs
                         )  # type: ignore
