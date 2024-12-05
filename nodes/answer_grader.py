@@ -1,13 +1,14 @@
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 
-import state , nodes
+import state, nodes
 from llm import llm
 from utils import log_message
 import uuid
 
-from utils import send_logs 
+from utils import send_logs
 from config import LOGGING_SETTINGS
+
 
 class AnswerGrader(BaseModel):
     """Grader assesses whether an answer addresses a question with a binary score and reasoning."""
@@ -85,50 +86,48 @@ def grade_answer(state: state.InternalRAGState):
     id = str(uuid.uuid4())
     child_node = nodes.grade_answer.__name__ + "//" + id
     prev_node_rewrite = child_node
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS['grade_answer'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node  
-        
+    if (
+        not LOGGING_SETTINGS["grade_answer"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
+
     log_tree[parent_node] = [child_node]
     ######
 
     ##### Server Logging part
 
     output_state = {
-        "answer_generation_retries": answer_generation_retries + 1 ,
-        "insufficiency_reason" : insufficiency_reason,
-        "is_answer_sufficient" : is_answer_sufficient,
-        "prev_node_rewrite" : prev_node_rewrite ,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "answer_generation_retries": answer_generation_retries + 1,
+        "insufficiency_reason": insufficiency_reason,
+        "is_answer_sufficient": is_answer_sufficient,
+        "prev_node_rewrite": prev_node_rewrite,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
-
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
+    return output_state
 
 
 class WebAnswerGrader(BaseModel):
     """Grader assesses whether an answer addresses a question with a binary score and reasoning."""
 
-    rag_score: str = Field(
-        description="Score given to rag answer '1' or '0' "
-    )
-    web_score: str = Field(
-        description="Score given to web answer '1' or '0' "
-    )
+    rag_score: str = Field(description="Score given to rag answer '1' or '0' ")
+    web_score: str = Field(description="Score given to web answer '1' or '0' ")
 
     reason: str = Field(
         description="Reason for the score given to rag answer and web answer"
@@ -157,7 +156,9 @@ Provide a binary score (0 or 1) for each answer. The answer with the higher scor
 )
 
 
-web_answer_grader = web_answer_grader_prompt | llm.with_structured_output(WebAnswerGrader)
+web_answer_grader = web_answer_grader_prompt | llm.with_structured_output(
+    WebAnswerGrader
+)
 
 
 def grade_web_answer(state: state.InternalRAGState):
@@ -191,11 +192,11 @@ def grade_web_answer(state: state.InternalRAGState):
 
         id = str(uuid.uuid4())
         child_node = nodes.grade_web_answer.__name__ + "//" + id
-        parent_node = state.get("prev_node" , "START")
+        parent_node = state.get("prev_node", "START")
         log_tree = {}
 
-        if not LOGGING_SETTINGS['grade_web_answer']:
-            child_node = parent_node 
+        if not LOGGING_SETTINGS["grade_web_answer"]:
+            child_node = parent_node
 
         log_tree[parent_node] = [child_node]
 
@@ -204,29 +205,28 @@ def grade_web_answer(state: state.InternalRAGState):
             f"question_group{question_group_id}",
         )
 
-        
-
         output_state = {
-            "answer" : web_answer,
-            "prev_node" : child_node,
-            "log_tree" : log_tree ,
+            "answer": web_answer,
+            "prev_node": child_node,
+            "log_tree": log_tree,
         }
         send_logs(
-            parent_node = parent_node , 
-            curr_node= child_node , 
-            child_node=None , 
-            input_state=state , 
-            output_state=output_state , 
-            text=child_node.split("//")[0] ,
-        )   
+            parent_node=parent_node,
+            curr_node=child_node,
+            child_node=None,
+            input_state=state,
+            output_state=output_state,
+            text=child_node.split("//")[0],
+        )
         return output_state
 
-
-    res = web_answer_grader.invoke({"question" : question  , "rag_answer" : rag_answer , "web_answer": web_answer} )
+    res = web_answer_grader.invoke(
+        {"question": question, "rag_answer": rag_answer, "web_answer": web_answer}
+    )
 
     try:
-        rag_score = res.rag_score 
-        web_score = res.web_score 
+        rag_score = res.rag_score
+        web_score = res.web_score
 
         log_message(
             f"RAG Answer Score: {rag_score}, Web Answer Score: {web_score}",
@@ -240,41 +240,43 @@ def grade_web_answer(state: state.InternalRAGState):
             answer = web_answer
 
     except Exception as e:
-        log_message(f"Error grading answers: {str(e)}", f"question_group{question_group_id}")
-        answer = state.get("answer" , "")
+        log_message(
+            f"Error grading answers: {str(e)}", f"question_group{question_group_id}"
+        )
+        answer = state.get("answer", "")
 
     ###### log_tree part
     id = str(uuid.uuid4())
     child_node = nodes.grade_web_answer.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS['grade_web_answer'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node  
+    if (
+        not LOGGING_SETTINGS["grade_web_answer"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
 
     log_tree[parent_node] = [child_node]
     ######
-    
+
     ##### Server Logging part
 
-    
-
     output_state = {
-        "answer" : answer,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "answer": answer,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
-
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
+    return output_state

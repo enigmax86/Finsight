@@ -18,6 +18,7 @@ from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
 from langchain_mistralai import ChatMistralAI
 import config
+from config import SIMULATE_ERRORS
 from utils import log_message
 from .model_wrappers import ChatGemini, Llama
 from dotenv import load_dotenv
@@ -62,14 +63,14 @@ class LLM(BaseChatModel):
             self.anthropic,
             self.mistral,
             self.gemini,
-            self.llama,
+            # self.llama,
         ]
         self._model_names = [
             "openai",
             "anthropic",
             "mistral",
             "gemini",
-            "llama",
+            # "llama",
         ]
         # Find the index corresponding to `model_given`
         start_index = self._model_names.index(self.initial_model)
@@ -96,8 +97,12 @@ class LLM(BaseChatModel):
         config = ensure_config(config)
 
         for model, model_name in zip(self._models, self._model_names):
+            if SIMULATE_ERRORS[model_name]:
+                raise RuntimeError(f"Simulating error in `{model_name}`")
+
             if model is None:
                 continue
+
             for attempt in range(self.num_retries):  # Retry twice for each model
                 try:
                     log_message(f"Attempt {attempt + 1} using {model_name}")

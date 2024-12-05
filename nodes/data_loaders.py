@@ -15,6 +15,7 @@ from bs4 import BeautifulSoup
 # Suppress the warnings from urllib3 regarding SSL verification
 urllib3.disable_warnings(category=InsecureRequestWarning)
 
+
 def extract_pdf_content(link: str) -> Optional[str]:
     try:
         loader = PyPDFLoader("/tmp/live_extract.pdf")
@@ -82,9 +83,6 @@ def get_content(node) -> str:
 #         return True
 #     else:
 #         return False
-
-
-
 
 
 # def load_html_data(

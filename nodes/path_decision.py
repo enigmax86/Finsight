@@ -330,37 +330,40 @@ def combine_answer_analysis(state: state.OverallState):
         }
     )
 
-        ###### log_tree part
-    # import uuid , nodes 
+    ###### log_tree part
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "combine_answer_analysis" + "//" + id
     # parent_node = state.get("prev_node" , "START")
-    parent_node = state.get("combine_answer_parents" , "")
+    parent_node = state.get("combine_answer_parents", "")
     log_tree = {}
     # tree_log(f"send_Log_tree_logs : {state['send_log_tree_logs']}",1)
-    if not LOGGING_SETTINGS['combine_answer_analysis'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node 
+    if (
+        not LOGGING_SETTINGS["combine_answer_analysis"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
 
     log_tree[parent_node] = [child_node]
     ######
 
     ##### Server Logging part
-    output_state =  {
-        "final_answer": answer , 
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+    output_state = {
+        "final_answer": answer,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
+    return output_state
     # return {"final_answer": answer}

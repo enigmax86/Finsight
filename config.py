@@ -54,6 +54,8 @@ DOCS_RELEVANCE_THRESHOLD = 1
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
+CACHE_RETREIVER_DOCS = 3
+
 # Max retries for different nodes
 # 2 2 1 1
 MAX_DOC_GRADING_RETRIES = 2
@@ -80,10 +82,17 @@ MAX_RETRIES = 3
 # Max number of questions that the query clarifier should ask
 MAX_QUESTIONS_TO_ASK = 3
 
-#FALL BACK TESTING
-WEB_FALL_BACK=False
-OPENAI_FALL_BACK=False
-RETREIVER_FALL_BACK=False
+# Simulate Errors for fallback testing
+SIMULATE_ERRORS = {
+    "openai": False,
+    "anthropic": False,
+    "gemini": False,
+    "llama": False,
+    "tavily": False,
+    "google": False,
+    "bing": False,
+    "retriever": False,
+}
 
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
@@ -93,15 +102,15 @@ LOGGING_ENDPOINT = "http://192.168.156.15:8000/receive_nodes/"
 WORKFLOW_SETTINGS = {
     "metadata_filtering": True,
     "assess_metadata_filters": True,
-    "metadata_filtering_with_quant_qual": True,
+    "metadata_filtering_with_quant_qual": False,
     "reranking": False,
-    "grade_documents": True,
-    "assess_graded_documents": True,
-    "rewrite_with_hyde": True,
+    "grade_documents": False,
+    "assess_graded_documents": False,
+    "rewrite_with_hyde": False,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": True,
-    "grade_web_answer": True,
+    "grade_answer": False,
+    "grade_web_answer": False,
     #
     "check_safety": True,
     "query_expansion": False,

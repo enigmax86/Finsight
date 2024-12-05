@@ -4,18 +4,20 @@ from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message, image_to_description
 
 import state, nodes, config
-from llm import llm  
+from llm import llm
 from utils import send_logs
 from config import LOGGING_SETTINGS
 
 import uuid
+
 
 class SafetyChecker(BaseModel):
     modified_query: str = Field(
         default=None,
         description="modify the query if it contains any harmful or useless content",
     )
-     
+
+
 _system_prompt_for_safety = """You are a safety checker tasked with identifying and handling potentially harmful or unnecessary content in user queries. Your responsibilities are as follows:
 
 1. **Harmful Content Detection**: A query is harmful if it includes:
@@ -63,21 +65,21 @@ def check_safety(state: state.OverallState):
         image_path = ""
 
     image_url, image_desc = image_to_description(image_path)
-    
+    print (1)
     safety_output = query_safety_checker.invoke({"query": question, "image_desc": image_desc})
-
-    log_message(safety_output.modified_query)
+    print(2)
+    # log_message(safety_output.modified_query)
 
     ###### log_tree part
     id = str(uuid.uuid4())
     child_node = nodes.check_safety.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     # if parent_node == "":
 
     log_tree = {}
 
-    if not LOGGING_SETTINGS['check_safety']:
-        child_node = parent_node  
+    if not LOGGING_SETTINGS["check_safety"]:
+        child_node = parent_node
 
     log_tree[parent_node] = [child_node]
 
@@ -91,20 +93,19 @@ def check_safety(state: state.OverallState):
         "image_desc": image_desc,
         "image_url": image_url,
         "image_path": image_path,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
-
+    return output_state

@@ -16,11 +16,20 @@ class StaticStatementSchema(BaseModel):
     """
     The schema for the financial statement metadata.
     """
-    type: Literal["10-K", "10-Q", "Finance", "Legal", "Other"] | str | None = Field(description="The type of the Financial Statement.")
-    company_name: str | None = Field(description="The name of the company. If not present, return None.")
-    year: str | None = Field(description="The year of the financial statement if present, ex: '2021' in string format. If not present or for any other type of document, return None.")
-    quarter: Literal["Q1", "Q2", "Q3"] | str | None = Field(description="The quarter of the report if it is 10-Q financial statement otherwise None.")
-        
+
+    type: Literal["10-K", "10-Q", "Finance", "Legal", "Other"] | str | None = Field(
+        description="The type of the Financial Statement."
+    )
+    company_name: str | None = Field(
+        description="The name of the company. If not present, return None."
+    )
+    year: str | None = Field(
+        description="The year of the financial statement if present, ex: '2021' in string format. If not present or for any other type of document, return None."
+    )
+    quarter: Literal["Q1", "Q2", "Q3"] | str | None = Field(
+        description="The quarter of the report if it is 10-Q financial statement otherwise None."
+    )
+
 
 static_metadata_prompt = """First, identify the following things of document from the given document's first 10 pages in the following way:
 First identify the type of the document as follows:
@@ -57,6 +66,8 @@ DOCUMENT_CONTEXT_PROMPT = """
 {doc_content}
 </document>
 """
+
+
 def extract_static_metatdata(nodes: list):
     """
     Extracts static metadata from the document.
@@ -66,55 +77,58 @@ def extract_static_metatdata(nodes: list):
         if len(node.bbox) > 0 and node.bbox[0].page < 10:
             nodes_first_10_pages.append(node)
     document_first_10_page_text = "\n".join(node.text for node in nodes_first_10_pages)
-    
+
     response = client.chat.completions.create_with_completion(
-            model="claude-3-haiku-20240307",
-            max_tokens=4096,
-            temperature=0.0,
-            messages=[
-                {
-                    "role": "user", 
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": DOCUMENT_CONTEXT_PROMPT.format(doc_content=document_first_10_page_text),
-                            "cache_control": {"type": "ephemeral"} 
-                        },
-                        {
-                            "type": "text",
-                            "text": static_metadata_prompt.format(companies = db.get_companies()),
-                        }
-                    ]
-                }
-            ],
-            extra_headers={"anthropic-beta": "prompt-caching-2024-07-31"},
-            response_model=StaticStatementSchema
-        )
+        model="claude-3-haiku-20240307",
+        max_tokens=4096,
+        temperature=0.0,
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": DOCUMENT_CONTEXT_PROMPT.format(
+                            doc_content=document_first_10_page_text
+                        ),
+                        "cache_control": {"type": "ephemeral"},
+                    },
+                    {
+                        "type": "text",
+                        "text": static_metadata_prompt.format(
+                            companies=db.get_companies()
+                        ),
+                    },
+                ],
+            }
+        ],
+        extra_headers={"anthropic-beta": "prompt-caching-2024-07-31"},
+        response_model=StaticStatementSchema,
+    )
     response = response[0]
-    
+
     if response.type:
         type = response.type
         if type not in ["10-K", "10-Q", "Finance", "Legal", "Other"]:
             type = "Other"
     else:
         type = "Other"
-        
+
     if response.company_name:
         company_name = response.company_name
     else:
         company_name = None
-        
+
     if response.year:
         year = response.year
     else:
         year = None
-        
+
     if response.quarter:
         quarter = response.quarter
         if quarter not in ["Q1", "Q2", "Q3"]:
             quarter = None
     else:
         quarter = None
-        
+
     return type, company_name, year, quarter
-    

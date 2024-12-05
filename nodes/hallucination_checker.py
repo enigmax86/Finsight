@@ -2,11 +2,12 @@ from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from typing import Optional
 
-import state , nodes
+import state, nodes
 from llm import llm
-from utils import log_message , send_logs 
+from utils import log_message, send_logs
 from config import LOGGING_SETTINGS
 import uuid
+
 
 class HallucinationGrade(BaseModel):
     """Binary score for hallucination check on generated answers."""
@@ -14,7 +15,9 @@ class HallucinationGrade(BaseModel):
     binary_score: str = Field(
         description="Answer contains hallucination, 'yes' or 'no'"
     )
-    reason : Optional[str] = Field(default = None , description = "Reason for hallucination if binary score is 'Yes'")
+    reason: Optional[str] = Field(
+        default=None, description="Reason for hallucination if binary score is 'Yes'"
+    )
 
 
 class HallucinationGraderInput(BaseModel):
@@ -64,7 +67,7 @@ def check_hallucination(state: state.InternalRAGState):
     Returns:
         state (dict): Updates answer with a hallucination flag if hallucinations are detected
     """
-    question_group_id = state.get("question_group_id",1)
+    question_group_id = state.get("question_group_id", 1)
     log_message(
         "---CHECK GENERATED ANSWER FOR HALLUCINATIONS---",
         f"question_group{question_group_id}",
@@ -85,8 +88,8 @@ def check_hallucination(state: state.InternalRAGState):
     hallucination_flag = score.binary_score  # type: ignore
     hallucination_reason = score.reason
 
-    answer_contains_hallucinations=False
-    hallucination_reason_var=None
+    answer_contains_hallucinations = False
+    hallucination_reason_var = None
 
     if hallucination_flag == "yes":
         log_message(
@@ -103,7 +106,7 @@ def check_hallucination(state: state.InternalRAGState):
         answer_contains_hallucinations = False
         hallucination_reason_var = "None"
 
-    hallucinations_retries=state.get("hallucinations_retries", 0)
+    hallucinations_retries = state.get("hallucinations_retries", 0)
     hallucinations_retries += 1
 
     # ##### log_tree part
@@ -113,41 +116,43 @@ def check_hallucination(state: state.InternalRAGState):
 
     # #####
 
-     ###### log_tree part
-    # import uuid , nodes 
+    ###### log_tree part
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = nodes.check_hallucination.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     if parent_node == "":
         parent_node = "START"
     log_tree = {}
 
-    if not LOGGING_SETTINGS['check_hallucination'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node  
-    
+    if (
+        not LOGGING_SETTINGS["check_hallucination"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
+
     log_tree[parent_node] = [child_node]
     ######
 
     ##### Server Logging part
 
     output_state = {
-        "answer_contains_hallucinations":answer_contains_hallucinations,
-        "hallucination_reason":hallucination_reason_var,
-        "hallucinations_retries":hallucinations_retries,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "answer_contains_hallucinations": answer_contains_hallucinations,
+        "hallucination_reason": hallucination_reason_var,
+        "hallucinations_retries": hallucinations_retries,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
-
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
+    return output_state

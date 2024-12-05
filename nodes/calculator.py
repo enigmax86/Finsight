@@ -71,7 +71,11 @@ def execute_task_and_get_result(task: str) -> Dict:
 
         try:
             # Execute the generated code
-            exec("import os;\nimport sys;\nsys.stdout = open(os.devnull, 'w')\n" + code[0], safe_globals)
+            exec(
+                "import os;\nimport sys;\nsys.stdout = open(os.devnull, 'w')\n"
+                + code[0],
+                safe_globals,
+            )
             sys.stdout = sys.__stdout__
             # Retrieve the result
             result = safe_globals.get("result", None)
@@ -96,6 +100,7 @@ def execute_task_and_get_result(task: str) -> Dict:
     return {
         "answer": f"Sorry, the task could not be completed after {max_retries} attempts."
     }
+
 
 class CalculatorOutput(BaseModel):
     """Output that we get for the query sent into the calculator"""
@@ -142,9 +147,8 @@ calculator_prompt = ChatPromptTemplate.from_messages(
         ("human", "##INPUT:\nQuestion: {question}\nAnswer:{answer}\n\n##OUTPUT:\n"),
     ]
 )
-calculator_input = calculator_prompt | llm.with_structured_output(
-    CalculatorOutput
-)
+calculator_input = calculator_prompt | llm.with_structured_output(CalculatorOutput)
+
 
 class ProcessAnswer(BaseModel):
     """Returns final answer after calculator suggestions"""
@@ -180,45 +184,39 @@ Do it for this input now
 process_answer_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", process_answer_system_prompt),
-        ("human", "##INPUT:\nQuestion: {question}\nAnswer:{answer}\nSuggestion:{suggestion}\n\n##OUTPUT:\n"),
+        (
+            "human",
+            "##INPUT:\nQuestion: {question}\nAnswer:{answer}\nSuggestion:{suggestion}\n\n##OUTPUT:\n",
+        ),
     ]
 )
-process_answer = process_answer_prompt | llm.with_structured_output(
-    ProcessAnswer
-)
-
+process_answer = process_answer_prompt | llm.with_structured_output(ProcessAnswer)
 
 
 def calc_agent(state: state.InternalRAGState):
-    question=state['original_question']
-    answer=state['answer']
-    operations=calculator_input.invoke({
-        "question":question,
-        "answer":answer
-    }).caclculator_ques
+    question = state["original_question"]
+    answer = state["answer"]
+    operations = calculator_input.invoke(
+        {"question": question, "answer": answer}
+    ).caclculator_ques
 
-    if(operations):
-        final_answer=answer
-        
+    if operations:
+        final_answer = answer
+
     else:
-        calculator_output=[]
+        calculator_output = []
         for operation in operations:
             calculator_output.append(execute_task_and_get_result(operation))
 
-        suggestion_str='' 
+        suggestion_str = ""
         for operation, value in zip(operations, calculator_output):
-            suggestion_str+=f'{operation} - {value} \n'
-        
-        final_answer=process_answer.invoke({
-            "question":question,
-            "answer":answer,
-            "suggestion":suggestion_str
-        })
+            suggestion_str += f"{operation} - {value} \n"
 
-    return{
-            'answer':final_answer
-        }
+        final_answer = process_answer.invoke(
+            {"question": question, "answer": answer, "suggestion": suggestion_str}
+        )
 
+    return {"answer": final_answer}
 
 
 # Example usage

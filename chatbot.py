@@ -47,17 +47,17 @@ def get_all_available_financial_analyses():
 def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
     question = input("Question: ")
-
+    user_id = str(uuid.uuid4())
+    print("Your USER ID is", user_id)
     initial_input = {
         "question": question,
-        "fast_vs_slow": "slow"
+        "fast_vs_slow": "slow",
+        "user_id":user_id
         # "image_path": "./images/image6.png"
     }
     thread: RunnableConfig = {"configurable": {"thread_id": "1"}}
     to_restart_from: Optional[RunnableConfig] = None
     num_question_asked = 0
-    user_id = str(uuid.uuid4())
-    print("Your USER ID is", user_id)
 
     # Initialize clarifications list
     clarifications = []
@@ -134,9 +134,7 @@ def chatbot():
                     None, thread, stream_mode="values", subgraphs=True
                 ):
                     print("#2", app.get_state(thread).next)
-            for event in app.stream(
-                None, thread, stream_mode="values", subgraphs=True
-            ):
+            for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 print("#3", app.get_state(thread).next)
             # second interrupt: after identify missing reports
             state = app.get_state(thread).values

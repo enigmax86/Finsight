@@ -190,10 +190,14 @@ if __name__ == "__main__":
         splitter=None,  # OpenParse parser handles the chunking
         parser=parser_fast,
     )
-    
+
     server = DocumentStoreServer(
         host=config.FAST_VECTOR_STORE_HOST,
         port=config.FAST_VECTOR_STORE_PORT,
         document_store=doc_store_fast,
     )
-    server.run(cache_backend=pw.persistence.Backend.filesystem(config.FAST_VECTOR_STORE_CACHE_DIR))
+    server.run(
+        cache_backend=pw.persistence.Backend.filesystem(
+            config.FAST_VECTOR_STORE_CACHE_DIR
+        )
+    )

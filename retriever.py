@@ -1,7 +1,10 @@
-from langchain_community.vectorstores import PathwayVectorClient
 from typing import Optional
+
+from langchain_community.vectorstores import PathwayVectorClient
 from pathway.xpacks.llm.vector_store import VectorStoreClient
+
 import config
+
 
 class PathwayVectorStoreClient(PathwayVectorClient):
     def __init__(
@@ -17,11 +20,12 @@ class PathwayVectorStoreClient(PathwayVectorClient):
 
     def similarity_search(self, *args, **kwargs):
         # Check config for RETRIEVER_FALL_BACK
-        if config.RETREIVER_FALL_BACK:
-            raise ValueError("RETREIVER FALL BACK ERROR")
+        if config.SIMULATE_ERRORS["retriever"]:
+            raise ValueError("Simulating error in `retriever`")
         else:
             # Call the parent class's similarity_search method
             return super().similarity_search(*args, **kwargs)
+
 
 retriever = PathwayVectorStoreClient(
     url=f"http://{config.VECTOR_STORE_HOST}:{config.VECTOR_STORE_PORT}",

@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 MONGO_URL = os.getenv("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = "pathway_logs"
 
+
 class LogEntry(BaseModel):
     level: str
     message: str
@@ -24,19 +25,18 @@ class LogEntry(BaseModel):
     session_id: Optional[str] = None
     question_group_id: Optional[str] = None
 
+
 class LoggingConfig:
     def __init__(self):
         self.mongo_client = AsyncIOMotorClient(MONGO_URL)
         self.db = self.mongo_client[DB_NAME]
         self.logs_collection = self.db["logs"]
-        
+
     async def setup_indexes(self):
         """Create indexes for efficient querying"""
-        await self.logs_collection.create_index([
-            ("timestamp", -1),
-            ("session_id", 1),
-            ("question_group_id", 1)
-        ])
+        await self.logs_collection.create_index(
+            [("timestamp", -1), ("session_id", 1), ("question_group_id", 1)]
+        )
         await self.logs_collection.create_index([("component", 1)])
         await self.logs_collection.create_index([("level", 1)])
 
@@ -45,7 +45,7 @@ class LoggingConfig:
         log_data = entry.dict()
         if not log_data.get("timestamp"):
             log_data["timestamp"] = datetime.utcnow()
-        
+
         try:
             await self.logs_collection.insert_one(log_data)
             logger.info(f"Logged entry: {json.dumps(log_data, default=str)}")
@@ -53,14 +53,16 @@ class LoggingConfig:
             logger.error(f"Failed to log entry: {str(e)}")
             raise HTTPException(status_code=500, detail="Failed to log entry")
 
-    async def get_logs(self, 
-                      session_id: Optional[str] = None,
-                      question_group_id: Optional[str] = None,
-                      component: Optional[str] = None,
-                      level: Optional[str] = None,
-                      start_time: Optional[datetime] = None,
-                      end_time: Optional[datetime] = None,
-                      limit: int = 100):
+    async def get_logs(
+        self,
+        session_id: Optional[str] = None,
+        question_group_id: Optional[str] = None,
+        component: Optional[str] = None,
+        level: Optional[str] = None,
+        start_time: Optional[datetime] = None,
+        end_time: Optional[datetime] = None,
+        limit: int = 100,
+    ):
         """Retrieve logs with various filters"""
         query = {}
         if session_id:

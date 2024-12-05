@@ -5,7 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
 from database import FinancialDatabase
 
-import state , nodes
+import state, nodes
 from llm import llm
 import uuid
 
@@ -107,9 +107,9 @@ def expand_question(state: state.OverallState):
     db_state = db.get_all_reports()
     state["db_state"] = db_state
     # res = question_expander.invoke(
-   
+
     res = question_expander.invoke(
-        {"structure": _10k_structure, "question": question , "db_state":db_state}
+        {"structure": _10k_structure, "question": question, "db_state": db_state}
     )
     # expanded_questions = decomposed_questions.decomposed_questions
 
@@ -117,39 +117,37 @@ def expand_question(state: state.OverallState):
 
     expanded_question = res.elaborated_questions
 
-
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = nodes.expand_question.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS['expand_question']:
-        child_node = parent_node 
-         
+    if not LOGGING_SETTINGS["expand_question"]:
+        child_node = parent_node
+
     log_tree[parent_node] = [child_node]
     ######
 
-    
     ##### Server Logging part
 
     output_state = {
-        "expanded_question" : expanded_question , 
-        "db_state" : db_state , 
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "expanded_question": expanded_question,
+        "db_state": db_state,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
+    return output_state
