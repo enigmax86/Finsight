@@ -4,6 +4,7 @@ load_dotenv()
 
 from workflows.repeater import repeater
 from .evaluators import e2e as e2e_evaluators
+from .evaluators import retrieval as retrieval_evaluators
 from .evaluate import evaluate
 
 if __name__ == "__main__":
@@ -24,6 +25,7 @@ if __name__ == "__main__":
                     e2e_evaluators.LLMFaithfulness(),
                     e2e_evaluators.LLMResponseRelevancy(),
                     e2e_evaluators.LLMCorrectness(),
+                    retrieval_evaluators.NonLLMContextPrecision(),
                 ],
                 metadata={
                     "indexer": indexer,
