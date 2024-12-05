@@ -855,7 +855,7 @@ def combine_questions(child_questions, child_answers, next_question):
         "next_question": next_question,
     }
 
-    return combined_question_v1.invoke(combined_question_input).combined_question
+    return question_combiner_v1.invoke(combined_question_input).combined_question
 
 
 ### question_combiner_v2 [NOT BEING USED ANYWHERE]
@@ -1066,25 +1066,8 @@ Here is the original question: {original_question}""",
     ]
 )
 
-answers_combination_prompt_with_image1 = ChatPromptTemplate.from_messages(
-    [
-        ("system", _answer_combiner_system_prompt1),
-        (
-            "human",
-            """Here are the decomposed questions and their answers: \n{decomposed_qa_pairs}\n
-Here is the original question: {original_question}\n
-Here is an image url for reference: data:image/jpeg;base64,{image_url}\n
-and corresponding description: {image_desc}""",
-        ),
-    ]
-)
-
 answers_combiner = answers_combination_prompt1 | llm.with_structured_output(
     CombinedAnswer
-)
-
-answers_combiner_with_image = (
-    answers_combination_prompt_with_image1 | llm.with_structured_output(CombinedAnswer)
 )
 
 
@@ -1103,15 +1086,38 @@ def combine_answer_v1(state: state.OverallState):
         decomposed_qa_pairs.append(f"{question}: {answer}")
     decomposed_qa_pairs = "\n".join(decomposed_qa_pairs)
 
-    if state.get("image_url", "") != "":
-        combined_answer = answers_combiner_with_image.invoke(
-            {
-                "original_question": original_question,
-                "decomposed_qa_pairs": decomposed_qa_pairs,
-                "image_desc": state.get("image_desc", ""),
-                "image_url": state.get("image_url", ""),
-            }
+    image_url=state.get("image_url","")
+    if state.get("image_url","")!="":
+        image_url = f"data:image/jpeg;base64,{image_url}"
+        image_desc=state.get("image_desc","")
+        answers_combination_prompt_with_image = ChatPromptTemplate.from_messages(
+            messages = [
+                SystemMessage(content=_answer_combiner_system_prompt),
+                HumanMessage(content=[
+                    {
+                        "type": "text",
+                        "text": f"Question Answer Pairs:\n{decomposed_qa_pairs}\n",
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {f"url: {image_url}"}
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Image Description : {image_desc}"
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Question: {original_question}"
+                    }
+                ]
+                )
+            ]
         )
+        answers_combiner_with_image = answers_combination_prompt_with_image | llm.with_structured_output(
+            CombinedAnswer
+        )
+        combined_answer=answers_combiner_with_image.invoke({})
     else:
         combined_answer = answers_combiner.invoke(
             {
@@ -1138,15 +1144,38 @@ def combine_answer_v2(state: state.OverallState):
     original_question = state["question"]
     question_tree = state["question_tree"]
     decomposed_qa_pairs = get_questions_and_answers_by_layer(question_tree, 1)
-    if state.get("image_url", "") != "":
-        combined_answer = answers_combiner_with_image.invoke(
-            {
-                "original_question": original_question,
-                "decomposed_qa_pairs": decomposed_qa_pairs,
-                "image_desc": state.get("image_desc", ""),
-                "image_url": state.get("image_url", ""),
-            }
+    image_url=state.get("image_url","")
+    if state.get("image_url","")!="":
+        image_url = f"data:image/jpeg;base64,{image_url}"
+        image_desc=state.get("image_desc","")
+        answers_combination_prompt_with_image = ChatPromptTemplate.from_messages(
+            messages = [
+                SystemMessage(content=_answer_combiner_system_prompt),
+                HumanMessage(content=[
+                    {
+                        "type": "text",
+                        "text": f"Question Answer Pairs:\n{decomposed_qa_pairs}\n",
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {f"url: {image_url}"}
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Question: {original_question}"
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Image Description : {image_desc}"
+                    },
+                ]
+                )
+            ]
         )
+        answers_combiner_with_image = answers_combination_prompt_with_image | llm.with_structured_output(
+            CombinedAnswer
+        )
+        combined_answer=answers_combiner_with_image.invoke({})
     else:
         combined_answer = answers_combiner.invoke(
             {
@@ -1246,35 +1275,10 @@ Question Answer Pairs:\n{decomposed_qa_pairs}\n
         ),
     ]
 )
-
-answers_combination_prompt2_with_image = ChatPromptTemplate.from_messages(
-    [
-        ("system", _answer_combiner_system_prompt2),
-        (
-            "human",
-            """##INPUT:\nOriginal Question: {original_question}
-
-Question Answer Pairs:\n{decomposed_qa_pairs}\n
-Image URL : data:image/jpeg;base64,{image_url}\n
-Image Description : {image_desc}\n
-NOTE: Image URL and Description may or may not be relevant to the original question. 
-
-##OUTPUT: """,
-        ),
-    ]
-)
-
+from langchain_core.messages import SystemMessage, HumanMessage
 answers_combiner2 = answers_combination_prompt2 | llm.with_structured_output(
     CombinedAnswer
 )
-answers_combiner2_with_image = (
-    answers_combination_prompt2_with_image | llm.with_structured_output(CombinedAnswer)
-)
-
-answers_combiner2_with_image = (
-    answers_combination_prompt2_with_image | llm.with_structured_output(CombinedAnswer)
-)
-
 
 def combine_answer_v3(state: state.OverallState):
     log_message(
@@ -1294,15 +1298,32 @@ def combine_answer_v3(state: state.OverallState):
     qa_pairs = "\n".join(state["qa_pairs"])
 
     original_question = state["question"]
-    if state.get("image_url", "") != "":
-        combined_answer = answers_combiner2_with_image.invoke(
-            {
-                "original_question": original_question,
-                "decomposed_qa_pairs": qa_pairs,
-                "image_desc": state.get("image_desc", ""),
-                "image_url": state.get("image_url", ""),
-            }
+    image_url=state.get("image_url","")
+    if state.get("image_url","")!="":
+        image_url = f"data:image/jpeg;base64,{image_url}"
+        answers_combination_prompt2_with_image = ChatPromptTemplate.from_messages(
+            messages = [
+                SystemMessage(content=_answer_combiner_system_prompt2),
+                HumanMessage(content=[
+                    {
+                        "type": "text",
+                        "text": f"Question Answer Pairs:\n{qa_pairs}\n",
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {f"url: {image_url}"}
+                    },
+                    {
+                        "type": "text",
+                        "text": f"Question: {original_question}"
+                    }
+                ])
+            ]
         )
+        answers_combiner2_with_image = answers_combination_prompt2_with_image | llm.with_structured_output(
+            CombinedAnswer
+        )
+        combined_answer=answers_combiner2_with_image.invoke({})
     else:
         combined_answer = answers_combiner2.invoke(
             {"original_question": original_question, "decomposed_qa_pairs": qa_pairs}
