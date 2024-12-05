@@ -70,7 +70,7 @@ class LLM(BaseChatModel):
             "anthropic",
             "mistral",
             "gemini",
-            # "llama",
+            "llama",
         ]
         # Find the index corresponding to `model_given`
         start_index = self._model_names.index(self.initial_model)
