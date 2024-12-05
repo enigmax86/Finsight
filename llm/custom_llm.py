@@ -17,11 +17,11 @@ from langchain_core.runnables import RunnableConfig, ensure_config
 from langchain_openai import ChatOpenAI
 from langchain_anthropic import ChatAnthropic
 from langchain_mistralai import ChatMistralAI
-
 import config
 from utils import log_message
 from .model_wrappers import ChatGemini, Llama
-
+from dotenv import load_dotenv
+load_dotenv()
 
 class LLM(BaseChatModel):
     openai: Optional[ChatOpenAI] = None
@@ -46,7 +46,7 @@ class LLM(BaseChatModel):
             "openai": lambda: ChatOpenAI(model="gpt-4o-mini"),
             "anthropic": lambda: ChatAnthropic(model="claude-3-5-haiku-20241022"),  # type: ignore
             "mistral": lambda: ChatMistralAI(model="mistral-large-latest"),  # type: ignore
-            "gemini": lambda: ChatGemini(model="gemini-1.5-flash-8b"),
+            "gemini": lambda: ChatGemini(model="gemini-1.5-flash"),
             "llama": lambda: Llama("meta/meta-llama-3-70b-instruct"),
         }
 
@@ -57,11 +57,6 @@ class LLM(BaseChatModel):
             except Exception as e:
                 setattr(self, attr, None)
                 log_message(f"Failed to instantiate model {attr}: {e}")
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-
-        self.instanciate_models()
         self._models = [
             self.openai,
             self.anthropic,
@@ -84,10 +79,15 @@ class LLM(BaseChatModel):
             self._model_names[start_index:] + self._model_names[:start_index]
         )
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.instanciate_models()
+        
+
     @override
     def invoke(
         self,
-        input: LanguageModelInput,
+        input_given: LanguageModelInput,
         config: Optional[RunnableConfig] = None,
         *,
         stop: Optional[list[str]] = None,
@@ -102,16 +102,24 @@ class LLM(BaseChatModel):
                 try:
                     log_message(f"Attempt {attempt + 1} using {model_name}")
                     if self._schema_given:
-                        print(f"using {model}")
+                        # print(f"using {model}")
                         return model.with_structured_output(self._schema_given).invoke(
-                            input, config, **kwargs
+                            input_given, config, **kwargs
                         )  # type: ignore
                     else:
-                        return model.invoke(input, config, **kwargs)
+                        return model.invoke(input_given, config, **kwargs)
                 except Exception as e:
                     log_message(f"{model} failed on attempt {attempt + 1}: {e}")
 
-        raise RuntimeError("All language models failed!")
+        user_input_given = input("All models failed. Do you want to retry? (y/n): ").strip().lower()
+        if user_input_given in {"yes", "y"}:
+            log_message("Retrying as per user request...")
+            from dotenv import load_dotenv
+            load_dotenv(override=True)
+            self.instanciate_models()
+            return self.invoke(input_given, config, stop=stop, **kwargs)  # Recursive retry
+        else:
+            raise RuntimeError("All models failed, and user chose not to retry.")
 
     @override
     def with_structured_output(

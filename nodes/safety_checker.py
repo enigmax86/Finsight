@@ -11,12 +11,11 @@ from config import LOGGING_SETTINGS
 import uuid
 
 class SafetyChecker(BaseModel):
-    modified_query: Optional[str] = Field(
+    modified_query: str = Field(
         default=None,
         description="modify the query if it contains any harmful or useless content",
     )
      
-
 _system_prompt_for_safety = """You are a safety checker tasked with identifying and handling potentially harmful or unnecessary content in user queries. Your responsibilities are as follows:
 
 1. **Harmful Content Detection**: A query is harmful if it includes:
