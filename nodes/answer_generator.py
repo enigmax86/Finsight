@@ -486,17 +486,14 @@ def generate_web_answer(state: state.InternalRAGState):
 
     web_generated_answer = res.main_answer
     answer = res.main_answer
-    citations = res.citations
-    res_citations = []
-    for cite in citations:
-        res_citations.append(
-            {
-                "citation_content": cite.citation_content,
-                "title": cite.title,
-                "website": cite.website,
-                "unique_id": str(uuid.uuid4()),
-            }
-        )
+    if res.citations:
+        citations = [
+            citation.model_dump() for citation in res.citations
+        ]  # Convert Citation objects to dictionaries
+    else:
+        citations = []
+    for cit in citations:
+        cit["unique_id"] = str(uuid.uuid4())
     log_message(
         f"-------FINAL ANSWER GENERATION--------\n------ {res}",
         f"question_group{question_group_id}",
@@ -527,7 +524,7 @@ def generate_web_answer(state: state.InternalRAGState):
     output_state = {
         "web_generated_answer": web_generated_answer,
         "answer": answer,
-        "citations": res_citations,
+        "citations": citations,
         "prev_node": child_node,
         "log_tree": log_tree,
     }
