@@ -54,6 +54,7 @@ def log_message(message, component="main"):
         with open(f"logs/{config.LOG_FILE_NAME}", "a") as log_file:
             log_file.write(message + "\n")
 
+
 def tree_log(message, component="main"):
     if config.LOG_FILE_NAME == "stdout":
         print(message)
@@ -69,23 +70,32 @@ def tree_log(message, component="main"):
         with open(f"logs/tree_log.txt", "a") as log_file:
             log_file.write(message + "\n")
 
-def send_logs(parent_node= None, curr_node= None, child_node=None, text=None , input_state=None , output_state = None, endpoint = config.LOGGING_ENDPOINT):
+
+def send_logs(
+    parent_node=None,
+    curr_node=None,
+    child_node=None,
+    text=None,
+    input_state=None,
+    output_state=None,
+    endpoint=config.LOGGING_ENDPOINT,
+):
     # Construct the JSON payload
 
-    # return 
+    # return
     payload = {
         "parent_node": parent_node,
         "current_node": curr_node,
-        "child_node" : child_node , 
+        "child_node": child_node,
         "text": text,
         # "input_state": input_state,
         # "output_state": output_state,
     }
-    
+
     # Send the POST request with the JSON payload
     try:
         response = requests.post(endpoint, json=payload)
-        
+
         # Check if the request was successful
         # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
         # tree_log(f"{{\n'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n }}" , 1)
@@ -100,34 +110,39 @@ def send_logs(parent_node= None, curr_node= None, child_node=None, text=None , i
             # tree_log(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
             # log_message(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
             return None
-        
+
         # tree_log()
     except requests.exceptions.RequestException as e:
         print(f"An error occurred: {e}")
         return None
 
+
 from functools import lru_cache
 
 ####
-# Internal facing functions for exact 
+# Internal facing functions for exact
+
 
 @lru_cache
-def get_from_analysts(name,lst):
+def get_from_analysts(name, lst):
     for analyst in lst:
         if analyst.role == name:
             return analyst
     return None
+
+
 @lru_cache
-def get_from_tools(name,lst):
+def get_from_tools(name, lst):
     for tool in lst:
         if tool.tool_name == name:
             return tool
     return None
 
+
 ## check semantic similarity with roles
 def get_closest_from_analysts(name, lst):
     """TODO: perhaps just do a soft search over roles"""
-    return 
+    return
 
 
 def image_to_description(image_path):
@@ -136,10 +151,11 @@ def image_to_description(image_path):
 
     client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
     THIS_MODEL = "gpt-4o"
+
     # Function to encode the image
     def encode_image(image_path):
         with open(image_path, "rb") as image_file:
-            return base64.b64encode(image_file.read()).decode('utf-8')
+            return base64.b64encode(image_file.read()).decode("utf-8")
 
     # image_path = "image.png"
 
@@ -148,12 +164,13 @@ def image_to_description(image_path):
 
     # Send the request to the API
     response = client.chat.completions.create(
-            model=THIS_MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": [
-                        {"type": "text",
+        model=THIS_MODEL,
+        messages=[
+            {
+                "role": "system",
+                "content": [
+                    {
+                        "type": "text",
                         "text": """
                         You are a part of the financial assistant built by our team. Your goal is to describe what is in the image provided as a file to the greatest detail possible. If it contains any numbers or has informatics, ypu should include that in your description. If it has any text, please include that as well. No information is too small. Please provide a detailed description of the image.
                         You should include every little detail you can see in the image.
@@ -166,33 +183,28 @@ def image_to_description(image_path):
                         - Detailed Analysis of the details in the image
                         
                         Strictly follow all the instructions given above.
-                        """
-                        }
-                    ],
-                },
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type":"text",
-                            "text": "Do your job on the image"
-                            },
-                        {
-                            "type": "image_url",
-                            "image_url": 
-                                {
-                                    "url": f"data:image/jpeg;base64,{base64_image}"
-                                }
-                        }
-                    ]
-                }
-            ],
-        )
+                        """,
+                    }
+                ],
+            },
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "Do your job on the image"},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"},
+                    },
+                ],
+            },
+        ],
+    )
     # print(f"response: {response}")
     # Extract the description
     description = response.choices[0].message.content
     # print(f"Desription: {description}")
     return base64_image, description
+
 
 def block_urls(urls, block_list, allow_list):
     """
@@ -215,5 +227,5 @@ def block_urls(urls, block_list, allow_list):
             new_urls.append(urls[i])
         else:
             query_urls.append(urls[i])
-            
+
     return query_urls, new_urls

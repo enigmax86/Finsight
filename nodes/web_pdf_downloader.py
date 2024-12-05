@@ -11,7 +11,7 @@
 # 3. Run the script by providing a prompt containing the company name and year.
 
 # INPUT:
-# - A user prompt in natural language, e.g., 
+# - A user prompt in natural language, e.g.,
 #   "Download the 10-K financial report for Tesla for the year 2023".
 
 # OUTPUT:
@@ -48,6 +48,7 @@ from utils import log_message
 # Load spaCy's NLP model
 nlp = spacy.load("en_core_web_sm")
 
+
 # Load the list of companies from a file
 def load_company_list(file_path="company_list.txt"):
     if not os.path.exists(file_path):
@@ -57,20 +58,26 @@ def load_company_list(file_path="company_list.txt"):
         companies = [line.strip() for line in f]
     return companies
 
+
 # Extract company names from file and convert to lowercase for easy comparison
 COMPANY_LIST = [company.lower() for company in load_company_list()]
+
 
 # Function to extract company name and year using NER
 def extract_company_and_year(prompt):
     # Normalize the case for spaCy processing
-    normalized_prompt = " ".join(word.capitalize() if word.isalpha() else word for word in prompt.split())
-    
+    normalized_prompt = " ".join(
+        word.capitalize() if word.isalpha() else word for word in prompt.split()
+    )
+
     # Process the prompt with spaCy
     doc = nlp(normalized_prompt)
-    
+
     # Extract year (first 4-digit number in the text)
-    year = next((word.text for word in doc if word.is_digit and len(word.text) == 4), None)
-    
+    year = next(
+        (word.text for word in doc if word.is_digit and len(word.text) == 4), None
+    )
+
     # Extract company name (first entity labeled as "ORG")
     company_name = None
     for ent in doc.ents:
@@ -80,7 +87,9 @@ def extract_company_and_year(prompt):
 
     # Fallback: Use COMPANY_LIST if NER fails
     if not company_name:
-        log_message("NER failed to detect the company name. Checking against the company list...")
+        log_message(
+            "NER failed to detect the company name. Checking against the company list..."
+        )
         # Convert prompt to lowercase for comparison
         lowercase_prompt = prompt.lower()
         for company in COMPANY_LIST:
@@ -92,25 +101,26 @@ def extract_company_and_year(prompt):
 
     return company_name, year
 
+
 # Function to scrape search results and filter valid SEC links
 def google_search(query, num_results=5):
     # Google Search URL with the query
     url = f"https://www.google.com/search?q={query.replace(' ', '+')}&num={num_results}"
-    
+
     # Set a User-Agent to mimic a browser
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36"
     }
-    
+
     # Send the HTTP request to Google
     response = requests.get(url, headers=headers)
     if response.status_code != 200:
         log_message("Failed to fetch search results.")
         return None
-    
+
     # Parse the HTML content
     soup = BeautifulSoup(response.text, "html.parser")
-    
+
     # Extract the first valid SEC link ending with `.htm`
     for link in soup.find_all("a", href=True):
         href = link.get("href")
@@ -119,9 +129,10 @@ def google_search(query, num_results=5):
                 href = href.split("/url?q=")[1].split("&")[0]
             log_message(f"Found SEC link: {href}")
             return href
-    
+
     log_message("No valid SEC link found.")
     return None
+
 
 # Function to directly convert an online HTML page to a PDF using pdfkit
 def convert_url_to_pdf(url, company, year):
@@ -134,33 +145,34 @@ def convert_url_to_pdf(url, company, year):
         # File name for the PDF
         filename = f"{company}_{year}_10K.pdf".replace(" ", "_")
         filepath = os.path.join(save_folder, filename)
-        
+
         # Convert URL directly to PDF
         pdfkit.from_url(url, filepath)
-        
+
         log_message(f"Document saved at: {filepath}")
         return filepath
     except Exception as e:
         log_message(f"Error converting URL to PDF: {e}")
         return None
 
+
 # Main agent function to handle the process
 def financial_report_agent(prompt):
     # Extract company and year from the prompt
     company, year = extract_company_and_year(prompt)
-    
+
     if not company or not year:
         log_message("Error: Could not extract company name or year from the prompt.")
         return
-    
+
     # Search for SEC 10-K reports
     query = f"{company} 10k {year} site:sec.gov/Archives/edgar/data"
     url = google_search(query)
-    
+
     if not url:
         log_message("No valid links found in search results.")
         return
-    
+
     # Attempt to convert the first valid document to PDF
     file_path = convert_url_to_pdf(url, company, year)
     if file_path:
@@ -168,10 +180,11 @@ def financial_report_agent(prompt):
     else:
         log_message("Failed to complete the process. No document downloaded.")
 
+
 # Example usage
 if __name__ == "__main__":
     # User prompt
     prompt = "Download the 10-K financial report for tesla for the year 2023"
-    
+
     # Run the agent
     financial_report_agent(prompt)

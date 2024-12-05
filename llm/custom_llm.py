@@ -48,7 +48,7 @@ class LLM(BaseChatModel):
             "anthropic": lambda: ChatAnthropic(model="claude-3-5-haiku-20241022"),  # type: ignore
             "mistral": lambda: ChatMistralAI(model="mistral-large-latest"),  # type: ignore
             "gemini": lambda: ChatGemini(model="gemini-1.5-flash-8b"),
-            "llama": lambda: Llama("meta/meta-llama-3-70b-instruct"),
+            # "llama": lambda: Llama("meta/meta-llama-3-70b-instruct"),
         }
 
         # Attempt to initialize each model
@@ -68,14 +68,14 @@ class LLM(BaseChatModel):
             self.anthropic,
             self.mistral,
             self.gemini,
-            self.llama,
+            # self.llama,
         ]
         self._model_names = [
             "openai",
             "anthropic",
             "mistral",
             "gemini",
-            "llama",
+            # "llama",
         ]
         # Find the index corresponding to `model_given`
         start_index = self._model_names.index(self.initial_model)

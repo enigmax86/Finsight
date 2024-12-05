@@ -11,9 +11,8 @@ from utils import log_message
 class Prompt_For_GPT4(BaseModel):
     """Draft a refined query and determine routing."""
 
-    prompt: str = Field(
-        description="The prompt given to the user."
-    )
+    prompt: str = Field(description="The prompt given to the user.")
+
 
 _system_prompt = """
 You are a helpful chat assistant. You have been asked to assist a user with any prompt they provide.
@@ -30,17 +29,18 @@ generate_prompt_prompt = ChatPromptTemplate.from_messages(
     ]
 )
 
-generate_prompt_prompter = generate_prompt_prompt | llm.with_structured_output(Prompt_For_GPT4)
+generate_prompt_prompter = generate_prompt_prompt | llm.with_structured_output(
+    Prompt_For_GPT4
+)
+
 
 def do_task(state: state.OverallState):
     log_message("---CREATING PROMPT FOR GPT-4---")
     print(state)
     task = state["task"]
-    
+
     code = generate_prompt_prompter.invoke({"prompt": task})
     print("Inside do_task")
     print(code)
-    
-    return {
-        "code": code
-    }
+
+    return {"code": code}

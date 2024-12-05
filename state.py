@@ -191,15 +191,14 @@ def prev_node_merge(existing_str: str, new_str: str) -> str:
         return existing_str
     return new_str
 
+
 def prev_node_merge2(existing_str: str, new_str: str) -> str:
     # log_message(f"Updating prev node | existing_str : {existing_str} , new_str : {new_str}", 1)
     if new_str is None:
         return existing_str
-    if existing_str is None: 
+    if existing_str is None:
         return new_str
     return existing_str + "$$" + new_str
-
-
 
 
 class KPIState(TypedDict):
@@ -210,7 +209,7 @@ class KPIState(TypedDict):
     analyses_kpis_by_company_year_calculated: list[dict[str, Any]]
     analyses_values: list[dict[str, Any]]
     final_answer: str
-    prev_node : str 
+    prev_node: str
     log_tree: Annotated[
         Dict[str, List[str]], add_child_to_node
     ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
@@ -272,7 +271,7 @@ class OverallState(TypedDict):
     normal_vs_research: str  ## "answer" or "research", type will be fixed to enum later
     # log_tree: Annotated[Dict[str, List[Dict[str, dict]]], operator.add]
     image_path: str
-    image_url : str
+    image_url: str
     image_desc: str
     query_safe: str
 
@@ -294,8 +293,13 @@ class OverallState(TypedDict):
     chat_id: str
     space_id: str
 
-    persona_last_nodes : Annotated[str , prev_node_merge2] # parent nodes for combine_persona_specific_answers
-    combine_answer_parents : Annotated[str , prev_node_merge2] # parent nodes for final_combine_answer_analysis
+    persona_last_nodes: Annotated[
+        str, prev_node_merge2
+    ]  # parent nodes for combine_persona_specific_answers
+    combine_answer_parents: Annotated[
+        str, prev_node_merge2
+    ]  # parent nodes for final_combine_answer_analysis
+
 
 class InternalRAGState(TypedDict):
     ## Ques
@@ -360,14 +364,15 @@ class InternalRAGState(TypedDict):
     query_type: Literal["Quantitative", "Qualitative"]
     urls: List[str]
     web_searched: bool
-    image_url : str
+    image_url: str
     image_desc: str
     log_tree: Annotated[
         Dict[str, List[str]], add_child_to_node
     ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]
 
-    send_log_tree_logs : str
-    prev_node_rewrite : str
+    send_log_tree_logs: str
+    prev_node_rewrite: str
+
 
 class QuestionDecomposer(TypedDict):
     subquestions: Annotated[List[str], operator.add]
@@ -489,10 +494,12 @@ class VisualizerState(TypedDict):
 class PersonaState(TypedDict):
     persona: dict[str, str]
     persona_question: str
-    image_url:str
-    image_desc:str
+    image_url: str
+    image_desc: str
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[List[str], operator.add]
-    prev_node : Annotated[str , prev_node_merge]
-    persona_last_nodes : Annotated[str , prev_node_merge2] # parent nodes for combine_persona_specific_answers
+    prev_node: Annotated[str, prev_node_merge]
+    persona_last_nodes: Annotated[
+        str, prev_node_merge2
+    ]  # parent nodes for combine_persona_specific_answers

@@ -142,7 +142,10 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
     parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS["retrieve_documents_with_metadata"] or state.get("send_log_tree_logs" , "") == "False":
+    if (
+        not LOGGING_SETTINGS["retrieve_documents_with_metadata"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
         child_node = parent_node
 
     log_tree[parent_node] = [child_node]
@@ -157,7 +160,7 @@ def retrieve_documents_with_metadata(state: state.InternalRAGState):
         "metadata_retries": metadata_retries,
         "doc_grading_retries": doc_grading_retries,
         "metadata_filters": metadata_filters,
-        "prev_node_rewrite" : prev_node_rewrite , 
+        "prev_node_rewrite": prev_node_rewrite,
         "prev_node": child_node,
         "log_tree": log_tree,
     }
@@ -313,17 +316,20 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     formatted_metadata = formatted_metadata
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = nodes.retrieve_documents_with_quant_qual.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     if parent_node == "":
         parent_node = "START"
     log_tree = {}
 
-    if not LOGGING_SETTINGS['retrieve_documents_with_quant_qual'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node  
-    
+    if (
+        not LOGGING_SETTINGS["retrieve_documents_with_quant_qual"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
+
     log_tree[parent_node] = [child_node]
     ######
 
@@ -332,8 +338,8 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
     output_state = {
         "documents": docs,
         "documents_after_metadata_filter": docs,
-        "documents_with_kv" : documents_with_kv ,
-        "fallback_qq_retriever" : fallback_qq_retriever,
+        "documents_with_kv": documents_with_kv,
+        "fallback_qq_retriever": fallback_qq_retriever,
         "original_question": original_question,
         "formatted_metadata": formatted_metadata,
         "metadata_retries": metadata_retries,
@@ -343,17 +349,16 @@ def retrieve_documents_with_quant_qual(state: state.InternalRAGState):
         "log_tree": log_tree,
     }
 
-
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
+    return output_state
     # return output_state

@@ -5,12 +5,12 @@ from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
 from database import FinancialDatabase
 import config
-import state , nodes
+import state, nodes
 from llm import llm
 import uuid
 from config import GLOBAL_SET_OF_FINANCE_TERMS
 
-from utils import send_logs , tree_log
+from utils import send_logs, tree_log
 from config import LOGGING_SETTINGS
 
 
@@ -28,6 +28,7 @@ class QueryMetadata(BaseModel):
     #     description="Key topics of interest (e.g., revenue, net income, risk factors, ESG)",
     # )
 
+
 class QueryMetadata_QQ(BaseModel):
     """Metadata structure for parsing relevant 10-K report details from user queries."""
 
@@ -37,13 +38,14 @@ class QueryMetadata_QQ(BaseModel):
     filing_year: Optional[str] = Field(
         description="Filling year for the document (e.g. 2022) if specified in the query"
     )
-    category: Literal['Quantitative', 'Qualitative'] = Field(
+    category: Literal["Quantitative", "Qualitative"] = Field(
         description="The category of the question: either 'Quantitative' or 'Qualitative'."
     )
     # topics: List[str] = Field(
     #     default=[],
     #     description="Key topics of interest (e.g., revenue, net income, risk factors, ESG)",
     # )
+
 
 _system_prompt_old = """You are a metadata extractor for financial queries focusing on 10-K reports. 
 Extract relevant metadata to make retrieval more accurate.
@@ -152,7 +154,6 @@ def extract_metadata_1(state: state.InternalRAGState):
         f"Extracted Metadata - company_name: {company_name}, year: {filing_year}",
         f"question_group{question_group_id}",
     )
-    
 
     return {
         "metadata": {
@@ -283,7 +284,7 @@ def extract_metadata(state: state.InternalRAGState):
     filing_year = extracted_metadata.filing_year
     category = extracted_metadata.category
 
-    #metadata = {"company_name": company_name, "year": filing_year}
+    # metadata = {"company_name": company_name, "year": filing_year}
     # topics_union_set = db.get_union_of_topics(metadata , GLOBAL_SET_OF_FINANCE_TERMS)
     state["topics_union_set"] = GLOBAL_SET_OF_FINANCE_TERMS
 
@@ -298,43 +299,46 @@ def extract_metadata(state: state.InternalRAGState):
     )
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = nodes.extract_metadata.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
     # tree_log(f"send_Log_tree_logs : {state['send_log_tree_logs']}",1)
-    if not LOGGING_SETTINGS['extract_metadata'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node 
+    if (
+        not LOGGING_SETTINGS["extract_metadata"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
 
     log_tree[parent_node] = [child_node]
     ######
 
     ##### Server Logging part
-    output_state =  {
+    output_state = {
         "question": query,
         "metadata": {
             "company_name": company_name,  # name_string / "None" / None
             "year": filing_year,  # year_string / "None" / None
             "topics": valid_topics,  # list / empty list
         },
-        "category" : category,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "category": category,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
+    return output_state
 
 
 # class CompanyYearMetadata(BaseModel):

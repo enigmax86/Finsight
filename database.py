@@ -213,18 +213,18 @@ class FinancialDatabase:
 
         try:
             cursor = conn.cursor()
-            cursor.execute('SELECT * FROM sqlite ORDER BY company_name, year, quarter')
-            
+            cursor.execute("SELECT * FROM sqlite ORDER BY company_name, year, quarter")
+
             # Get column names for dictionary keys
             columns = [description[0] for description in cursor.description]
             reports = []
             for row in cursor.fetchall():
                 report = dict(zip(columns, row))
                 # Convert topics back to a set
-                if report.get('topics'):
-                    report['topics'] = set(report['topics'].split(','))
+                if report.get("topics"):
+                    report["topics"] = set(report["topics"].split(","))
                 else:
-                    report['topics'] = set()
+                    report["topics"] = set()
                 reports.append(report)
             return reports
         except Error as e:
@@ -232,7 +232,7 @@ class FinancialDatabase:
             return []
         finally:
             conn.close()
-    
+
     def get_union_of_topics(self, metadata: Dict, global_set: Set[str]) -> Set[str]:
         """
         Get the union of all topics from the database based on the provided metadata filters.
@@ -245,30 +245,30 @@ class FinancialDatabase:
             set: A set of unique topics based on the applied filters.
         """
         # If both company_name and year are None in metadata, return the global set of topics
-        if not metadata.get('company_name') and not metadata.get('year'):
+        if not metadata.get("company_name") and not metadata.get("year"):
             return global_set
 
         # Initialize an empty set to collect topics
         topics_set = set()
 
         # If company_name is provided, filter by company_name
-        if metadata.get('company_name'):
-            reports = self.get_reports_by_company(metadata['company_name'])
+        if metadata.get("company_name"):
+            reports = self.get_reports_by_company(metadata["company_name"])
         # If year is provided, filter by year
-        elif metadata.get('year'):
-            reports = self.get_reports_by_year(metadata['year'])
+        elif metadata.get("year"):
+            reports = self.get_reports_by_year(metadata["year"])
         else:
             # Retrieve all reports if no filters are applied
             reports = self.get_all_reports()
 
         # Loop through the reports and collect topics
         for report in reports:
-            if report.get('topics'):
+            if report.get("topics"):
                 # Add topics from the current report to the topics set
-                topics_set.update(report['topics']) 
+                topics_set.update(report["topics"])
 
         return topics_set
-    
+
     def get_all_company_year_pairs(self) -> List[Dict]:
         """
         Retrieve all company-year pairs from the database.
@@ -282,17 +282,21 @@ class FinancialDatabase:
 
         try:
             cursor = conn.cursor()
-            
+
             # Query to select company_name and year columns
-            cursor.execute('SELECT company_name, year FROM sqlite ORDER BY company_name, year')
+            cursor.execute(
+                "SELECT company_name, year FROM sqlite ORDER BY company_name, year"
+            )
 
             company_year_pairs = []
             for row in cursor.fetchall():
                 company_name, year = row  # Unpack the tuple
-                company_year_pairs.append({
-                    "company_name": company_name,
-                    "filing_year": year  # We use "filing_year" as the field for year in the dictionary
-                })
+                company_year_pairs.append(
+                    {
+                        "company_name": company_name,
+                        "filing_year": year,  # We use "filing_year" as the field for year in the dictionary
+                    }
+                )
 
             return company_year_pairs
 
@@ -303,18 +307,15 @@ class FinancialDatabase:
             conn.close()
 
 
-  
-
-
 # Initialize the database
 # db = FinancialDatabase()
 
 # # db.reset_database()
 
 # # report = {
-# #     'company_name': None, 
-# #     'year': None, 
-# #     'quarter': None, 
+# #     'company_name': None,
+# #     'year': None,
+# #     'quarter': None,
 # #     'type': 'Annual Report',
 # #     'topics': {'revenue', 'profits', 'growth'}
 # # }

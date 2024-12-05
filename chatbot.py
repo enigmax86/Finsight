@@ -134,9 +134,7 @@ def chatbot():
                     None, thread, stream_mode="values", subgraphs=True
                 ):
                     print("#2", app.get_state(thread).next)
-            for event in app.stream(
-                None, thread, stream_mode="values", subgraphs=True
-            ):
+            for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 print("#3", app.get_state(thread).next)
             # second interrupt: after identify missing reports
             state = app.get_state(thread).values
