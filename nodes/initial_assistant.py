@@ -10,7 +10,7 @@ import uuid
 from utils import send_logs
 from config import LOGGING_SETTINGS
 from retriever import cache_retreiver
-
+from prompt import prompts
 
 class QueryDraftDecision(BaseModel):
     """Draft a refined query and determine routing."""
@@ -23,12 +23,7 @@ class QueryDraftDecision(BaseModel):
     )
 
 
-_system_prompt = """
-You are a conversational system tasked with determining whether the user's input requires a retrieval process. You are only supposed to trigger the RAG pipeline if the user's query requires external information or context-specific knowledge beyond the current conversation and is a financial query. If it is not financial, you should set it to false. You can send it forward to the RAG pipeline if the query requires internet-based information. Your responsibilities are as follows:
-Using the provided conversation history and the user's latest query:
-1. Rewrite the query to include relevant context from the image and previous conversation into the refined query. Don't add any new question or expand the question but only refine the existing one with some relevant context.
-2. Maintain the conversational context while analyzing the user's intent.
-"""
+_system_prompt = prompts.initial_assistant_prompt
 
 import os
 import jsonlines

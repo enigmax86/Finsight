@@ -5,7 +5,7 @@ load_dotenv()
 import logging
 import os
 from io import BytesIO
-
+from prompt import prompts
 from pydantic import BaseModel, Field
 from langchain.prompts import ChatPromptTemplate
 import pathway as pw
@@ -35,7 +35,7 @@ class FinancialStatementSchema(BaseModel):
     year: str = Field(description="The year of the financial statement.")
 
 
-_system_prompt = """Extract the company name and fiscal year from the following financial statement text. The fiscal year is often noted as a specific year (e.g., 2023 or 'Fiscal Year 2023'). """
+_system_prompt = prompts.extract_compamy_system_prompt
 company_name_and_year_extractor_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt),
@@ -128,11 +128,7 @@ vision_llm = llms.OpenAIChat(
     retry_strategy=ExponentialBackoffRetryStrategy(max_retries=4),
     verbose=True,
 )
-TABLE_PARSE_PROMPT = """Explain the following table row by row, covering each detail precisely.
-For each row, include all values and their associated units, measurements, or categories with the appropriate column names.
-Begin each row explanation by identifying the row title or label if present. For each of the rows, describe each column with its specific information and unit, and ensure no data is skipped.
-Make sure each row is in natural language and not just labels and numbers.
-If it is not a table, return 'No table.'."""
+TABLE_PARSE_PROMPT = prompts.TABLE_PARSE_PROMPT
 parser = CustomOpenParse(
     table_args={
         "parsing_algorithm": "llm",

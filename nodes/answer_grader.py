@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-
+from prompt import prompts
 import state, nodes
 from llm import llm
 from utils import log_message
@@ -21,15 +21,7 @@ class AnswerGrader(BaseModel):
     )
 
 
-_system_prompt = """You are a grader assessing whether an answer addresses/resolves a question. 
-For each question-answer pair:
-1. Give a binary score: 'yes' or 'no'. 
-   - 'yes' means the answer resolves the question.
-   - 'no' means the answer does not resolve the question.
-2. If the binary score is 'no', explain the reason in brief try to infer what parts of the question were not resolved by the generated answer.
-3. If the question does not specify numbers of something (like reasons or inferences) then don't say 'no' just because the answer contains less reasons. 
-
-"""
+_system_prompt = prompts.answer_grader_system_prompt
 
 answer_grader_prompt = ChatPromptTemplate.from_messages(
     [
@@ -135,24 +127,7 @@ class WebAnswerGrader(BaseModel):
 
 
 web_answer_grader_prompt = ChatPromptTemplate.from_template(
-    """You are a grader assessing whether an answer resolves a question.
-
-For each question-answer pair:
-1. Give a binary score for both answers: '1' for the answer that resolves the question better, and '0' for the other answer.
-   - '1' means the answer resolves the question more effectively.
-   - '0' means the answer is less relevant or doesn't resolve the question as well.
-2. Provide a brief explanation for your scoring.
-3. If one answer is clearly better than the other, give it a score of '1', and the other a score of '0'.
-4. If both answers are equally relevant or inadequate, give them both a score of '1' if both answers are perfectly resolving the question.
-5. The answer that addresses the most important aspects of the question (e.g., mentions specific details, facts, or directly answers the question) should get a score of '1' and the other should get '0'.
-
-### Instructions:
-- Question: {question}
-- RAG Answer: {rag_answer}
-- Web Answer: {web_answer}
-
-Provide a binary score (0 or 1) for each answer. The answer with the higher score is considered more relevant to the question.
-"""
+    prompts.web_answer_grader_prompt
 )
 
 

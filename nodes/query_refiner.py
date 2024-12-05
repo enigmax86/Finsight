@@ -4,10 +4,9 @@ from pydantic import BaseModel, Field
 import state
 from llm import llm
 from utils import send_logs
-
+from prompt import prompts
 # System prompt for LLM to refine the final query, using the original query, clarifying questions, and responses
-_system_prompt_for_final_query = """You are a query refiner who takes an initial query, clarifying questions, and user responses to create a final, well-structured query.\n
-    Use the original question, the clarifying questions, and the user's answers to form a clear and comprehensive query ready for retrieval."""
+_system_prompt_for_final_query = prompts._system_prompt_for_final_query
 final_query_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_for_final_query),

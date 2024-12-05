@@ -2,7 +2,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-
+from prompt import prompts
 import state
 from llm import llm
 from utils import log_message, send_logs
@@ -20,8 +20,7 @@ class FollowUpQuestion(BaseModel):
 
 
 # System prompt for generating follow-up questions
-_system_prompt_for_follow_up = """You are a query refinement assistant. Given an initial query, a set of decomposed answers, and a final answer, identify any areas for deeper clarification or further inquiry.\n
-If no follow-up is necessary, respond with no follow-up questions. Otherwise, suggest intelligent follow-up questions to enhance user understanding or to dive deeper into the topic."""
+_system_prompt_for_follow_up = prompts._system_prompt_for_follow_up
 follow_up_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_for_follow_up),

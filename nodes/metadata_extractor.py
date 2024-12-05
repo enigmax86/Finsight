@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Literal
-
+from prompt import prompts
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 from utils import log_message
@@ -55,64 +55,9 @@ Identify key information such as:
 
 Respond with the metadata in a structured format.
 """
-_system_prompt = """
-You are a metadata extractor for financial queries focusing on 10-K reports. 
-Your goal is to extract relevant metadata to make retrieval more accurate.
+_system_prompt = prompts.metadata_extractor_prompt
 
-Key tasks:
-1. Identify the **Parent Company Name**:
-   - The company name in the query may not always refer to the parent company.
-   - Match the company name mentioned in the query to the **parent company** in the provided list of parent companies (`company_set`).
-   - Use the context of the query to determine which parent company the mentioned company belongs to.
-   - Ensure that the output is an **exact match** with one of the parent company names in the provided list.
-   - If no match is found or the company cannot be linked to a parent company in the list, set "company_name" to None.
-
-2. Extract the **Filing Year**:
-   - Identify the filing year of the document.
-   - Ensure the output contains only **one specific year** (e.g., `2023`) and not a range or ambiguous dates.
-   - In case of relative terms like last year , present year , next year . Use this information : ( Present year is 2024 )
-   - If there are more than 1 years in the question , then take the most recent year ( Present year is 2024 )
-   - If no filing year is identified, set "filing_year" to "None".
-
-Respond with the metadata in a structured format.
-
-List of parent companies provided:
-{company_set}
-"""
-
-prompt_qq = """
-You are a metadata extractor for financial queries focusing on 10-K reports. 
-Your goal is to extract relevant metadata to make retrieval more accurate.
-
-Key tasks:
-1. Identify the **Parent Company Name**:
-   - The company name in the query may not always refer to the parent company.
-   - Match the company name mentioned in the query to the **parent company** in the provided list of parent companies (`company_set`).
-   - Use the context of the query to determine which parent company the mentioned company belongs to.
-   - Ensure that the output is an **exact match** with one of the parent company names in the provided list.
-   - If no match is found or the company cannot be linked to a parent company in the list, set "company_name" to None.
-
-2. Extract the **Filing Year**:
-   - Identify the filing year of the document.
-   - Ensure the output contains only **one specific year** (e.g., `2023`) and not a range or ambiguous dates.
-   - If no filing year is identified, set "filing_year" to "None".
-
-3. Classify user questions into one of the following categories:
-1. **Quantitative**: Questions that require numerical data, tables, charts, or figures in the reports for an answer.
-2. **Qualitative**: Questions that involve interpreting textual content, such as management discussions, business strategies, or narrative descriptions.
-### NOTE ###
-If you are unsure about category direct it to Quantitative Category.
-
-Respond with the metadata in a structured format.
-{{
-    company_name : <parent company name>,
-    filing_year : <year>,
-    category : <Quantitative/Qualitative>
-}}
-
-List of parent companies provided:
-{company_set}
-"""
+prompt_qq = prompts.prompt_qq
 metadata_extraction_prompt = ChatPromptTemplate.from_messages(
     [("system", _system_prompt), ("human", "Query: {query}")]
 )
@@ -188,34 +133,7 @@ Query: {query}
 )
 
 _topic_extraction_prompt2 = ChatPromptTemplate.from_template(
-    """
-You are a Finance Expert.
-You are given a list of topics: "Topics_set" and a question: "query". Your task is to identify the top 3 topics in the "Topics_set" that most closely correspond to what the query is asking.
-
-### Instructions:
-- Make sure all topics are selected **from the Topics_set** provided below.
-- No topic should appear in the output that is not in the Topics_set.
-- You are to **rank** the top 3 topics that are most relevant to the query based on the closeness to the content of the query.
-- If fewer than 3 topics are relevant, return only those topics that match.
-- If no topics match, return an empty list.
-
-### Output Format:                                                           
-- The output should be a **list of strings** containing exactly the topics from the `Topics_set` that are most relevant to the query. 
-- The order of topics should represent their relevance to the query (most relevant topics first).
-- No other topics should be included in the output.
-- If no topics match, return an empty list.
-                                                             
-Example Output : 
-{{
-    [<topic1>,<topic2>,<topic3>]
-}}
-                                                                                                                         
-
-**Topics_set**: {topics_set}
-
-**Query**: {query}
-
-"""
+    prompts._topic_extraction_prompt2
 )
 
 # topic_extraction_prompt = ChatPromptTemplate.from_messages(

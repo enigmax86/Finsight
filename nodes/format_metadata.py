@@ -2,28 +2,11 @@ import json
 from typing import Dict, Optional
 
 from langchain.prompts import ChatPromptTemplate
-
+from prompt import prompts
 from llm import llm
 from utils import log_message
 
-_system_prompt = """
-You are an assistant that takes metadata in the form of a dictionary and converts it into a series of JMESPath expressions that can be used for filtering metadata.
-
-The metadata input is in the form:
-{{
-    "company_name": "Apple",
-    "year": "2022",
-}}
-
-You need to generate the corresponding JMESPath expressions that would be used to filter documents based on the metadata fields.
-
-Return the JMESPath expressions as a string according to the exact format below. 
-The expressions should be suitable for filtering the metadata keys like 'company_name' and 'year'.
-
-JMESPATH Expression examples : "year == `2022` && company_name == `Alphabet Inc.`"
-JMESPATH Expression examples : "year == `2021` || "year == `2022`"
-"""
-
+_system_prompt = prompts.format_metadata_system_prompt
 # Define the prompt template for processing metadata to JMESPath expressions
 metadata_prompt_template = ChatPromptTemplate.from_messages(
     [
@@ -37,13 +20,7 @@ metadata_prompt_template = ChatPromptTemplate.from_messages(
 
 metadata_converter = metadata_prompt_template | llm.with_structured_output(list)
 
-_extract_parent_system_prompt = """
-    1. You are an assistant who knows all about Large scale and small scale parent companies and their sub companies and products. 
-    2. From the company name in the metadata provided in the input you need to return the name of the parent company owning that small company or product. 
-    3. Make sure to return only the name of the parent company as a word and nothing else . 
-    4. Make sure that your output is only 1-2 words containing the name of the parent company. 
-    5. Your output should not be a sentence.
-"""
+_extract_parent_system_prompt = prompts._extract_parent_system_prompt
 
 extract_parent_prompt = ChatPromptTemplate.from_messages(
     [

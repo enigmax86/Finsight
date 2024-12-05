@@ -1,7 +1,7 @@
 from langchain_core.runnables import RunnableConfig
 from langchain.callbacks.tracers import ConsoleCallbackHandler
 
-INITIAL_MODEL_PROVIDER = "llama"
+INITIAL_MODEL_PROVIDER = "openai"
 
 BASE_DATA_DIRECTORY = "MultiData/base_data"
 

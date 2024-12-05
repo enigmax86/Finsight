@@ -6,6 +6,7 @@ from utils import log_message
 from llm import llm
 from pydantic import BaseModel, Field
 import sys
+from prompt import prompts
 
 code_generator_prompt = ChatPromptTemplate.from_messages(
     [
@@ -110,36 +111,7 @@ class CalculatorOutput(BaseModel):
     )
 
 
-calculator_system_prompt = """
-
-You are a task describing agent, and the current year is 2024. You will be given a question and answer. 
-
-Follow these instructions
-1. For the question input, decide if there is any calculation that needs to be performed from the answer input
-2. Give a list of all these calculations that need to be performed
-3. If there is no calculation required, return an empty list
-
-Here is an example
-
-Example 1:
-##INPUT:
-Question: What was the net percentage increase in revenue for Microsoft from 2022 to 2023?
-Answer: Microsoft's revenue in 2022 was $23 billion and that in 2023 was $27 billion
-
-##OUTPUT:
-["Find the percentage increase from $23 billion to $27 billion"]
-
-Example 2:
-##INPUT:
-Question: What was the net percentage increase in revenue for Microsoft from 2022 to 2023?
-Answer: Microsoft's net percentage increase in revenue from 2022 to 2023 is 12%
-
-##OUTPUT:
-[]
-
-Do it for this input now
-
-"""
+calculator_system_prompt = prompts.calculator_system_prompt
 
 calculator_prompt = ChatPromptTemplate.from_messages(
     [
@@ -158,28 +130,7 @@ class ProcessAnswer(BaseModel):
     )
 
 
-process_answer_system_prompt = """
-
-You are a question answer auditing agent, and the current year is 2024. You will be given a question and answer, and a few other input. 
-
-Follow these instructions
-1. Study the given question and answer, and integrate the comments provided into the answer to better answer the question
-2. Dont add any extra information from your side, just use the context given to you
-
-Here is an example
-
-Example 1:
-##INPUT:
-Question: What was the net percentage increase in revenue for Microsoft from 2022 to 2023?
-Answer: Microsoft's revenue in 2022 was $23 billion and that in 2023 was $27 billion
-Suggestion: Find the percentage increase from $23 billion to $27 billion - 17.3%
-
-##OUTPUT:
-Microsoft's net percentage increase in revenue from 2022 to 2023 is 17.3%
-
-Do it for this input now
-
-"""
+process_answer_system_prompt = prompts.process_answer_system_prompt
 
 process_answer_prompt = ChatPromptTemplate.from_messages(
     [
