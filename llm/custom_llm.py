@@ -63,7 +63,7 @@ class LLM(BaseChatModel):
             self.anthropic,
             self.mistral,
             self.gemini,
-            # self.llama,
+            self.llama,
         ]
         self._model_names = [
             "openai",

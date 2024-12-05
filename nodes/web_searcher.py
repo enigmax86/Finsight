@@ -6,7 +6,8 @@ from langchain_community.tools.tavily_search import TavilySearchResults
 from langchain_community.utilities import BingSearchAPIWrapper
 from langchain_google_community import GoogleSearchAPIWrapper
 from langchain_core.tools import BaseTool
-
+from dotenv import load_dotenv
+load_dotenv()
 
 from nodes.data_loaders import (
     extract_clean_html_data,
@@ -28,7 +29,7 @@ class WebSearchTool(BaseTool):
     max_results: int = 1
 
     tavily_api_wrapper: TavilySearchResults = TavilySearchResults(max_results=1)
-    google_api_wrapper: GoogleSearchAPIWrapper = GoogleSearchAPIWrapper(k=1)
+    google_api_wrapper: GoogleSearchAPIWrapper = GoogleSearchAPIWrapper(k=1, google_api_key = "asidasidiad")
     bing_api_wrapper: BingSearchAPIWrapper = BingSearchAPIWrapper(k=1)  # type: ignore
 
     def _run(

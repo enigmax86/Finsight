@@ -1,7 +1,7 @@
 from langchain_core.runnables import RunnableConfig
 from langchain.callbacks.tracers import ConsoleCallbackHandler
 
-INITIAL_MODEL_PROVIDER = "llama"
+INITIAL_MODEL_PROVIDER = "openai"
 
 BASE_DATA_DIRECTORY = "MultiData/base_data"
 
@@ -104,13 +104,13 @@ WORKFLOW_SETTINGS = {
     "assess_metadata_filters": True,
     "metadata_filtering_with_quant_qual": False,
     "reranking": False,
-    "grade_documents": False,
-    "assess_graded_documents": False,
+    "grade_documents": True,
+    "assess_graded_documents": True,
     "rewrite_with_hyde": False,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": False,
-    "grade_web_answer": False,
+    "grade_answer": True,
+    "grade_web_answer": True,
     #
     "check_safety": True,
     "query_expansion": False,
