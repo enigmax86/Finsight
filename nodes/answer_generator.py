@@ -5,12 +5,11 @@ from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import SystemMessage, HumanMessage
 
-import state, config , nodes
+import state, config, nodes
 from llm import llm
 import uuid
-from utils import log_message , send_logs , tree_log
+from utils import log_message, send_logs, tree_log
 from config import LOGGING_SETTINGS
-
 
 
 def remove_unnecessary_metadata_for_generation(docs: list[Document]) -> list[Document]:
@@ -53,13 +52,14 @@ Make sure to include the actual filename , filepath , page number and not just t
 
 """
 
+
 def generate_answer(state: state.InternalRAGState):
     """
     Generates the answer based on the documents and the question present in the state.
     """
 
     log_message("---GENERATE---")
-    question = state.get("original_question",state["question"])
+    question = state.get("original_question", state["question"])
     documents = state["documents"]
     image_url = state.get("image_url", "")
 
@@ -181,46 +181,41 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     Generates the answer based on the documents and the question present in the state.
     Returns structured output.
     """
-    question = state.get("original_question",state["question"])
+    question = state.get("original_question", state["question"])
     documents = state["documents"]
     image_url = state.get("image_url", "")
-    image_desc=state.get("image_desc","")
+    image_desc = state.get("image_desc", "")
 
     if image_url == "":
         chat_prompt_template = ChatPromptTemplate.from_messages(
-            messages = [
+            messages=[
                 SystemMessage(content=ans_with_structured_citations_prompt),
-                HumanMessage(content=[
-                    {
-                        "type": "text",
-                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)}",
-                    },
-                    {
-                        "type": "text",
-                        "text": f"Question: {question}"
-                    }
-                ])
+                HumanMessage(
+                    content=[
+                        {
+                            "type": "text",
+                            "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)}",
+                        },
+                        {"type": "text", "text": f"Question: {question}"},
+                    ]
+                ),
             ]
         )
     else:
         image_url = f"data:image/jpeg;base64,{image_url}"
         chat_prompt_template = ChatPromptTemplate.from_messages(
-            messages = [
+            messages=[
                 SystemMessage(content=ans_with_structured_citations_prompt),
-                HumanMessage(content=[
-                    {
-                        "type": "text",
-                        "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage description being shared may or may not be relevant to the question.",
-                    },
-                    {
-                        "type": "text",
-                        "text": {f"Image Description: {image_desc}"}
-                    },
-                    {
-                        "type": "text",
-                        "text": f"Question: {question}"
-                    }
-                ])
+                HumanMessage(
+                    content=[
+                        {
+                            "type": "text",
+                            "text": f"Context: {remove_unnecessary_metadata_for_generation(documents)} \nImage description being shared may or may not be relevant to the question.",
+                        },
+                        {"type": "text", "text": {f"Image Description: {image_desc}"}},
+                        {"type": "text", "text": f"Question: {question}"},
+                    ]
+                ),
             ]
         )
     rag_chain = chat_prompt_template | llm.with_structured_output(GeneratedAnswerOutput)
@@ -238,40 +233,41 @@ def generate_answer_with_citation_state(state: state.InternalRAGState):
     for cit in citations:
         cit["unique_id"] = str(uuid.uuid4())
 
-
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = nodes.generate_answer_with_citation_state.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     # tree_log(f" tree_log_parent_node : {parent_node}" , 1)
     log_tree = {}
 
-    if not LOGGING_SETTINGS['generate_answer_with_citation_state'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node 
-    
+    if (
+        not LOGGING_SETTINGS["generate_answer_with_citation_state"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
+
     log_tree[parent_node] = [child_node]
     ######
 
-    
     ##### Server Logging part
     output_state = {
-        "answer" : answer ,
-        "doc_generated_answer" : doc_generated_answer ,
-        "citations" : citations ,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "answer": answer,
+        "doc_generated_answer": doc_generated_answer,
+        "citations": citations,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
     return output_state
@@ -391,34 +387,34 @@ def append_citations(state: state.OverallState):
     final_answer_with_citations = result.final_answer
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = nodes.append_citations.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
-    if not LOGGING_SETTINGS['append_citations']:
-        child_node = parent_node  
+    if not LOGGING_SETTINGS["append_citations"]:
+        child_node = parent_node
     log_tree[parent_node] = [child_node]
     ######
 
     ##### Server Logging part
 
-    output_state = { 
-        "final_answer_with_citations" : final_answer_with_citations ,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
-        "combine_answer_parents" : child_node , 
+    output_state = {
+        "final_answer_with_citations": final_answer_with_citations,
+        "prev_node": child_node,
+        "log_tree": log_tree,
+        "combine_answer_parents": child_node,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
     return output_state
@@ -471,7 +467,7 @@ def generate_web_answer(state: state.InternalRAGState):
     question_group_id = state.get("question_group_id", 1)
 
     # log_message("---GENERATE---",f"question_group{question_group_id}")
-    question = state.get("original_question",state["question"])
+    question = state.get("original_question", state["question"])
     documents = state["documents"]
 
     if config.WORKFLOW_SETTINGS["with_site_blocker"]:
@@ -493,51 +489,57 @@ def generate_web_answer(state: state.InternalRAGState):
     citations = res.citations
     res_citations = []
     for cite in citations:
-        res_citations.append({"citation_content" : cite.citation_content , "title" : cite.title , "website" : cite.website,"unique_id":str(uuid.uuid4())})
+        res_citations.append(
+            {
+                "citation_content": cite.citation_content,
+                "title": cite.title,
+                "website": cite.website,
+                "unique_id": str(uuid.uuid4()),
+            }
+        )
     log_message(
         f"-------FINAL ANSWER GENERATION--------\n------ {res}",
         f"question_group{question_group_id}",
     )
 
-    #web_generated_answer = res.main_answer
-    #answer = res.main_answer
-    #citations = res.citations
+    # web_generated_answer = res.main_answer
+    # answer = res.main_answer
+    # citations = res.citations
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = nodes.generate_web_answer.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS['generate_web_answer'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node  
-        
+    if (
+        not LOGGING_SETTINGS["generate_web_answer"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
+
     log_tree[parent_node] = [child_node]
     ######
 
-    
     ##### Server Logging part
 
-
-
     output_state = {
-        "web_generated_answer" : web_generated_answer , 
-        "answer" : answer ,
-        "citations" : res_citations ,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "web_generated_answer": web_generated_answer,
+        "answer": answer,
+        "citations": res_citations,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
 
     ######
 

@@ -5,7 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 import state
 from llm import llm
-from utils import log_message , send_logs
+from utils import log_message, send_logs
 from config import LOGGING_SETTINGS
 import uuid
 
@@ -43,7 +43,9 @@ def ask_follow_up_questions(state: state.OverallState):
     2. Generates follow-up questions based on these inputs.
     3. Interacts with the user by suggesting potential follow-up questions for further exploration.
     """
-    log_message("---GENERATING FOLLOW-UP QUESTIONS BASED ON FINAL ANSWER AND HISTORY---")
+    log_message(
+        "---GENERATING FOLLOW-UP QUESTIONS BASED ON FINAL ANSWER AND HISTORY---"
+    )
     query = state.get("question", "")
     messages = state.get("messages", [])
     decomposed_answers = state.get("decomposed_answers", [])
@@ -58,37 +60,40 @@ def ask_follow_up_questions(state: state.OverallState):
         }
     )
 
-        ###### log_tree part
-    # import uuid , nodes 
+    ###### log_tree part
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "ask_follow_up_questions" + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
     # tree_log(f"send_Log_tree_logs : {state['send_log_tree_logs']}",1)
-    if not LOGGING_SETTINGS['ask_follow_up_questions'] or state.get("send_log_tree_logs" , "") == "False":
-        child_node = parent_node 
+    if (
+        not LOGGING_SETTINGS["ask_follow_up_questions"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
+        child_node = parent_node
 
     log_tree[parent_node] = [child_node]
     ######
 
     ##### Server Logging part
-    output_state =  {
-        "follow_up_questions": followup_output.follow_up_questions ,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+    output_state = {
+        "follow_up_questions": followup_output.follow_up_questions,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
-    return output_state 
+    return output_state
 
     return {"follow_up_questions": followup_output.follow_up_questions}

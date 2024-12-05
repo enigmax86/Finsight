@@ -82,14 +82,16 @@ def rewrite_question(state: state.InternalRAGState):
     documents = state["documents"]
     # loop_step = state.get("loop_step", 0)
     prev_node = state.get("prev_node", "")
-    prev_node_rewrite = state.get("prev_node_rewrite" , "")
+    prev_node_rewrite = state.get("prev_node_rewrite", "")
     answer = state.get("answer", "")
     insufficiency_reason = state.get("insufficiency_reason", "")
 
     metadata_retries = state["metadata_retries"]
     if len(state["documents"]) + len(state.get("documents_with_kv", [])) == 0 and (
-        prev_node_rewrite.split('//')[0] == nodes.retrieve_documents_with_metadata.__name__
-        or prev_node_rewrite.split('//')[0] == nodes.retrieve_documents_with_quant_qual.__name__
+        prev_node_rewrite.split("//")[0]
+        == nodes.retrieve_documents_with_metadata.__name__
+        or prev_node_rewrite.split("//")[0]
+        == nodes.retrieve_documents_with_quant_qual.__name__
     ):
         metadata_retries += 1
 
@@ -101,14 +103,16 @@ def rewrite_question(state: state.InternalRAGState):
     else:
         better_question = question_rewriter.invoke({"question": question})
 
-
     ###### log_tree part
     id = str(uuid.uuid4())
     child_node = nodes.rewrite_question.__name__ + "//" + id
     parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS["rewrite_question"] or state.get("send_log_tree_logs" , "") == "False":
+    if (
+        not LOGGING_SETTINGS["rewrite_question"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
         child_node = parent_node
 
     log_tree[parent_node] = [child_node]
@@ -173,13 +177,15 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     answer = state.get("answer", "")
     insufficiency_reason = state.get("insufficiency_reason", "")
     # prev_node = state["prev_node"]
-    prev_node_rewrite = state.get("prev_node_rewrite" , "")
+    prev_node_rewrite = state.get("prev_node_rewrite", "")
     irrelevancy_reason = state.get("irrelevancy_reason", "")
 
     metadata_retries = state["metadata_retries"]
     if len(state["documents"]) + len(state.get("documents_with_kv", [])) == 0 and (
-        prev_node_rewrite.split("//")[0] == nodes.retrieve_documents_with_metadata.__name__
-        or prev_node_rewrite.split("//")[0] == nodes.retrieve_documents_with_quant_qual.__name__
+        prev_node_rewrite.split("//")[0]
+        == nodes.retrieve_documents_with_metadata.__name__
+        or prev_node_rewrite.split("//")[0]
+        == nodes.retrieve_documents_with_quant_qual.__name__
     ):
         metadata_retries += 1
 
@@ -215,7 +221,10 @@ def rewrite_with_hyde(state: state.InternalRAGState):
     parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS["rewrite_with_hyde"] or state.get("send_log_tree_logs" , "") == "False":
+    if (
+        not LOGGING_SETTINGS["rewrite_with_hyde"]
+        or state.get("send_log_tree_logs", "") == "False"
+    ):
         child_node = parent_node
 
     log_tree[parent_node] = [child_node]

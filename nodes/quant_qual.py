@@ -39,16 +39,19 @@ Category: <Quantitative/Qualitative>
 Reason: <Brief reason why the question belongs to this category>
 """
 
+
 class RouteSchema(BaseModel):
     """
     The schema for routing financial questions into quantitative or qualitative categories.
     """
-    category: Literal['Quantitative', 'Qualitative'] = Field(
+
+    category: Literal["Quantitative", "Qualitative"] = Field(
         description="The category of the question: either 'Quantitative' or 'Qualitative'."
     )
     reason: str = Field(
         description="A brief explanation of why the question belongs to the given category."
     )
+
 
 # Updated prompt template with few-shot examples
 routing_prompt_template = ChatPromptTemplate.from_messages(

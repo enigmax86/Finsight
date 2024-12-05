@@ -9,7 +9,8 @@ import json
 import os
 import multiprocessing
 
-class MultiDocumentServer():
+
+class MultiDocumentServer:
     def __init__(
         self,
         host: str,
@@ -45,7 +46,6 @@ class MultiDocumentServer():
             print(f"Error: {e}")
             return False
 
-
     async def handle_request(self, request):
         server1_url = f"http://{self.host}:{self.server1_port}"
         server2_url = f"http://{self.host}:{self.server2_port}"
@@ -55,7 +55,9 @@ class MultiDocumentServer():
 
         if server1_status and server2_status:
             print("Both servers are up")
-            remote_url = random.choice([server1_url, server2_url]) + request.rel_url.path_qs
+            remote_url = (
+                random.choice([server1_url, server2_url]) + request.rel_url.path_qs
+            )
             print(f"Selected server: {remote_url}")
         elif server1_status:
             print("Server 1 is up")
@@ -70,25 +72,27 @@ class MultiDocumentServer():
         async with aiohttp.ClientSession(connector=aiohttp.TCPConnector()) as session:
             # Send the request to the remote URL using the same method
             body = await request.read()
-            async with session.request(request.method, remote_url, headers=request.headers, data=body) as resp:
-                if resp.content_type == 'application/json':
+            async with session.request(
+                request.method, remote_url, headers=request.headers, data=body
+            ) as resp:
+                if resp.content_type == "application/json":
                     print("JSON response")
                     response_json = await resp.json()  # Parse JSON response
                     return aiohttp.web.Response(
                         status=resp.status,
-                        body=json.dumps(response_json),  # Convert dict back to string (for returning as body)
-                        headers=resp.headers
+                        body=json.dumps(
+                            response_json
+                        ),  # Convert dict back to string (for returning as body)
+                        headers=resp.headers,
                     )
                 else:
                     # Handle non-JSON responses (like text, html, etc.)
                     text = await resp.text()
                     print("Non-JSON response")
                     return aiohttp.web.Response(
-                        status=resp.status,
-                        text=text,
-                        headers=resp.headers
+                        status=resp.status, text=text, headers=resp.headers
                     )
-                
+
     async def handle_health_check(self, request):
         server1_url = f"http://{self.host}:{self.server1_port}"
         server2_url = f"http://{self.host}:{self.server2_port}"
@@ -104,7 +108,7 @@ class MultiDocumentServer():
             return aiohttp.web.Response(status=200, text="server2")
         else:
             return aiohttp.web.Response(status=500, text="none")
-                
+
     def run_server1(self):
         # Running server1 with its own cache backend in a separate process
         server1 = DocumentStoreServer(
@@ -113,7 +117,9 @@ class MultiDocumentServer():
             document_store=self.document_store1,
         )
 
-        server1.run(cache_backend=pw.persistence.Backend.filesystem(self.server1_cache_dir))
+        server1.run(
+            cache_backend=pw.persistence.Backend.filesystem(self.server1_cache_dir)
+        )
 
     def run_server2(self):
         # Running server1 with its own cache backend in a separate process
@@ -123,8 +129,9 @@ class MultiDocumentServer():
             document_store=self.document_store2,
         )
 
-        server2.run(cache_backend=pw.persistence.Backend.filesystem(self.server2_cache_dir))
-
+        server2.run(
+            cache_backend=pw.persistence.Backend.filesystem(self.server2_cache_dir)
+        )
 
     def run(self):
         process1 = multiprocessing.Process(target=self.run_server1)
@@ -135,10 +142,10 @@ class MultiDocumentServer():
         process2.start()
 
         app = aiohttp.web.Application()
-        app.router.add_route('*', '/v1/statistics', self.handle_request)
-        app.router.add_route('*', '/v1/retrieve', self.handle_request)
-        app.router.add_route('*', '/v1/inputs', self.handle_request)
-        app.router.add_route('*', '/v1/health', self.handle_health_check)
+        app.router.add_route("*", "/v1/statistics", self.handle_request)
+        app.router.add_route("*", "/v1/retrieve", self.handle_request)
+        app.router.add_route("*", "/v1/inputs", self.handle_request)
+        app.router.add_route("*", "/v1/health", self.handle_health_check)
 
         aiohttp_cors.setup(app)
         aiohttp.web.run_app(app, host=self.host, port=self.proxy_port)
@@ -146,8 +153,3 @@ class MultiDocumentServer():
         # Wait for both processes to complete
         process1.join()
         process2.join()
-
-
-        
-
-        

@@ -5,17 +5,18 @@ load_dotenv()
 
 from utils import log_message
 import config
+
 # from workflows.repeater_with_HITL import repeater_with_HITL as app
 from workflows.e2e import e2e as app
 
 # ques = "if i had 3 firearms and you had 4 firearms, how many firearms would we have in total? "
-# ques = "jp morgan ceo? " #input("User: ") 
+# ques = "jp morgan ceo? " #input("User: ")
 # ques = "Analyse google's revenue in 2021"
 ques = "What is google's total revenue progression year by year from 2021 to 2023? Only consider google."
 # ques = "What is Apple's total revenue for the fourth quarter of 2022 in USD?"
 initial_input = {
     "question": ques,
-}  
+}
 
 # Initialize clarifications list
 clarifications = []
@@ -42,10 +43,20 @@ while True:
 
         # Display the question and handle response based on the type
         if question_type in ["multiple-choice", "single-choice"] and question_options:
-            idx = list(range(1,len(question['options'])+1))
-            options = '\n'.join([f"({i}) {option}" for i, option in zip(idx, question['options'])])
-            user_response = input(f"{question['question']}\nOptions:\n{options}\nChoose any option: ").replace(" ", "").split(',')
-            answers = "; ".join([question['options'][int(i)-1] for i in user_response])
+            idx = list(range(1, len(question["options"]) + 1))
+            options = "\n".join(
+                [f"({i}) {option}" for i, option in zip(idx, question["options"])]
+            )
+            user_response = (
+                input(
+                    f"{question['question']}\nOptions:\n{options}\nChoose any option: "
+                )
+                .replace(" ", "")
+                .split(",")
+            )
+            answers = "; ".join(
+                [question["options"][int(i) - 1] for i in user_response]
+            )
             clarifications.append(answers)
         else:
             user_response = input(f"{question['question']}: ")
@@ -66,8 +77,7 @@ for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
 
 state = app.get_state(thread).values
 print(state)
-print("FINAL ANSWER:", state.get("final_answer",state.get("answer",None)))
+print("FINAL ANSWER:", state.get("final_answer", state.get("answer", None)))
 
 with open("pipeline_log.txt", "w") as file:
     pass
-

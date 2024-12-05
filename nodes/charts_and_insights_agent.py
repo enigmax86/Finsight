@@ -351,9 +351,9 @@ llm_insights_structured = llm.with_structured_output(state.Insights)
 llm_gen_charts_structured = llm.with_structured_output(state.GenCharts_instructions)
 llm_code_structured = llm.with_structured_output(state.CodeFormat)
 llm_gen_charts_name_structured = llm.with_structured_output(state.Chart_Name_data)
-get_bar_chart_structured  = llm.with_structured_output(state.BarChart)
-get_line_chart_structured  = llm.with_structured_output(state.LineChart)
-get_pie_chart_structured  = llm.with_structured_output(state.PieChart)
+get_bar_chart_structured = llm.with_structured_output(state.BarChart)
+get_line_chart_structured = llm.with_structured_output(state.LineChart)
+get_pie_chart_structured = llm.with_structured_output(state.PieChart)
 
 # ----------------- nodes -----------------#
 
@@ -367,9 +367,10 @@ def is_visualizable_route(state: state.VisualizerState):
         ]
     )
     is_visualizable_route = prompt | llm_bool
-    #2sec to exec
+    # 2sec to exec
     response = is_visualizable_route.invoke({"input": state["input_data"]})
     return {"is_visualizable": response}
+
 
 def get_metrics(state: state.VisualizerState):
     log_message("--- GET METRICS ---")
@@ -380,9 +381,10 @@ def get_metrics(state: state.VisualizerState):
         ]
     )
     metrics_descriptor = prompt | llm_metrics_structured
-    #8sec to exec
+    # 8sec to exec
     response = metrics_descriptor.invoke({"input": state["input_data"]})
     return {"metrics": response.output}
+
 
 def get_metric_value(state: state.Metric_Value):
     log_message("--- GET METRIC VALUE ---")
@@ -395,15 +397,16 @@ def get_metric_value(state: state.Metric_Value):
 
         Calculate the value of the metric using the provided data and return the result.
         """
-    #3sec * 6
-    answer = execute_task_and_get_result(task)['answer']
+    # 3sec * 6
+    answer = execute_task_and_get_result(task)["answer"]
     return_ans = Value()
     if isinstance(answer, float) or isinstance(answer, int):
         return_ans.name_of_the_metric = state["metric"].metric_name
         return_ans.value = answer
         ans = get_insights(state["metric"].metric_name, answer, state["input_data"])
-        return {"values": [return_ans], "final_insights" : ans["final_insights"]}
-    return {"values": [return_ans], "final_insights" : [""]}
+        return {"values": [return_ans], "final_insights": ans["final_insights"]}
+    return {"values": [return_ans], "final_insights": [""]}
+
 
 def get_insights(metric_name, metric_value, input_data):
     log_message("--- GET INSIGHTS ---")
@@ -414,74 +417,75 @@ def get_insights(metric_name, metric_value, input_data):
         - **All the data**: {input_data}
         """
     prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", get_insights_prompt),
-            ("user", prompt_for_insight)
-        ]
+        [("system", get_insights_prompt), ("user", prompt_for_insight)]
     )
     insights_generator = prompt | llm_insights_structured
-    if(metric_name == ""):
-        {"final_insights" : [""]} 
+    if metric_name == "":
+        {"final_insights": [""]}
     response = insights_generator.invoke(
-                    {
-                        "input_data": input_data,
-                        "metric_name": metric_name,
-                        "metric_value": metric_value,
-                    }
-                )
-    if(response.grade<=2):
-        return {"final_insights" : [""]}        
-    return {"final_insights" : [response.insights]}
+        {
+            "input_data": input_data,
+            "metric_name": metric_name,
+            "metric_value": metric_value,
+        }
+    )
+    if response.grade <= 2:
+        return {"final_insights": [""]}
+    return {"final_insights": [response.insights]}
+
 
 def get_final_insights(state: state.VisualizerState):
     final_answer = state["final_insights"]
-    prompt_for_final_answer = "The following insights have been noted, listed in no particular order:\n"
-    prompt_for_final_answer += '\n'.join([f"{i+1}. {final_answer[i]}" for i in range(len(final_answer))])
+    prompt_for_final_answer = (
+        "The following insights have been noted, listed in no particular order:\n"
+    )
+    prompt_for_final_answer += "\n".join(
+        [f"{i+1}. {final_answer[i]}" for i in range(len(final_answer))]
+    )
     prompt_for_summary = """
     Extract the key points from the following insights, focusing on results that are important for financial analysis. Present them in a concise and easy-to-read bullet point format. If multiple insights convey similar information, or if they are sequential or imply each other, combine them into a single point. Avoid repeating similar information or stating redundant points. Ensure each point is based only on the provided data, with no additional generation or assumptions. Make the key points clear, distinct, and straightforward to help quickly grasp the essential insights, emphasizing the financial outcomes and implications.
   """
     prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", prompt_for_summary),
-            ("user", prompt_for_final_answer)
-        ]
+        [("system", prompt_for_summary), ("user", prompt_for_final_answer)]
     )
-    #5sec
+    # 5sec
     final_answer_generator = prompt | llm.with_structured_output(Give_Output)
     result = final_answer_generator.invoke({})
-    return {"final_output":result.output}
+    return {"final_output": result.output}
+
 
 def get_charts_name(state: state.VisualizerState):
     log_message("--- GENERATING CHART NAMES ---")
     prompt = ChatPromptTemplate.from_messages(
         [
             ("system", get_charts_name_prompt),
-            ("user", "Here is the input data: {input_data}")
+            ("user", "Here is the input data: {input_data}"),
         ]
     )
     chart_name_generator = prompt | llm_gen_charts_name_structured
-    #2sec
+    # 2sec
     response = chart_name_generator.invoke({"input_data": state["input_data"]})
     return {"chart_names": response.data}
+
 
 def get_charts_data(state: state.Chart_Name_for_data):
     log_message("--- GET CHARTS DATA ---")
     prompt = ""
     structured = ""
-    if (state["state"].type == "Bar Chart"):
+    if state["state"].type == "Bar Chart":
         prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", get_bar_chart_prompt),
-                ("user", "Here is the input data: {input_data}")
+                ("user", "Here is the input data: {input_data}"),
             ]
         )
         structured = get_bar_chart_structured
 
-    elif (state["state"].type == "Line Chart"):
+    elif state["state"].type == "Line Chart":
         prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", get_line_chart_prompt),
-                ("user", "Here is the input data: {input_data}")
+                ("user", "Here is the input data: {input_data}"),
             ]
         )
         structured = get_line_chart_structured
@@ -489,16 +493,17 @@ def get_charts_data(state: state.Chart_Name_for_data):
         prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", get_pie_chart_prompt),
-                ("user", "Here is the input data: {input_data}")
+                ("user", "Here is the input data: {input_data}"),
             ]
         )
         structured = get_pie_chart_structured
-        
+
     generator = prompt | structured
     try:
-        #2.6sec * 2
-        response = generator.invoke({"input_data": state["input_data"], "title" : state["state"].title})
+        # 2.6sec * 2
+        response = generator.invoke(
+            {"input_data": state["input_data"], "title": state["state"].title}
+        )
     except:
         response = ""
     return {"charts": [response]}
-

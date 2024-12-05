@@ -12,15 +12,19 @@ from langchain_core.documents import Document
 from retriever import PathwayVectorStoreClient
 
 
-class CustomPathwayVectorStoreClient():
+class CustomPathwayVectorStoreClient:
     def __init__(
         self,
         server1_url: Optional[str] = None,
         server2_url: Optional[str] = None,
         timeout: int = config.VECTOR_STORE_TIMEOUT,
     ):
-        self.client1 = PathwayVectorStoreClient(host=None, port=None, url=server1_url, timeout=timeout)
-        self.client2 = PathwayVectorStoreClient(host=None, port=None, url=server2_url, timeout=timeout)
+        self.client1 = PathwayVectorStoreClient(
+            host=None, port=None, url=server1_url, timeout=timeout
+        )
+        self.client2 = PathwayVectorStoreClient(
+            host=None, port=None, url=server2_url, timeout=timeout
+        )
         self.url1 = server1_url
         self.url2 = server2_url
         self.timeout = timeout
@@ -51,7 +55,6 @@ class CustomPathwayVectorStoreClient():
             print("Both servers are inactive")
             print("Using server 1 as default")
             return self.url1
-
 
     def query(
         self,
@@ -88,7 +91,7 @@ class CustomPathwayVectorStoreClient():
 
         responses = response.json()
         return sorted(responses, key=lambda x: x["dist"])
-    
+
     def similarity_search(self, query: str, k: int = 4, **kwargs: Any):
         try:
             response = requests.post(
@@ -122,8 +125,6 @@ class CustomPathwayVectorStoreClient():
             ret2 = []
 
         return ret1 + ret2
-
-
 
     # Make an alias
     __call__ = query

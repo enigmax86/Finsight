@@ -11,12 +11,9 @@ from utils import log_message
 class Task_Question(BaseModel):
     """Draft a refined query and determine routing."""
 
-    task: str = Field(
-        description="Task given within the prompt."
-    )
-    question: str = Field(
-        description="Question within the prompt."
-    )
+    task: str = Field(description="Task given within the prompt.")
+    question: str = Field(description="Question within the prompt.")
+
 
 _system_prompt = """
 You are a helpful financial assistant. You have been asked to assist a user with any prompt they provide.
@@ -57,21 +54,20 @@ task_question = decision_prompt | llm.with_structured_output(Task_Question)
 def make_task_question(state: state.OverallState):
     log_message("---EXTRACTING TASK AND QUESTION---")
     query = state["question"]
-    
+
     task_question_output = task_question.invoke({"question": query})
-        
+
     return {
         "task": task_question_output.task,
-        "question_in_query": task_question_output.question
+        "question_in_query": task_question_output.question,
     }
-    
-    
+
+
 class Task_Question_Combiner(BaseModel):
     """Writes code which completely satisfies the user's prompt."""
-    
-    code: str = Field(
-        "Python code that combines the task and question."
-    )
+
+    code: str = Field("Python code that combines the task and question.")
+
 
 combine_task_question_system_prompt = """
 You are a part of a system like Google Assistant, the system should answer questions as accurately as possible as well as perform tasks as requested. You are the last node in the task and question processing pipeline. Task has been performed and the question has been answered. You have to combine the task and question. You output python code that combines the task and question.
@@ -96,30 +92,32 @@ combine_task_question_prompt = ChatPromptTemplate.from_messages(
         ("system", combine_task_question_system_prompt),
         (
             "human",
-            "Task: {task}\nQuestion: {question}\nOriginal_prompt: {original_prompt}"
+            "Task: {task}\nQuestion: {question}\nOriginal_prompt: {original_prompt}",
         ),
     ]
 )
 
-    
+
 def combine_task_question(state: state.OverallState):
     log_message("---COMBINING TASK AND QUESTION---")
     task = state["task"]
     question = state["question_in_query"]
     final_answer = state["final_answer"]
-    
+
     print("Inside combine_task_question")
     if task == "None" and question == "None":
         return {}
     elif question == "None":
         code = state["code"]
     else:
-        code = combine_task_question_prompt.invoke({
-            "task": task + "\n" + code,
-            "question": question + "\n" + final_answer,
-            "original_prompt": state["question"]
-        })["code"]
-    
+        code = combine_task_question_prompt.invoke(
+            {
+                "task": task + "\n" + code,
+                "question": question + "\n" + final_answer,
+                "original_prompt": state["question"],
+            }
+        )["code"]
+
     # Write code to a python file
     with open("combined_task_question.py", "w") as file:
         file.write(code)
@@ -130,10 +128,5 @@ def combine_task_question(state: state.OverallState):
     except Exception as e:
         print(e)
         log_message("Error in executing the code.")
-        
-    
-    return {
-        "task": task,
-        "question": question,
-        "code": code
-    }
+
+    return {"task": task, "question": question, "code": code}

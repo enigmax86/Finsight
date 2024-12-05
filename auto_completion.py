@@ -45,25 +45,29 @@ Output Format: Always return the output in the following format:
 
 # ----------------- llm -----------------#
 
+
 class Auto_Complete(BaseModel):
     Suggestions: List[str]
+
 
 ## FOR STRUCTURED OUTPUT
 llm_ = llm.with_structured_output(Auto_Complete)
 
-#-------------------database---------------#
+# -------------------database---------------#
 
 ## Extracting this for db state
 db = FinancialDatabase()
 companies_set = db.get_all_company_year_pairs()
 
-# Reformatting the data 
+# Reformatting the data
 formatted_data = []
 for entry in companies_set:
     try:
-        company_name = entry.get('company_name', 'N/A')  # Default to 'N/A' if None
-        filing_year = entry.get('filing_year', 'N/A')  # Default to 'N/A' if None
-        formatted_data.append(f"Company: {company_name.capitalize()}, Filing Year: {filing_year}")
+        company_name = entry.get("company_name", "N/A")  # Default to 'N/A' if None
+        filing_year = entry.get("filing_year", "N/A")  # Default to 'N/A' if None
+        formatted_data.append(
+            f"Company: {company_name.capitalize()}, Filing Year: {filing_year}"
+        )
     except:
         pass
 formatted_data = "\n".join(formatted_data)
@@ -71,7 +75,8 @@ formatted_data = "\n".join(formatted_data)
 
 # ----------------- nodes -----------------#
 
-def auto_completion(query : str):
+
+def auto_completion(query: str):
     log_message("--- Auto Completion ---")
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -81,8 +86,9 @@ def auto_completion(query : str):
     )
     generator = prompt | llm_
     response = generator.invoke({"input": query, "companies_set": formatted_data})
-    response = (response.Suggestions)[:min(len(response.Suggestions), 4)]
+    response = (response.Suggestions)[: min(len(response.Suggestions), 4)]
     return response
+
 
 #### Testing with these queries ####
 

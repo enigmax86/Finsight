@@ -7,7 +7,7 @@ import datetime
 
 import state
 from llm import llm
-from utils import log_message , send_logs
+from utils import log_message, send_logs
 from config import LOGGING_SETTINGS
 
 with open("experiments/kpis/kpis.json") as f:
@@ -26,6 +26,7 @@ company_year_data = ", ".join(
 
 today = datetime.date.today()
 today = today.strftime("%B %d, %Y")
+
 
 class ClarifyingQuestion(BaseModel):
     """Generates a single clarifying question based on the initial user query, strictly ensuring the question is essential."""
@@ -258,38 +259,55 @@ You must respect the time of the user, and hence not ask questions that are too 
 clarify_prompt_strict = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_for_clarify_strict),
-        ("human", "**User Query:** *{query}*\n**Available Data**: {company_year_data}\n**Clarified Questions and User Responses:** {clarified}\nToday's date is {today}"),
+        (
+            "human",
+            "**User Query:** *{query}*\n**Available Data**: {company_year_data}\n**Clarified Questions and User Responses:** {clarified}\nToday's date is {today}",
+        ),
     ]
 )
 clarify_prompt_relaxed = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_for_clarify_relaxed),
-        ("human", "**User Query:** *{query}*\n**Available Data**: {company_year_data}\n**Clarified Questions and User Responses:** {clarified}\nToday's date is {today}")
+        (
+            "human",
+            "**User Query:** *{query}*\n**Available Data**: {company_year_data}\n**Clarified Questions and User Responses:** {clarified}\nToday's date is {today}",
+        ),
     ]
 )
-clarifying_question_generator_strict = clarify_prompt_strict | llm.with_structured_output(
-    ClarifyingQuestion
+clarifying_question_generator_strict = (
+    clarify_prompt_strict | llm.with_structured_output(ClarifyingQuestion)
 )
-clarifying_question_generator_relaxed = clarify_prompt_relaxed | llm.with_structured_output(
-    ClarifyingQuestion
+clarifying_question_generator_relaxed = (
+    clarify_prompt_relaxed | llm.with_structured_output(ClarifyingQuestion)
 )
+
 
 def ask_clarifying_questions(state: state.OverallState):
     log_message("---GENERATING CLARIFYING QUESTIONS BASED ON USER QUERY---")
     query = state["question"]
-    clarifying_questions = state.get("clarifying_questions",[])
+    clarifying_questions = state.get("clarifying_questions", [])
     clarifications = state.get("clarifications", [])
     combined_clarifications = " | ".join(
         f"Q: {q['question']}   A: {a}"
         for q, a in zip(clarifying_questions, clarifications)
     )
-    if state["fast_vs_slow"]=="fast":
+    if state["fast_vs_slow"] == "fast":
         clarifying_output = clarifying_question_generator_strict.invoke(
-            {"query": query, "company_year_data": company_year_data, "clarified": combined_clarifications, "today": today}
+            {
+                "query": query,
+                "company_year_data": company_year_data,
+                "clarified": combined_clarifications,
+                "today": today,
+            }
         )
     else:
         clarifying_output = clarifying_question_generator_relaxed.invoke(
-            {"query": query, "company_year_data": company_year_data, "clarified": combined_clarifications, "today":  today}
+            {
+                "query": query,
+                "company_year_data": company_year_data,
+                "clarified": combined_clarifications,
+                "today": today,
+            }
         )
 
     clar_out = {
@@ -310,14 +328,15 @@ def ask_clarifying_questions(state: state.OverallState):
         ).analysis_suggestions
 
     ###### log_tree part
-    import uuid , nodes 
+    import uuid, nodes
+
     id = str(uuid.uuid4())
     child_node = nodes.ask_clarifying_questions.__name__ + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
 
-    if not LOGGING_SETTINGS['ask_clarifying_questions']:
-            child_node = parent_node  
+    if not LOGGING_SETTINGS["ask_clarifying_questions"]:
+        child_node = parent_node
 
     log_tree[parent_node] = [child_node]
     ######
@@ -325,25 +344,24 @@ def ask_clarifying_questions(state: state.OverallState):
     ##### Server Logging part
 
     # if not LOGGING_SETTINGS['ask_clarifying_questions']:
-    #         child_node = parent_node  
-
+    #         child_node = parent_node
 
     output_state = {
         "clarifying_questions": [clar_out],
         "analysis_suggestions": analysis_suggestions,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
-    
+
     send_logs(
-            parent_node = parent_node , 
-            curr_node= child_node , 
-            child_node=None , 
-            input_state=state , 
-            output_state=output_state , 
-            text=child_node.split("//")[0] ,
-        )
-    
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
+    )
+
     ######
 
     return output_state
@@ -480,14 +498,14 @@ analysis_suggestion_prompt = ChatPromptTemplate.from_messages(
 analysis_suggestion_generator = analysis_suggestion_prompt | llm.with_structured_output(
     AnalysisSuggestion
 )
-def type_of_analysis(state:state.OverallState):
-    question=state["question"]
-    topics=analysis_suggestion_generator.invoke({
-        "query":question
-    }).analysis_suggestions
-    return {
-        "analysis_suggestions":topics
-    }
+
+
+def type_of_analysis(state: state.OverallState):
+    question = state["question"]
+    topics = analysis_suggestion_generator.invoke(
+        {"query": question}
+    ).analysis_suggestions
+    return {"analysis_suggestions": topics}
 
 
 class AnalysisQuestion(BaseModel):
