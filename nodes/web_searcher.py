@@ -13,6 +13,7 @@ from nodes.data_loaders import (
     get_responses,
 )
 from utils import log_message, send_logs
+import config
 from config import LOGGING_SETTINGS
 
 
@@ -35,6 +36,9 @@ class WebSearchTool(BaseTool):
         run_manager: Optional[CallbackManagerForToolRun] = None,
     ) -> list[Document]:
         try:
+            if config.SIMULATE_ERRORS["tavily"]:
+                raise RuntimeError("Simulating error in `tavily`")
+
             docs = self.tavily_api_wrapper.invoke({"query": query})
 
             # Process docs based on its actual structure
@@ -61,11 +65,15 @@ class WebSearchTool(BaseTool):
         except Exception:
             try:
                 try:
+                    if config.SIMULATE_ERRORS["google_search"]:
+                        raise RuntimeError("Simulating error in `google_search`")
                     search_results = self.google_api_wrapper.results(
                         query, num_results=1
                     )
                 except:
                     try:
+                        if config.SIMULATE_ERRORS["bing"]:
+                            raise RuntimeError("Simulating error in `bing`")
                         search_results = self.bing_api_wrapper.results(
                             query, num_results=1
                         )
