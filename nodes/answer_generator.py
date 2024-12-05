@@ -364,9 +364,7 @@ def generate_web_answer(state: state.InternalRAGState):
         f"question_group{question_group_id}",
     )
 
-    # web_generated_answer = res.main_answer
-    # answer = res.main_answer
-    # citations = res.citations
+
 
     ###### log_tree part
     # import uuid , nodes
@@ -387,11 +385,16 @@ def generate_web_answer(state: state.InternalRAGState):
     ##### Server Logging part
 
     output_state = {
-        "web_generated_answer": web_generated_answer,
-        "answer": answer,
-        "citations": citations,
-        "prev_node": child_node,
-        "log_tree": log_tree,
+        "web_generated_answer" : web_generated_answer , 
+        "answer" : answer ,
+        "citations" : citations ,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+        # "web_generated_answer": web_generated_answer,
+        # "answer": answer,
+        # "citations": citations,
+        # "prev_node": child_node,
+        # "log_tree": log_tree,
     }
 
     send_logs(

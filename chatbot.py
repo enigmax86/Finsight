@@ -55,6 +55,7 @@ def chatbot():
         "user_id":user_id
         # "image_path": "./images/image6.png"
     }
+    final_answer=""
     thread: RunnableConfig = {"configurable": {"thread_id": "1"}}
     to_restart_from: Optional[RunnableConfig] = None
     num_question_asked = 0
@@ -78,6 +79,8 @@ def chatbot():
             # If the thread has completed, break out of the loop
             # This happens when split_path_decider_1 has chosen `general`
             if not run:
+                state = app.get_state(thread).values
+                final_answer=state.get("final_answer","")
                 break
 
             # first interrupt: after ask_clarifying_questions
@@ -134,8 +137,17 @@ def chatbot():
                     None, thread, stream_mode="values", subgraphs=True
                 ):
                     print("#2", app.get_state(thread).next)
+
             for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 print("#3", app.get_state(thread).next)
+                next_nodes = app.get_state(thread).next
+                if len(next_nodes) == 0:
+                    run = False
+                    break
+            if not run:
+                state = app.get_state(thread).values
+                final_answer=state.get("final_answer","")
+                break
             # second interrupt: after identify missing reports
             state = app.get_state(thread).values
             missing_company_year_pairs = state.get("missing_company_year_pairs", [])
@@ -155,7 +167,14 @@ def chatbot():
 
             for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 print("#4", app.get_state(thread).next)
-
+                next_nodes = app.get_state(thread).next
+                if len(next_nodes) == 0:
+                    run = False
+                    break
+            if not run:
+                state = app.get_state(thread).values
+                final_answer=state.get("final_answer","")
+                break
             # third interrupt: after download missing reports
             state = app.get_state(thread).values
             fast_vs_slow = state.get("fast_vs_slow", "slow")
@@ -223,13 +242,20 @@ def chatbot():
 
             for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 print("#5", app.get_state(thread).next)
+                next_nodes = app.get_state(thread).next
+                if len(next_nodes) == 0:
+                    run = False
+                    break
+            if not run:
+                state = app.get_state(thread).values
+                final_answer=state.get("final_answer","")
+                break
             for event in app.stream(None, thread, stream_mode="values", subgraphs=True):
                 print("#6", app.get_state(thread).next)
 
             # If we reach here, it means the thread has completed successfully
-
             state = app.get_state(thread).values
-            print("\nFINAL ANSWER:", state["final_answer"])
+            final_answer=state.get("final_answer","")
             break
         except Exception as e:
             print(f"Error: {e}")
@@ -248,6 +274,15 @@ def chatbot():
                 {"overall_retries": overall_retries + 1},
             )
             print("Retrying...")
+    try:
+        print("\nFINAL ANSWER:", final_answer)
+        history={"question":state["question"],
+                    "answer":state["final_answer"],
+                    "user_id":user_id,
+                }
+        store_conversation_with_metadata(history)
+    except Exception as e:
+        print(f"Error:{e}")
 
 
 if __name__ == "__main__":

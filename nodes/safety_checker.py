@@ -41,7 +41,8 @@ def check_safety(state: state.OverallState):
 
     image_url, image_desc = image_to_description(image_path)
     safety_output = query_safety_checker.invoke({"query": question, "image_desc": image_desc})
-    # log_message(safety_output.modified_query)
+
+    log_message(f"{safety_output.modified_query}")
 
     ###### log_tree part
     id = str(uuid.uuid4())

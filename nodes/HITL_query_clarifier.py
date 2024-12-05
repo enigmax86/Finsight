@@ -119,7 +119,8 @@ def ask_clarifying_questions(state: state.OverallState):
     if analysis_required:
         analysis_suggestions = analysis_suggestion_generator.invoke(
             {"query": query}
-        ).analysis_suggestions
+        ).analysis_suggestions 
+        
 
     ###### log_tree part
     import uuid, nodes

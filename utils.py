@@ -94,23 +94,23 @@ def send_logs(
 
     # Send the POST request with the JSON payload
     try:
-        response = requests.post(endpoint, json=payload)
+        # response = requests.post(endpoint, json=payload)
 
         # Check if the request was successful
         # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
         # tree_log(f"{{\n'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n }}" , 1)
         tree_log(f"{payload}")
-        if response.status_code == 200:
-            # tree_log(f"{curr_node}  : Request successful." , 1)
-            # log_message(f"{curr_node}  : Request successful." , 1)
-            # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
+        # if response.status_code == 200:
+        #     # tree_log(f"{curr_node}  : Request successful." , 1)
+        #     # log_message(f"{curr_node}  : Request successful." , 1)
+        #     # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
 
-            return response.json()  # Return the JSON response from the server
-        else:
-            # tree_log(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
-            # log_message(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
-            return None
-
+        #     return response.json()  # Return the JSON response from the server
+        # else:
+        #     # tree_log(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
+        #     # log_message(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
+        #     return None
+        
         # tree_log()
     except requests.exceptions.RequestException as e:
         print(f"An error occurred: {e}")

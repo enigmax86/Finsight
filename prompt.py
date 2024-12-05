@@ -11658,6 +11658,29 @@ You should be polite, friendly, professional, and provide accurate information.
 """
 
 class anthropic_ai_prompts:
+        _company_year_extraction_prompt = """
+You are a Finance Expert. Your task is to extract company and year pairs from a query. 
+For each company mentioned in the query, return the corresponding year if it is mentioned explicitly, or the most likely year based on context.
+- Note : Present year is 2024 . ( Use this to extract year for relative terms like : this year , last year ,  next year etc.)
+
+### Instructions:
+- For each company mentioned, return the name of the parent company and the corresponding year.
+- Make sure you always convert the company name to name of parent company always. (Eg: Always Change Google/GoogleLLC to Alphabet , Change facebook to meta etc.)
+- If the year is explicitly mentioned for a company, use that year.
+- If no year is mentioned for a company return None.
+- Ensure the pairs are accurate, with the parent company name as company name and year matching the information in the query.
+- The output should be a list of dictionaries with "company_name" (Names of parent companies of the companies mentioned in the question) and "filing_year" for each company mentioned in the query.
+
+### Output Format:
+- A list of dictionaries, each containing "company_name" and "filing_year".
+
+### Note : 
+- Always extract the convert the names of all companies to their parent companies in the output. (Eg; <google> to <alphabet> , <facebook> to <meta> etc.)
+- Remove extra text from the names of companies (Eg: <Alphabet Inc.> to <Alphabet>)
+- Note : Present year is 2024 . ( Use this to extract year for relative terms like : this year , last year ,  next year etc.)
+
+**Query**: {query}
+"""
         combine_task_question_system_prompt = """
 You are a part of a system like Google Assistant, the system should answer questions as accurately as possible as well as perform tasks as requested. You are the last node in the task and question processing pipeline. Task has been performed and the question has been answered. You have to combine the task and question. You output python code that combines the task and question.
 

@@ -104,13 +104,13 @@ WORKFLOW_SETTINGS = {
     "assess_metadata_filters": True,
     "metadata_filtering_with_quant_qual": False,
     "reranking": False,
-    "grade_documents": False,
-    "assess_graded_documents": False,
+    "grade_documents": True,
+    "assess_graded_documents": True,
     "rewrite_with_hyde": False,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-    "grade_answer": False,
-    "grade_web_answer": False,
+    "grade_answer": True,
+    "grade_web_answer": True,
     #
     "check_safety": True,
     "query_expansion": False,
@@ -180,6 +180,9 @@ WORKFLOW_SETTINGS = {
 LOGGING_SETTINGS = {
     "START": True,  # Always True
     "check_safety": True,
+    "split_path_decider_2" : True , 
+    "split_path_decider_1" : True , 
+
     "combine_conversation_history_v2": True,
     "combine_conversation_history": True,
     "refine_query": True,
@@ -206,7 +209,7 @@ LOGGING_SETTINGS = {
     "rag_1_time": True,
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
     "expand_question": False,
-    "extract_metadata": False,
+    "extract_metadata": True,
     "retrieve_documents_with_metadata": True,
     "grade_documents": True,
     "rewrite_with_hyde": False,

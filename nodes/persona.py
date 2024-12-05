@@ -158,9 +158,9 @@ def create_persona_specific_questions(state: state.OverallState):
             persona_specific_question.question
             for persona_specific_question in persona_specific_questions
         ],
-        "prev_node": child_node,
-        "log_tree": log_tree,
-        "combine_answer_parents": child_node,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+        # "combine_answer_parents" : child_node ,
     }
 
     send_logs(
@@ -440,8 +440,9 @@ def combine_persona_specific_answers(state: state.OverallState):
 
     output_state = {
         "final_answer": combined_answer,
-        "prev_node": child_node,
-        "log_tree": log_tree,
+        "prev_node" : child_node,
+        "log_tree" : log_tree ,
+         "combine_answer_parents" : child_node ,
     }
 
     send_logs(
