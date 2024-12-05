@@ -3,6 +3,9 @@ langgraph
 langchain_community
 langchain_openai
 langchain_core
+langchain_anthropic
+langchain_mistralai
+replicate
 pydantic
 typing_extensions
 typing
@@ -29,3 +32,6 @@ instructor
 langchain-google-community
 bs4
 pdfkit
+instructor
+langchain_google_genai
+google-generativeai

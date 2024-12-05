@@ -13,10 +13,13 @@ from langchain_core.prompt_values import PromptValue
 
 from utils import log_message
 from .parser import PydanticOutputParser
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 
 class ChatGemini(ChatGoogleGenerativeAI):
-    model_name: str = "gemini-1.5-flash-8b"
+    model_name: str = "gemini-1.5-flash"
     schema_given: Optional[Union[Dict, Type[BaseModel]]] = None
     lng_instance: Any = None
     instructor_instance: Any = None
@@ -24,6 +27,7 @@ class ChatGemini(ChatGoogleGenerativeAI):
     def __init__(self, model: str = "gemini-1.5-flash"):
         super().__init__(model=model)
         self.model_name = model
+        genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
         self.instructor_instance = instructor.from_gemini(
             client=genai.GenerativeModel(model_name=f"models/{model}"),
             mode=instructor.Mode.GEMINI_JSON,
@@ -58,12 +62,12 @@ class ChatGemini(ChatGoogleGenerativeAI):
                 else:
                     messages = input
                 # Generate the response
-                llm = instructor.from_gemini(
-                    client=genai.GenerativeModel(model_name="models/gemini-1.5-flash"),
-                    mode=instructor.Mode.GEMINI_JSON,
-                )
+                # llm = instructor.from_gemini(
+                #     client=genai.GenerativeModel(model_name="models/gemini-1.5-flash"),
+                #     mode=instructor.Mode.GEMINI_JSON,
+                # )
                 # log_message("not llm error")
-                response = llm.chat.completions.create(
+                response =self.instructor_instance.chat.completions.create(
                     messages=messages,
                     response_model=self.schema_given,
                     max_retries=3,

@@ -12,7 +12,7 @@ import uuid
 
 
 class SafetyChecker(BaseModel):
-    modified_query: Optional[str] = Field(
+    modified_query: str = Field(
         default=None,
         description="modify the query if it contains any harmful or useless content",
     )
