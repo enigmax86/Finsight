@@ -1,11 +1,11 @@
-from fastapi import FastAPI 
+from fastapi import FastAPI
 
 
 app = FastAPI()
 
 
-@app.post('/')
+@app.post("/")
 async def timepass(data):
     print(data)
 
-    return {'status' : "OK"}
+    return {"status": "OK"}

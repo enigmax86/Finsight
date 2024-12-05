@@ -18,14 +18,11 @@ from .question_decomposer import (
     decompose_question,
     decompose_question_v2,
     decompose_question_v4,
-    question_decomposer_v3,
-    # answer_v3,
     critic_node,
-    combine_answers,
+    combine_answer_v1,
     combine_answer_v2,
     combine_answer_v3,
     check_sufficient,
-    critic_node,
 )
 from .question_rewriter import rewrite_question, rewrite_with_hyde
 from .web_searcher import search_web
@@ -42,14 +39,14 @@ from .charts_and_insights_agent import (
     get_charts_name,
     get_charts_data,
     is_visualizable_route,
-    get_final_insights
+    get_final_insights,
 )
 from .initial_assistant import combine_conversation_history
 from .path_decision import (
     path_decider,
     split_path_decider_1,
     split_path_decider_2,
-    combine_answer_analysis
+    combine_answer_analysis,
 )
 from .general import general_llm
 from .query_expansion import expand_question

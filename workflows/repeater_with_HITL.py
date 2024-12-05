@@ -8,7 +8,6 @@ import state, nodes, edges
 from state import add_child_to_node
 from utils import log_message
 from nodes.question_decomposer import (
-    question_decomposer_v4,
     question_decomposer_v5,
     question_decomposer_v6,
     question_combiner,
@@ -34,8 +33,10 @@ class QuestionNode:
         self.children = []
         self.citations = []
         self.child_citations = []
-        self.log_tree = {} #TODO : Add to state.py
-        self.child_logs = []  # list of dict ( child log_tree dicts ki list) # TODO : Add to state.py
+        self.log_tree = {}  # TODO : Add to state.py
+        self.child_logs = (
+            []
+        )  # list of dict ( child log_tree dicts ki list) # TODO : Add to state.py
 
     def add_child(self, child):
         self.children.append(child)
@@ -128,36 +129,36 @@ def decomposer_node_1(state: state.OverallState):
     subquestion_store = [i.question for i in tree.children]
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     # child_node = "decomposer_node_1" + "//" + id  # TODO : add id to decomp ( in rag_1_time rage2e invoke)
-    child_node = "decomposer_node_1" 
-    parent_node = state.get("prev_node" , "START")
+    child_node = "decomposer_node_1"
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
     log_tree[parent_node] = [child_node]
     log_tree[child_node] = ["rag_1_time"]
     ######
     ##### Server Logging part
-    if not LOGGING_SETTINGS['decomposer_node_1']:
+    if not LOGGING_SETTINGS["decomposer_node_1"]:
         child_node = parent_node
 
     output_state = {
         "question_tree_1": tree.to_dict(),
         "question_store": [question],
         "subquestion_store": subquestion_store,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
     return output_state
@@ -172,37 +173,37 @@ def decomposer_node_2(state: state.OverallState):
     new_subquestion_store = [i.question for i in tree.children]
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     # child_node = "decomposer_node_2" + "//" + id  # TODO : add id to decomp
-    child_node = "decomposer_node_2" 
+    child_node = "decomposer_node_2"
 
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
     log_tree[parent_node] = [child_node]
     log_tree[child_node] = ["rag_2_time"]
     ######
 
     ##### Server Logging part
-    if not LOGGING_SETTINGS['decomposer_node_2']:
+    if not LOGGING_SETTINGS["decomposer_node_2"]:
         child_node = parent_node
 
     output_state = {
         "question_tree_2": tree.to_dict(),
         "subquestion_store": new_subquestion_store,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
     return output_state
 
@@ -216,11 +217,11 @@ def decomposer_node_3(state: state.OverallState):
     new_subquestion_store = [i.question for i in tree.children]
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     # child_node = "decomposer_node_3" + "//" + id  # TODO : add id to decomp
-    child_node = "decomposer_node_3" 
-    parent_node = state.get("prev_node" , "START")
+    child_node = "decomposer_node_3"
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
     log_tree[parent_node] = [child_node]
     log_tree[child_node] = ["rag_3_time"]
@@ -228,25 +229,25 @@ def decomposer_node_3(state: state.OverallState):
 
     ##### Server Logging part
 
-    if not LOGGING_SETTINGS['decomposer_node_3']:
-        child_node = parent_node  
+    if not LOGGING_SETTINGS["decomposer_node_3"]:
+        child_node = parent_node
 
     output_state = {
-        "question_tree_3": tree.to_dict(), 
+        "question_tree_3": tree.to_dict(),
         "subquestion_store": new_subquestion_store,
-        "prev_node" : child_node,
-        "log_tree" : log_tree ,
+        "prev_node": child_node,
+        "log_tree": log_tree,
     }
 
     send_logs(
-        parent_node = parent_node , 
-        curr_node= child_node , 
-        child_node=None , 
-        input_state=state , 
-        output_state=output_state , 
-        text=child_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
     )
-    
+
     ######
 
     return output_state
@@ -254,14 +255,14 @@ def decomposer_node_3(state: state.OverallState):
 
 def rag_1_time(state: state.InternalRAGState):
 
-    log_message("entered_rag_1_time" , 1)
+    log_message("entered_rag_1_time", 1)
     question_group_id = str(uuid.uuid4())
     question = state["question"]
     res = rag_e2e.invoke(
         {
             "question": question,
             "question_group_id": question_group_id,
-            "prev_node" : "decomposer_node_1",
+            "prev_node": "decomposer_node_1",
         },
         # {"recursion_limit": 1000},
     )
@@ -275,7 +276,7 @@ def rag_1_time(state: state.InternalRAGState):
 
     id = str(uuid.uuid4())
     child_node = "rag_1_time" + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
     log_tree[parent_node] = [child_node]
     log_tree[child_node] = ["rag_3_time"]
@@ -288,20 +289,19 @@ def rag_1_time(state: state.InternalRAGState):
         "combined_documents": res["documents"],
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
-
         # "prev_node" : child_node,
         # "log_tree" : log_tree ,
     }
-    
+
     # send_logs(
-    #     parent_node = parent_node , 
-    #     curr_node= child_node , 
-    #     child_node=None , 
-    #     input_state=state , 
-    #     output_state=output_state , 
+    #     parent_node = parent_node ,
+    #     curr_node= child_node ,
+    #     child_node=None ,
+    #     input_state=state ,
+    #     output_state=output_state ,
     #     text=child_node.split("//")[0] ,
     # )
-    
+
     ######
 
     return output_state
@@ -314,7 +314,7 @@ def rag_2_time(state: state.InternalRAGState):
         {
             "question": question,
             "question_group_id": question_group_id,
-            "prev_node" : "decomposer_node_2",
+            "prev_node": "decomposer_node_2",
         },
         # {"recursion_limit": 1000},
     )
@@ -325,17 +325,17 @@ def rag_2_time(state: state.InternalRAGState):
     question_node.log_tree = res["log_tree"]
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "rag_2_time" + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
     log_tree[parent_node] = [child_node]
 
     ######
 
     ##### Server Logging part
-    
+
     output_state = {
         # "decomposed_questions": [prev_question],
         "question_tree_2": question_tree.to_dict(),
@@ -347,14 +347,14 @@ def rag_2_time(state: state.InternalRAGState):
     }
 
     # send_logs(
-    #     parent_node = parent_node , 
-    #     curr_node= child_node , 
-    #     child_node=None , 
-    #     input_state=state , 
-    #     output_state=output_state , 
+    #     parent_node = parent_node ,
+    #     curr_node= child_node ,
+    #     child_node=None ,
+    #     input_state=state ,
+    #     output_state=output_state ,
     #     text=child_node.split("//")[0] ,
     # )
-    
+
     ######
 
     return output_state
@@ -367,7 +367,7 @@ def rag_3_time(state: state.InternalRAGState):
         {
             "question": question,
             "question_group_id": question_group_id,
-            "prev_node" : "decomposer_node_3",
+            "prev_node": "decomposer_node_3",
         },
         # {"recursion_limit": 1000}
     )
@@ -378,10 +378,10 @@ def rag_3_time(state: state.InternalRAGState):
     question_node.log_tree = res["log_tree"]
 
     ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     id = str(uuid.uuid4())
     child_node = "rag_3_time" + "//" + id
-    parent_node = state.get("prev_node" , "START")
+    parent_node = state.get("prev_node", "START")
     log_tree = {}
     log_tree[parent_node] = [child_node]
     ######
@@ -397,17 +397,16 @@ def rag_3_time(state: state.InternalRAGState):
         # "prev_node" : child_node,
         # "log_tree" : log_tree ,
     }
-    
 
     # send_logs(
-    #     parent_node , 
-    #     curr_node= child_node , 
-    #     child_node=None , 
-    #     input_state=state , 
-    #     output_state=output_state , 
+    #     parent_node ,
+    #     curr_node= child_node ,
+    #     child_node=None ,
+    #     input_state=state ,
+    #     output_state=output_state ,
     #     text=child_node.split("//")[0] ,
     # )
-    
+
     ######
 
     return output_state
@@ -428,17 +427,16 @@ def aggregate1(state: state.OverallState):
     qa_pairs.extend(new_qa_pairs)
     combined_citations.extend(question_tree.child_citations)
 
-    overall_log_tree = state["log_tree"] 
-    log_message(f"{question_tree.child_logs}" , 1)
+    overall_log_tree = state["log_tree"]
+    log_message(f"{question_tree.child_logs}", 1)
     # print(tree)
     parent_node = ""
     for tree in question_tree.child_logs:
-        log_message(f"datatype : {tree} " , 1)
-        last_key , last_value = list(tree.items())[-1]
-        overall_log_tree = add_child_to_node(overall_log_tree , tree)
+        log_message(f"datatype : {tree} ", 1)
+        last_key, last_value = list(tree.items())[-1]
+        overall_log_tree = add_child_to_node(overall_log_tree, tree)
         overall_log_tree[last_value[0]] = ["aggregate1"]
-        parent_node =  last_value[0] + "$$" + parent_node
-        
+        parent_node = last_value[0] + "$$" + parent_node
 
     new_question = combine_questions_v3(qa_pairs, main_question)
     answered = check_sufficient.invoke(
@@ -446,39 +444,38 @@ def aggregate1(state: state.OverallState):
     ).sufficient_answer
 
     ###### log_tree part
-    # # import uuid , nodes 
+    # # import uuid , nodes
     # id = str(uuid.uuid4())
-    
+
     # parent_node = state.get("prev_node" , "START")
     # log_tree = {}
     # log_tree[parent_node] = [child_node]
     # ######
 
     ##### Server Logging part
-    curr_node = "aggregate1" 
-    if not LOGGING_SETTINGS['aggregate1']:
+    curr_node = "aggregate1"
+    if not LOGGING_SETTINGS["aggregate1"]:
         curr_node = parent_node
 
     output_state = {
         "question_store": [new_question],
         "qa_pairs": new_qa_pairs,
         "sufficient": answered,
-        "combined_citations" : combined_citations,
+        "combined_citations": combined_citations,
         #    'question_tree_store':[question_tree]
-        "prev_node" : "aggregate1",
-        "log_tree" : overall_log_tree ,
-
+        "prev_node": "aggregate1",
+        "log_tree": overall_log_tree,
     }
 
     send_logs(
-        parent_node= parent_node , 
-        curr_node= curr_node , 
-        child_node= None ,
-        input_state=state , 
-        output_state=output_state , 
-        text=curr_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=curr_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=curr_node.split("//")[0],
     )
-    
+
     ######
 
     return output_state
@@ -500,10 +497,10 @@ def aggregate2(state: state.OverallState):
     combined_citations.extend(question_tree.child_citations)
 
     parent_node = ""
-    overall_log_tree = state["log_tree"] 
+    overall_log_tree = state["log_tree"]
     for tree in question_tree.child_logs:
-        last_key , last_value = list(tree.items())[-1]
-        overall_log_tree = add_child_to_node(overall_log_tree , tree)
+        last_key, last_value = list(tree.items())[-1]
+        overall_log_tree = add_child_to_node(overall_log_tree, tree)
         overall_log_tree[last_value[0]] = ["aggregate2"]
         parent_node = parent_node + "$$" + last_value[0]
 
@@ -514,7 +511,7 @@ def aggregate2(state: state.OverallState):
     ).sufficient_answer
 
     # ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     # id = str(uuid.uuid4())
     # child_node = "aggregate2" + "//" + id
     # parent_node = state.get("prev_node" , "START")
@@ -522,36 +519,33 @@ def aggregate2(state: state.OverallState):
     # log_tree[parent_node] = [child_node]
     # ######
 
-    
     ##### Server Logging part
-    curr_node = "aggregate2" 
-    if not LOGGING_SETTINGS['aggregate2']:
+    curr_node = "aggregate2"
+    if not LOGGING_SETTINGS["aggregate2"]:
         curr_node = parent_node
 
     output_state = {
         "question_store": [new_question],
         "qa_pairs": new_qa_pairs,
         "sufficient": answered,
-        "combined_citations" : combined_citations,
+        "combined_citations": combined_citations,
         #    'question_tree_store':[question_tree]
-        "prev_node" : "aggregate2",
-        "log_tree" :  overall_log_tree ,
+        "prev_node": "aggregate2",
+        "log_tree": overall_log_tree,
     }
 
     send_logs(
-        parent_node= parent_node , 
-        curr_node= curr_node , 
-        child_node= None ,
-        input_state=state , 
-        output_state=output_state , 
-        text=curr_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=curr_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=curr_node.split("//")[0],
     )
-    
+
     ######
 
     return output_state
-    
-
 
 
 def aggregate3(state: state.OverallState):
@@ -570,17 +564,16 @@ def aggregate3(state: state.OverallState):
 
     combined_citations.extend(question_tree.child_citations)
 
-    overall_log_tree = state["log_tree"] 
+    overall_log_tree = state["log_tree"]
     parent_node = ""
     for tree in question_tree.child_logs:
-        last_key , last_value = list(tree.items())[-1]
-        overall_log_tree = add_child_to_node(overall_log_tree , tree)
+        last_key, last_value = list(tree.items())[-1]
+        overall_log_tree = add_child_to_node(overall_log_tree, tree)
         overall_log_tree[last_value[0]] = ["aggregate3"]
-        parent_node = parent_node +  "$$" + last_value[0]
-
+        parent_node = parent_node + "$$" + last_value[0]
 
     # ###### log_tree part
-    # import uuid , nodes 
+    # import uuid , nodes
     # id = str(uuid.uuid4())
     # child_node = "aggregate3" + "//" + id
     # parent_node = state.get("prev_node" , "START")
@@ -588,36 +581,32 @@ def aggregate3(state: state.OverallState):
     # log_tree[parent_node] = [child_node]
     # ######
 
-    
     ##### Server Logging part
 
-    curr_node = "aggregate3" 
-    if not LOGGING_SETTINGS['aggregate3']:
+    curr_node = "aggregate3"
+    if not LOGGING_SETTINGS["aggregate3"]:
         curr_node = parent_node
-    
 
     output_state = {
-        "qa_pairs":new_qa_pairs,
-        "combined_citations" : combined_citations,
+        "qa_pairs": new_qa_pairs,
+        "combined_citations": combined_citations,
         #   'question_tree_store':[question_tree]
-        "prev_node" : "aggregate3",
-        "log_tree" : overall_log_tree ,
-
+        "prev_node": "aggregate3",
+        "log_tree": overall_log_tree,
     }
 
     send_logs(
-        parent_node= parent_node , 
-        curr_node= curr_node , 
-        child_node= None ,
-        input_state=state , 
-        output_state=output_state , 
-        text=curr_node.split("//")[0] ,
+        parent_node=parent_node,
+        curr_node=curr_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=curr_node.split("//")[0],
     )
-    
+
     ######
 
     return output_state
-
 
 
 graph = StateGraph(state.OverallState)
@@ -645,9 +634,9 @@ graph.add_node(rag_2_time.__name__, rag_2_time)
 graph.add_node(rag_3_time.__name__, rag_3_time)
 
 graph.add_node(nodes.combine_answer_v3.__name__, nodes.combine_answer_v3)
-graph.add_node(nodes.append_citations.__name__ , nodes.append_citations)
+graph.add_node(nodes.append_citations.__name__, nodes.append_citations)
 
-## Workflow starts here 
+## Workflow starts here
 
 graph.add_edge(START, nodes.check_safety.__name__)
 graph.add_edge(nodes.check_safety.__name__, nodes.combine_conversation_history.__name__)
@@ -706,14 +695,16 @@ graph.add_conditional_edges(
     },
 )
 
-graph.add_conditional_edges(decomposer_node_3.__name__, edges.repeat_3 , [rag_3_time.__name__])
+graph.add_conditional_edges(
+    decomposer_node_3.__name__, edges.repeat_3, [rag_3_time.__name__]
+)
 
 
 graph.add_edge(rag_3_time.__name__, aggregate3.__name__)
 graph.add_edge(aggregate3.__name__, nodes.combine_answer_v3.__name__)
 graph.add_edge(nodes.combine_answer_v3.__name__, nodes.append_citations.__name__)
-graph.add_edge(nodes.append_citations.__name__ , END)
-graph.add_edge(nodes.general_llm.__name__,END)
+graph.add_edge(nodes.append_citations.__name__, END)
+graph.add_edge(nodes.general_llm.__name__, END)
 
 # fmt: on
 # Set up memory

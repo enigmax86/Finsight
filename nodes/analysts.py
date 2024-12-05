@@ -7,21 +7,6 @@ from llm import llm
 from nodes.KPIs import possible_KPIs
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 def agent_node_v1(state: state.OverallState):
     """Node for the Agent to answer"""
     analyst_info = ", ".join(analyst.role for analyst in state["analysts"])
@@ -50,9 +35,6 @@ def agent_node_v1(state: state.OverallState):
         "analyst": answer.next_analyst,
         "num_discussion": state["num_discussion"] + 1,
     }
-
-
-
 
 
 class ARQuestions(BaseModel):

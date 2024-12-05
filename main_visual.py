@@ -4,6 +4,7 @@ import os
 load_dotenv()
 from utils import log_message, visualize_workflow
 import config
+
 # from workflows.series_parallel import final_workflow as app
 from workflows.post_processing import visual_workflow as visual_workflow_app
 from workflows.rag_e2e import rag_e2e as app
@@ -26,33 +27,41 @@ import time
 # answer = {"input_data":res['answer']}
 # print(answer)
 
-answer = {"input_data":"From September 2018 to September 2023, Apple Inc. saw its value increase from $100 in September 2018 to $317 in September 2023. Over the same period, the S&P 500 Index grew from $100 in September 2018 to $160 in September 2023, while the Dow Jones U.S. Technology Supersector Index rose from $100 in September 2018 to $226 in September 2023. In September 2019, Apple’s value was $98, compared to the S&P 500 Index at $104 and the Dow Jones U.S. Technology Supersector Index at $105. By September 2020, Apple’s value had surged to $204, while the S&P 500 Index reached $118 and the Dow Jones U.S. Technology Supersector Index increased to $154. In September 2021, Apple’s value continued to rise to $269, with the S&P 500 Index at $161 and the Dow Jones U.S. Technology Supersector Index at $227. By September 2022, Apple had reached $277, while the S&P 500 Index had decreased to $136 and the Dow Jones U.S. Technology Supersector Index stood at $164."}
+answer = {
+    "input_data": "From September 2018 to September 2023, Apple Inc. saw its value increase from $100 in September 2018 to $317 in September 2023. Over the same period, the S&P 500 Index grew from $100 in September 2018 to $160 in September 2023, while the Dow Jones U.S. Technology Supersector Index rose from $100 in September 2018 to $226 in September 2023. In September 2019, Apple’s value was $98, compared to the S&P 500 Index at $104 and the Dow Jones U.S. Technology Supersector Index at $105. By September 2020, Apple’s value had surged to $204, while the S&P 500 Index reached $118 and the Dow Jones U.S. Technology Supersector Index increased to $154. In September 2021, Apple’s value continued to rise to $269, with the S&P 500 Index at $161 and the Dow Jones U.S. Technology Supersector Index at $227. By September 2022, Apple had reached $277, while the S&P 500 Index had decreased to $136 and the Dow Jones U.S. Technology Supersector Index stood at $164."
+}
 visualize_workflow(visual_workflow_app)
 
 vis = visual_workflow_app.invoke(answer)
 import json
 import state
+
+
 # Function to serialize Pydantic models or plain objects
 def serialize_obj(obj):
     if isinstance(obj, state.BaseModel):  # Check if it's a Pydantic model
         return obj.dict()  # Convert Pydantic model to dictionary
     return obj  # Return as-is for non-Pydantic models
 
+
 # Print the variables in a pretty format
-print("is_visualizable:", json.dumps(serialize_obj(vis.get("is_visualizable", {})), indent=4))
-for idx,i in enumerate(vis.get("metrics", [])):
+print(
+    "is_visualizable:",
+    json.dumps(serialize_obj(vis.get("is_visualizable", {})), indent=4),
+)
+for idx, i in enumerate(vis.get("metrics", [])):
     print(f"metrics {idx}:")
     for attr, value in vars(i).items():
         print(f"{attr} : {value}")
 print()
 
-for idx,i in enumerate(vis.get("values", [])):
+for idx, i in enumerate(vis.get("values", [])):
     print(f"values {idx}:")
     for attr, value in vars(i).items():
         print(f"{attr} : {value}")
 print()
 
-for idx,i in enumerate(vis.get("final_insights", [])):
+for idx, i in enumerate(vis.get("final_insights", [])):
     print(f"insights: {idx}", json.dumps(serialize_obj(i), indent=4))
 print()
 
@@ -60,17 +69,17 @@ print()
 print("final_output:", vis.get("final_output", {}))
 print()
 
-for idx,i in enumerate(vis.get("chart_names", [])):
+for idx, i in enumerate(vis.get("chart_names", [])):
     print(f"chart_names {idx}:")
     for attr, value in vars(i).items():
         print(f"{attr} : {value}")
 print()
 
-for idx,i in enumerate(vis.get("charts", [])):
+for idx, i in enumerate(vis.get("charts", [])):
     print(f"charts {idx}:")
     for attr, value in vars(i).items():
         print(f"{attr} : {value}")
-    
+
 
 exit(0)
 
@@ -78,15 +87,24 @@ exit(0)
 # Debug to plot
 import os
 import matplotlib.pyplot as plt
-from state import BarChart, LineChart, PieChart, Chart  # Assuming these are imported from your state management library
+from state import (
+    BarChart,
+    LineChart,
+    PieChart,
+    Chart,
+)  # Assuming these are imported from your state management library
 import numpy as np
+
+
 # Function to create a "chart" directory if it doesn't exist
 def create_chart_folder():
     if not os.path.exists("chart"):
         os.makedirs("chart")
 
+
 # Function to save BarChart as an image
 # Function to save BarChart as an image (side-by-side bars for multiple companies)
+
 
 # Function to save BarChart as an image (side-by-side bars for multiple companies)
 # Function to plot the bar chart
@@ -101,7 +119,7 @@ def save_bar_chart(chart: BarChart, file_name: str):
 
     all_years = sorted(list(all_years))  # Sort the years for proper x-axis placement
     num_years = len(all_years)
-    
+
     # Define the bar width and the positions for each group
     bar_width = 0.15
     x_positions = np.arange(num_years)
@@ -110,13 +128,17 @@ def save_bar_chart(chart: BarChart, file_name: str):
     for idx, (company, values) in enumerate(chart.data.items()):
         # Create a dictionary for fast lookups for each company
         year_value_map = dict(values)
-        company_values = [year_value_map.get(year, 0) for year in all_years]  # Default to 0 if no value for the year
+        company_values = [
+            year_value_map.get(year, 0) for year in all_years
+        ]  # Default to 0 if no value for the year
 
         # Shift the bars slightly based on the index
-        plt.bar(x_positions + (idx - len(chart.data) / 2) * bar_width, 
-               company_values, 
-               width=bar_width, 
-               label=company)
+        plt.bar(
+            x_positions + (idx - len(chart.data) / 2) * bar_width,
+            company_values,
+            width=bar_width,
+            label=company,
+        )
 
     # Set labels and title
     plt.xlabel(chart.x_label)
@@ -127,10 +149,11 @@ def save_bar_chart(chart: BarChart, file_name: str):
     plt.legend()
 
     # Show the p
-    
+
     # Save the plot as PNG in the "chart" folder
     plt.savefig(f"chart/{file_name}.png")
     plt.close()
+
 
 # Function to save LineChart as an image
 def save_line_chart(chart: LineChart, file_name: str):
@@ -146,13 +169,15 @@ def save_line_chart(chart: LineChart, file_name: str):
     plt.savefig(f"chart/{file_name}.png")  # Save as PNG in "chart" folder
     plt.close()
 
+
 # Function to save PieChart as an image
 def save_pie_chart(chart: PieChart, file_name: str):
     plt.figure(figsize=(6, 6))
-    plt.pie(chart.values, labels=chart.labels, autopct='%1.1f%%', startangle=90)
+    plt.pie(chart.values, labels=chart.labels, autopct="%1.1f%%", startangle=90)
     plt.title(chart.title)
     plt.savefig(f"chart/{file_name}.png")  # Save as PNG in "chart" folder
     plt.close()
+
 
 # Function to save all charts in the Chart object
 def save_charts(chart_object: Chart):
@@ -166,16 +191,13 @@ def save_charts(chart_object: Chart):
         elif isinstance(c, PieChart):
             save_pie_chart(c, file_name)
 
+
 # Example usage:
 # Assuming `chart_object` is an instance of the `Chart` class with BarChart, LineChart, and PieChart objects
 # Save all charts in the "chart" folder
 save_charts(vis.get("charts", []))
 
 exit(0)
-
-
-
-
 
 
 initial_input = {

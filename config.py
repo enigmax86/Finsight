@@ -1,6 +1,8 @@
 from langchain_core.runnables import RunnableConfig
 from langchain.callbacks.tracers import ConsoleCallbackHandler
 
+INITIAL_MODEL_PROVIDER = "llama"
+
 BASE_DATA_DIRECTORY = "MultiData/base_data"
 
 VECTOR_STORE_HOST = "127.0.0.1"
@@ -52,6 +54,8 @@ DOCS_RELEVANCE_THRESHOLD = 1
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
+CACHE_RETREIVER_DOCS = 3
+
 # Max retries for different nodes
 # 2 2 1 1
 MAX_DOC_GRADING_RETRIES = 2
@@ -78,6 +82,18 @@ MAX_RETRIES = 3
 # Max number of questions that the query clarifier should ask
 MAX_QUESTIONS_TO_ASK = 3
 
+# Simulate Errors for fallback testing
+SIMULATE_ERRORS = {
+    "openai": False,
+    "anthropic": False,
+    "gemini": False,
+    "llama": False,
+    "tavily": False,
+    "google": False,
+    "bing": False,
+    "retriever": False,
+}
+
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
 
@@ -90,7 +106,7 @@ WORKFLOW_SETTINGS = {
     "reranking": False,
     "grade_documents": False,
     "assess_graded_documents": False,
-    "rewrite_with_hyde": True,
+    "rewrite_with_hyde": False,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": False,
@@ -185,16 +201,12 @@ LOGGING_SETTINGS = {
     "combine_persona_specific_answers": True,
     "persona_agent": True,  # subgraph : nodes below
     # "generate_question_using_persona" : True,
-
     # persona_agent nodes
     "generate_question_using_persona": True,
     "combine_persona_generated_answers": True,
     "rag_tool_node": True,  # subgraph : invokes rag_e2e
-
-
     "decomposer_node_1": True,  # Always True
     "rag_1_time": True,
-
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
     "expand_question": False,
     "extract_metadata": True,
@@ -207,11 +219,10 @@ LOGGING_SETTINGS = {
     "search_web": True,
     "generate_web_answer": True,
     "grade_web_answer": True,
-    "rerank_documents" : True , 
-    "retrieve_documents_with_quant_qual" : True , 
-    "check_hallucination" : True , 
-    "check_hallucination_hhem" : True , 
-
+    "rerank_documents": True,
+    "retrieve_documents_with_quant_qual": True,
+    "check_hallucination": True,
+    "check_hallucination_hhem": True,
     ####
     "aggregate1": True,
     "decomposer_node_2": True,
@@ -224,9 +235,8 @@ LOGGING_SETTINGS = {
     "aggregate3": True,
     "combine_answer_v3": True,
     "append_citations": True,
-
-    "combine_answer_analysis" : True ,
-    "ask_follow_up_questions" : True , 
+    "combine_answer_analysis": True,
+    "ask_follow_up_questions": True,
 }
 
 GLOBAL_SET_OF_FINANCE_TERMS = {

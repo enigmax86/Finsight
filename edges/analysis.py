@@ -2,6 +2,7 @@ import state, nodes
 from utils import log_message
 from langgraph.types import Send
 
+
 def send_analysis_questions(state: state.InternalRAGState):
     """
     Sends the analysis questions to RAGs for agents context

@@ -14,7 +14,7 @@ def send_personas_and_questions(state: state.OverallState):
             {
                 "persona": persona,
                 "persona_question": question,
-                "prev_node" : prev_node,
+                "prev_node": prev_node,
             },
         )
         for persona, question in zip(personas, persona_specific_questions)

@@ -46,7 +46,7 @@ FINANCE_TERMS_LITERALS = Literal[
     "strategic_finance_and_swot_analysis",
     "big_data_and_analytics_in_finance",
     "customer_and_employee_analysis",
-    "emerging_markets_and_global_finance"
+    "emerging_markets_and_global_finance",
 ]
 
 ITEMS_10K_LITERALS = Literal[
@@ -70,39 +70,58 @@ ITEMS_10K_LITERALS = Literal[
     "item_13_certain_relationships_and_related_transactions_and_director_independence",
     "item_14_principal_accountant_fees_and_services",
     "item_15_exhibits_financial_statement_schedules",
-    "item_16_form_10k_summary"
+    "item_16_form_10k_summary",
 ]
 
-class TableValuesSchema(BaseModel):
-    succint_context: str = Field(description="A short succinct context to situate this chunk within the overall document.")
-    listofstr: List[str] | str = Field(description="List of strings where each string is having description of a financial number/value from the TABLE in brief including all the context(Table name, row name, column name) it has for the value with the exact value.")
-    topic: FINANCE_TERMS_LITERALS | Literal["Other"] | str = Field(
-        description="""One topic from the following list that best describes the content of this chunk. 
-        Do not create new topics or modify these options. Select the closest match from the given list.
-        Only in a very rare case, if you cannot find any topic that fits this chunk, then return 'Other' but you should try to not do that in every case."""
-    )
-    item_10K: ITEMS_10K_LITERALS | str | None = Field(description="The item no. with name if it is a 10-K document otherwise None.")
-    
-class ListOfStrSchema(BaseModel):
-    listofstr: List[str] = Field(description="Given a string representation of a list, return a list of strings by correctly parsing the string representation of the list.")
-                                 
-class FinanceDynamicMetadataSchema(BaseModel):
-    succint_context: str = Field(description="A short succinct context to situate this chunk within the overall document.")
-    topic: FINANCE_TERMS_LITERALS | Literal["Other"] | str = Field(
-        description="""One topic from the following list that best describes the content of this chunk. 
-        Do not create new topics or modify these options. Select the closest match from the given list.
-        Only in a very rare case, if you cannot find any topic that fits this chunk, then return 'Other' but you should try to not do that in every case."""
-    )
-    item_10K: ITEMS_10K_LITERALS | str | None = Field(description="The item no. with name if it is a 10-K document otherwise None.")
 
-    
+class TableValuesSchema(BaseModel):
+    succint_context: str = Field(
+        description="A short succinct context to situate this chunk within the overall document."
+    )
+    listofstr: List[str] | str = Field(
+        description="List of strings where each string is having description of a financial number/value from the TABLE in brief including all the context(Table name, row name, column name) it has for the value with the exact value."
+    )
+    topic: FINANCE_TERMS_LITERALS | Literal["Other"] | str = Field(
+        description="""One topic from the following list that best describes the content of this chunk. 
+        Do not create new topics or modify these options. Select the closest match from the given list.
+        Only in a very rare case, if you cannot find any topic that fits this chunk, then return 'Other' but you should try to not do that in every case."""
+    )
+    item_10K: ITEMS_10K_LITERALS | str | None = Field(
+        description="The item no. with name if it is a 10-K document otherwise None."
+    )
+
+
+class ListOfStrSchema(BaseModel):
+    listofstr: List[str] = Field(
+        description="Given a string representation of a list, return a list of strings by correctly parsing the string representation of the list."
+    )
+
+
+class FinanceDynamicMetadataSchema(BaseModel):
+    succint_context: str = Field(
+        description="A short succinct context to situate this chunk within the overall document."
+    )
+    topic: FINANCE_TERMS_LITERALS | Literal["Other"] | str = Field(
+        description="""One topic from the following list that best describes the content of this chunk. 
+        Do not create new topics or modify these options. Select the closest match from the given list.
+        Only in a very rare case, if you cannot find any topic that fits this chunk, then return 'Other' but you should try to not do that in every case."""
+    )
+    item_10K: ITEMS_10K_LITERALS | str | None = Field(
+        description="The item no. with name if it is a 10-K document otherwise None."
+    )
+
+
 class OtherDynamicMetadataSchema(BaseModel):
-    succint_context: str = Field(description="A short succinct context to situate this chunk within the overall document.")
-    topic: str = Field(description="One broad Topic from the list of broad topics you have assigned already to some chunks of this document, that best describes the content of this chunk. If you cannot find any topic that fits this chunk, then return a new BROAD topic that best describes the content of this chunk.")
+    succint_context: str = Field(
+        description="A short succinct context to situate this chunk within the overall document."
+    )
+    topic: str = Field(
+        description="One broad Topic from the list of broad topics you have assigned already to some chunks of this document, that best describes the content of this chunk. If you cannot find any topic that fits this chunk, then return a new BROAD topic that best describes the content of this chunk."
+    )
 
 
 def validate_and_process_finance_response(response, typetext, type):
-    """Helper function to validate and process finance response."""  
+    """Helper function to validate and process finance response."""
     if type == "10-K":
         if typetext == "table":
             keyvals = response.listofstr
@@ -110,7 +129,9 @@ def validate_and_process_finance_response(response, typetext, type):
             item_10K = response.item_10K
             if not isinstance(keyvals, list):
                 prompt = f"You are provided with a string which is a actually a list but represented in string format. Return the list of strings. keep all the text as it is, I just want you to convert it into a list of strings. \n Convert this: {keyvals}"
-                keyvals = llm.with_structured_output(ListOfStrSchema).invoke(prompt).listofstr
+                keyvals = (
+                    llm.with_structured_output(ListOfStrSchema).invoke(prompt).listofstr
+                )
             if response.topic not in GLOBAL_SET_OF_FINANCE_TERMS:
                 topic = "Other"
             if response.item_10K not in GLOBAL_SET_OF_10K_ITEMS:
@@ -119,7 +140,7 @@ def validate_and_process_finance_response(response, typetext, type):
                 succint_context=response.succint_context,
                 listofstr=keyvals,
                 topic=topic,
-                item_10K=item_10K
+                item_10K=item_10K,
             )
         else:
             item_10K = response.item_10K
@@ -129,9 +150,7 @@ def validate_and_process_finance_response(response, typetext, type):
             if response.item_10K not in GLOBAL_SET_OF_10K_ITEMS:
                 item_10K = "Other"
             return FinanceDynamicMetadataSchema(
-                succint_context=response.succint_context,
-                topic=topic,
-                item_10K=None
+                succint_context=response.succint_context, topic=topic, item_10K=None
             )
     else:
         if typetext == "table":
@@ -139,14 +158,16 @@ def validate_and_process_finance_response(response, typetext, type):
             topic = response.topic
             if not isinstance(keyvals, list):
                 prompt = f"You are provided with a string which is a actually a list but represented in string format. Return the list of strings. keep all the text as it is, I just want you to convert it into a list of strings. \n Convert this: {keyvals}"
-                keyvals = llm.with_structured_output(ListOfStrSchema).invoke(prompt).listofstr
+                keyvals = (
+                    llm.with_structured_output(ListOfStrSchema).invoke(prompt).listofstr
+                )
             if response.topic not in GLOBAL_SET_OF_FINANCE_TERMS:
                 topic = "Other"
             return TableValuesSchema(
                 succint_context=response.succint_context,
                 listofstr=keyvals,
                 topic=topic,
-                item_10K=None
+                item_10K=None,
             )
         else:
             # for finance type, if the topic is not in the finance terms, then set it to "Other"
@@ -154,26 +175,34 @@ def validate_and_process_finance_response(response, typetext, type):
                 return FinanceDynamicMetadataSchema(
                     succint_context=response.succint_context,
                     topic="Other",
-                    item_10K=None
+                    item_10K=None,
                 )
         return response
-    
+
 
 class FinanceDynamicMetadataSchema(BaseModel):
-    succint_context: str = Field(description="A short succinct context to situate this chunk within the overall document.")
+    succint_context: str = Field(
+        description="A short succinct context to situate this chunk within the overall document."
+    )
     topic: FINANCE_TERMS_LITERALS | Literal["Other"] | str = Field(
         description="""One topic from the following list that best describes the content of this chunk. 
         Do not create new topics or modify these options. Select the closest match from the given list.
         Only in a very rare case, if you cannot find any topic that fits this chunk, then return 'Other' but you should try to not do that in every case."""
     )
-    item_10K: ITEMS_10K_LITERALS | str | None = Field(description="The item no. with name if it is a 10-K document otherwise None.")
+    item_10K: ITEMS_10K_LITERALS | str | None = Field(
+        description="The item no. with name if it is a 10-K document otherwise None."
+    )
 
-    
+
 class OtherDynamicMetadataSchema(BaseModel):
-    succint_context: str = Field(description="A short succinct context to situate this chunk within the overall document.")
-    topic: str = Field(description="One broad Topic from the list of broad topics you have assigned already to some chunks of this document, that best describes the content of this chunk. If you cannot find any topic that fits this chunk, then return a new BROAD topic that best describes the content of this chunk.")
+    succint_context: str = Field(
+        description="A short succinct context to situate this chunk within the overall document."
+    )
+    topic: str = Field(
+        description="One broad Topic from the list of broad topics you have assigned already to some chunks of this document, that best describes the content of this chunk. If you cannot find any topic that fits this chunk, then return a new BROAD topic that best describes the content of this chunk."
+    )
 
-    
+
 DOCUMENT_CONTEXT_PROMPT = """
 <document>
 {doc_content}
@@ -252,6 +281,7 @@ If the above number is ~ 1-2, then do not worry about the new topics you are ass
 
 Return in OtherDynamicMetadataSchema format."""
 
+
 def situate_context_finance(doc: str, chunk: str, typetext: str, type: str):
     response = client.chat.completions.create_with_completion(
         model="claude-3-haiku-20240307",
@@ -259,64 +289,80 @@ def situate_context_finance(doc: str, chunk: str, typetext: str, type: str):
         temperature=0.0,
         messages=[
             {
-                "role": "user", 
+                "role": "user",
                 "content": [
                     {
                         "type": "text",
                         "text": DOCUMENT_CONTEXT_PROMPT.format(doc_content=doc),
-                        "cache_control": {"type": "ephemeral"} 
+                        "cache_control": {"type": "ephemeral"},
                     },
                     {
                         "type": "text",
-                        "text": GLOBAL_SET_OF_FINANCE_TERMS_PROMPT.format(finance_terms = "\n".join(GLOBAL_SET_OF_FINANCE_TERMS)),
-                        "cache_control": {"type": "ephemeral"}
+                        "text": GLOBAL_SET_OF_FINANCE_TERMS_PROMPT.format(
+                            finance_terms="\n".join(GLOBAL_SET_OF_FINANCE_TERMS)
+                        ),
+                        "cache_control": {"type": "ephemeral"},
                     },
                     {
                         "type": "text",
-                        "text": FINANCE_CHUNK_CONTEXT_PROMPT.format(chunk_content=chunk),
-                    }
-                ]
+                        "text": FINANCE_CHUNK_CONTEXT_PROMPT.format(
+                            chunk_content=chunk
+                        ),
+                    },
+                ],
             }
         ],
         extra_headers={"anthropic-beta": "prompt-caching-2024-07-31"},
-        response_model=FinanceDynamicMetadataSchema 
+        response_model=FinanceDynamicMetadataSchema,
     )
     # Validate and process the response
-    validated_response = validate_and_process_finance_response(response[0], typetext, type)
+    validated_response = validate_and_process_finance_response(
+        response[0], typetext, type
+    )
     return [validated_response]
 
-def situate_context_finance_table(doc: str, chunk: str, prev_chunk: str, typetext: str, type: str):
+
+def situate_context_finance_table(
+    doc: str, chunk: str, prev_chunk: str, typetext: str, type: str
+):
     response = client.chat.completions.create_with_completion(
         model="claude-3-haiku-20240307",
         max_tokens=4096,
         temperature=0.0,
         messages=[
             {
-                "role": "user", 
+                "role": "user",
                 "content": [
                     {
                         "type": "text",
                         "text": DOCUMENT_CONTEXT_PROMPT.format(doc_content=doc),
-                        "cache_control": {"type": "ephemeral"} 
+                        "cache_control": {"type": "ephemeral"},
                     },
                     {
                         "type": "text",
-                        "text": GLOBAL_SET_OF_FINANCE_TERMS_PROMPT.format(finance_terms = "\n".join(GLOBAL_SET_OF_FINANCE_TERMS)),
-                        "cache_control": {"type": "ephemeral"}
+                        "text": GLOBAL_SET_OF_FINANCE_TERMS_PROMPT.format(
+                            finance_terms="\n".join(GLOBAL_SET_OF_FINANCE_TERMS)
+                        ),
+                        "cache_control": {"type": "ephemeral"},
                     },
                     {
                         "type": "text",
-                        "text": FINANCE_TABLE_CHUNK_CONTEXT_PROMPT.format(chunk_content=chunk, chunk_before_table=prev_chunk),
-                    }
-                ]
+                        "text": FINANCE_TABLE_CHUNK_CONTEXT_PROMPT.format(
+                            chunk_content=chunk, chunk_before_table=prev_chunk
+                        ),
+                    },
+                ],
             }
         ],
         extra_headers={"anthropic-beta": "prompt-caching-2024-07-31"},
-        response_model=TableValuesSchema
+        response_model=TableValuesSchema,
     )
     # Validate and process the response
-    validated_response = validate_and_process_finance_response(response[0], typetext, type)
+    validated_response = validate_and_process_finance_response(
+        response[0], typetext, type
+    )
     return [validated_response]
+
 
 def situate_context_others(doc: str, chunk: str, set_of_topics: Set[str]):
     response = client.chat.completions.create_with_completion(
@@ -325,29 +371,34 @@ def situate_context_others(doc: str, chunk: str, set_of_topics: Set[str]):
         temperature=0.0,
         messages=[
             {
-                "role": "user", 
+                "role": "user",
                 "content": [
                     {
                         "type": "text",
                         "text": DOCUMENT_CONTEXT_PROMPT.format(doc_content=doc),
-                        "cache_control": {"type": "ephemeral"} 
+                        "cache_control": {"type": "ephemeral"},
                     },
                     {
                         "type": "text",
-                        "text": SET_OF_TERMS_USED_TILL_NOW.format(topics = "\n".join(set_of_topics)),
-                        "cache_control": {"type": "ephemeral"}
+                        "text": SET_OF_TERMS_USED_TILL_NOW.format(
+                            topics="\n".join(set_of_topics)
+                        ),
+                        "cache_control": {"type": "ephemeral"},
                     },
                     {
                         "type": "text",
-                        "text": OTHER_CHUNK_CONTEXT_PROMPT.format(chunk_content=chunk, num_topics=len(set_of_topics)),
-                    }
-                ]
+                        "text": OTHER_CHUNK_CONTEXT_PROMPT.format(
+                            chunk_content=chunk, num_topics=len(set_of_topics)
+                        ),
+                    },
+                ],
             }
         ],
         extra_headers={"anthropic-beta": "prompt-caching-2024-07-31"},
-        response_model=OtherDynamicMetadataSchema 
+        response_model=OtherDynamicMetadataSchema,
     )
     return response
+
 
 def make_succinct_context_for_value(company_name: str, year: str, type: str):
     if type == "10-K" or type == "10-Q":
@@ -358,7 +409,7 @@ def make_succinct_context_for_value(company_name: str, year: str, type: str):
         elif year:
             return f"This value is from a {type} report for the year {year}."
         else:
-            return f"This value is from a {type} report."            
+            return f"This value is from a {type} report."
     else:
         if company_name and year:
             return f"This value is from a finance-related document of {company_name} for the year {year}."
@@ -368,4 +419,3 @@ def make_succinct_context_for_value(company_name: str, year: str, type: str):
             return f"This value is from a finance-related document for the year {year}."
         else:
             return "This value is from a finance-related document."
-        

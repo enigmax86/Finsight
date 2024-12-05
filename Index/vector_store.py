@@ -1,4 +1,5 @@
 from dotenv import load_dotenv
+
 load_dotenv()
 
 import logging
@@ -23,10 +24,12 @@ class CustomOpenParse(OpenParse):
     """
     Custom OpenParse class with modified __wrapped__ behavior.
     """
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
     def __wrapped__(self, contents: bytes) -> list[tuple[str, dict]]:
-        
+
         reader = PdfReader(stream=BytesIO(contents))
         doc = openparse.Pdf(file=reader)
 
@@ -36,7 +39,7 @@ class CustomOpenParse(OpenParse):
 
         # Extract the static metadata from the document
         type, company_name, year, quarter = extract_static_metatdata(nodes)
-        
+
         # list for storing all the chunks with their metadata
         docs = []
 
@@ -45,7 +48,7 @@ class CustomOpenParse(OpenParse):
 
         # list for storing all the key value pairs extracted from the document
         key_val_docs = []
-        
+
         # Extract the dynamic metadata from the document
         if type == "10-K" or type == "10-Q" or type == "Finance":
             prev_node = None
@@ -53,12 +56,22 @@ class CustomOpenParse(OpenParse):
                 if "table" in node.variant:
                     for retries in range(MAX_RETRIES_ANTHROPIC):
                         try:
-                            response = situate_context_finance_table(doc=doc, chunk=node.text, prev_chunk=prev_node, typetext="table", type=type)
+                            response = situate_context_finance_table(
+                                doc=doc,
+                                chunk=node.text,
+                                prev_chunk=prev_node,
+                                typetext="table",
+                                type=type,
+                            )
                             response = response[0]
                             set_of_topics.add(response.topic)
                             key_vals = [
                                 (
-                                    make_succinct_context_for_value(company_name, year, type) + " " + key_value,
+                                    make_succinct_context_for_value(
+                                        company_name, year, type
+                                    )
+                                    + " "
+                                    + key_value,
                                     {
                                         "type": type,
                                         "company_name": company_name,
@@ -67,7 +80,11 @@ class CustomOpenParse(OpenParse):
                                         "topic": response.topic,
                                         "item_10K": response.item_10K,
                                         "is_table_value": "true",
-                                        "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
+                                        "page_no": (
+                                            node.bbox[0].page
+                                            if len(node.bbox) > 0
+                                            else -1
+                                        ),
                                     },
                                 )
                                 for key_value in response.listofstr
@@ -84,7 +101,11 @@ class CustomOpenParse(OpenParse):
                                         "topic": response.topic,
                                         "item_10K": response.item_10K,
                                         "is_table_value": "false",
-                                        "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
+                                        "page_no": (
+                                            node.bbox[0].page
+                                            if len(node.bbox) > 0
+                                            else -1
+                                        ),
                                     },
                                 )
                             )
@@ -93,7 +114,9 @@ class CustomOpenParse(OpenParse):
                             print(f"Error in extracting table values: {e}")
                             print(f"Retrying for the {retries+1} time.")
                             if retries == MAX_RETRIES_ANTHROPIC - 1:
-                                print("Max retries reached. Skipping this chunk for Succinct context extraction.")
+                                print(
+                                    "Max retries reached. Skipping this chunk for Succinct context extraction."
+                                )
                                 docs.append(
                                     (
                                         node.text,
@@ -105,7 +128,11 @@ class CustomOpenParse(OpenParse):
                                             "topic": "Other",
                                             "item_10K": "Other",
                                             "is_table_value": "false",
-                                            "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
+                                            "page_no": (
+                                                node.bbox[0].page
+                                                if len(node.bbox) > 0
+                                                else -1
+                                            ),
                                         },
                                     )
                                 )
@@ -114,7 +141,9 @@ class CustomOpenParse(OpenParse):
                 else:
                     for retries in range(MAX_RETRIES_ANTHROPIC):
                         try:
-                            response = situate_context_finance(doc=doc, chunk=node.text, typetext="text", type=type)
+                            response = situate_context_finance(
+                                doc=doc, chunk=node.text, typetext="text", type=type
+                            )
                             response = response[0]
                             set_of_topics.add(response.topic)
                             docs.append(
@@ -128,7 +157,11 @@ class CustomOpenParse(OpenParse):
                                         "topic": response.topic,
                                         "item_10K": response.item_10K,
                                         "is_table_value": "false",
-                                        "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
+                                        "page_no": (
+                                            node.bbox[0].page
+                                            if len(node.bbox) > 0
+                                            else -1
+                                        ),
                                     },
                                 )
                             )
@@ -137,7 +170,9 @@ class CustomOpenParse(OpenParse):
                             print(f"Error in generating succinct context values: {e}")
                             print(f"Retrying for the {retries+1} time.")
                             if retries == MAX_RETRIES_ANTHROPIC - 1:
-                                print("Max retries reached. Skipping this chunk for succinct context generation.")
+                                print(
+                                    "Max retries reached. Skipping this chunk for succinct context generation."
+                                )
                                 docs.append(
                                     (
                                         node.text,
@@ -149,7 +184,11 @@ class CustomOpenParse(OpenParse):
                                             "topic": "Other",
                                             "item_10K": "Other",
                                             "is_table_value": "false",
-                                            "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
+                                            "page_no": (
+                                                node.bbox[0].page
+                                                if len(node.bbox) > 0
+                                                else -1
+                                            ),
                                         },
                                     )
                                 )
@@ -160,7 +199,9 @@ class CustomOpenParse(OpenParse):
             for node in nodes:
                 for retries in range(MAX_RETRIES_ANTHROPIC):
                     try:
-                        response = situate_context_others(doc=doc, chunk=node.text, set_of_topics=set_of_topics)
+                        response = situate_context_others(
+                            doc=doc, chunk=node.text, set_of_topics=set_of_topics
+                        )
                         response = response[0]
                         set_of_topics.add(response.topic)
                         docs.append(
@@ -174,7 +215,9 @@ class CustomOpenParse(OpenParse):
                                     "topic": response.topic,
                                     "item_10K": None,
                                     "is_table_value": "false",
-                                    "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
+                                    "page_no": (
+                                        node.bbox[0].page if len(node.bbox) > 0 else -1
+                                    ),
                                 },
                             )
                         )
@@ -183,7 +226,9 @@ class CustomOpenParse(OpenParse):
                         print(f"Error in generating succinct context values: {e}")
                         print(f"Retrying for the {retries+1} time.")
                         if retries == MAX_RETRIES_ANTHROPIC - 1:
-                            print("Max retries reached. Skipping this chunk for succinct context generation.")
+                            print(
+                                "Max retries reached. Skipping this chunk for succinct context generation."
+                            )
                             docs.append(
                                 (
                                     node.text,
@@ -195,20 +240,24 @@ class CustomOpenParse(OpenParse):
                                         "topic": "Other",
                                         "item_10K": None,
                                         "is_table_value": "false",
-                                        "page_no": node.bbox[0].page if len(node.bbox) > 0 else -1,
+                                        "page_no": (
+                                            node.bbox[0].page
+                                            if len(node.bbox) > 0
+                                            else -1
+                                        ),
                                     },
                                 )
                             )
                             break
                         continue
 
-        # write to database, if error occurs then just move on 
+        # write to database, if error occurs then just move on
         report = {
-            'company_name': company_name, 
-            'year': year, 
-            'quarter': quarter, 
-            'type': type,
-            'topics': set_of_topics
+            "company_name": company_name,
+            "year": year,
+            "quarter": quarter,
+            "type": type,
+            "topics": set_of_topics,
         }
         try:
             db.insert_report(report)
@@ -217,13 +266,13 @@ class CustomOpenParse(OpenParse):
             print("Error in inserting the report in the database.")
             print("=============================================")
             print("Report: ", report)
-            pass 
+            pass
 
         # concat docs with key_val_docs
         docs.extend(key_val_docs)
-        
+
         # COMMENT OUT TO SEE THE CHUNKS IN A SEPERATE JSON FILE
-        
+
         # json_data = [{"label": item[0], "data": item[1]} for item in docs]
         # filename = f"{type}_{company_name}_data.json"
         # with open(filename, "w") as f:
@@ -232,10 +281,11 @@ class CustomOpenParse(OpenParse):
         # filename2 = f"{type}_{company_name}_topics.py"
         # with open(filename2, "w") as f:
         #     f.write(f"TOPICS = {set_of_topics}")
-            
+
         return docs
-    
-#-------------------------------------------------
+
+
+# -------------------------------------------------
 
 folder = pw.io.fs.read(
     path="./data/",
@@ -262,14 +312,15 @@ parser = CustomOpenParse(
     table_args={
         "parsing_algorithm": "llm",
         "llm": vision_llm,
-        "prompt": TABLE_PARSE_PROMPT,   
+        "prompt": TABLE_PARSE_PROMPT,
     },
     parse_images=False,
     cache_strategy=DiskCache(),
 )
 embedder = embedders.OpenAIEmbedder(
     # model="text-embedding-3-large",
-    cache_strategy=DiskCache())
+    cache_strategy=DiskCache()
+)
 
 if __name__ == "__main__":
     logging.basicConfig(
