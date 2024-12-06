@@ -29,7 +29,6 @@ def rag1(state: state.InternalRAGState):
             "question_group_id": question_group_id,
         }
     )
-    print(f"\n\n {res} \n\n")
     answer = res["answer"]
     return {
         "decomposed_answers": [answer],
