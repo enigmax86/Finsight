@@ -71,6 +71,18 @@ def tree_log(message, component="main"):
             log_file.write(message + "\n")
 
 
+def hover_text_func(curr_node , output_state):
+    if curr_node.split("//")[0] == "extract_metadata":
+        return f"Decomposed_Question : {output_state.get("question" , "")} \n Metadata : {output_state.get("metadata", "")}"
+    elif curr_node.split("//")[0] == "generate_answer_with_citation_state":
+        return f"Answer : {output_state.get("answer", "")}"
+    elif curr_node.split("//")[0] == "generate_web_answer":
+        return f"Web answer : {output_state.get("answer", "")}"
+    elif curr_node.split("//")[0] == "combine_answer_analysis":
+        return f"Final Answer : {output_state.get('final_answer', '')}"
+    elif curr_node.split("//")[0] == "":
+
+        return ""
 def send_logs(
     parent_node=None,
     curr_node=None,
@@ -88,6 +100,7 @@ def send_logs(
         "current_node": curr_node,
         "child_node": child_node,
         "text": text,
+        "state": hover_text_func(curr_node , output_state),
         # "input_state": input_state,
         # "output_state": output_state,
     }
@@ -96,20 +109,20 @@ def send_logs(
     try:
         # response = requests.post(endpoint, json=payload)
 
-        # Check if the request was successful
-        # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
-        # tree_log(f"{{\n'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n }}" , 1)
+        # # Check if the request was successful
+        # # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
+        # # tree_log(f"{{\n'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n }}" , 1)
         tree_log(f"{payload}")
         # if response.status_code == 200:
         #     # tree_log(f"{curr_node}  : Request successful." , 1)
-            # log_message(f"{curr_node}  : Request successful." , 1)
+        #     log_message(f"{curr_node}  : Request successful." , 1)
         #     # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
 
-            # return response.json()  # Return the JSON response from the server
+        #     return response.json()  # Return the JSON response from the server
         # else:
         #     # tree_log(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
-            # log_message(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
-            # return None
+        #     log_message(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
+        #     return None
         
         # tree_log()
     except requests.exceptions.RequestException as e:

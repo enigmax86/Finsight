@@ -97,14 +97,16 @@ class InputSchema(pw.Schema):
     )
 
 
-def handler(question: str) -> list[str]:
+def handler(question: str , prev_node):
     question_group_id = str(uuid.uuid4())
     res = rag_e2e.invoke(
         {
             "question": question,
             "question_group_id": question_group_id,
+            "prev_node" : prev_node,
         }
     )
+    print(f"{res}")
 
     documents=[doc.model_dump() for doc in res['documents']]
     documents_after_metada=[doc.model_dump() for doc in res['documents_after_metadata_filter']]

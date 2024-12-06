@@ -113,7 +113,7 @@ WORKFLOW_SETTINGS = {
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": True,
     "grade_web_answer": True,
-    "semantic_cache": True,
+    "semantic_cache": False,
     "check_safety": True,
     "query_expansion": False,
     "follow_up_questions": True,

@@ -50,14 +50,12 @@ class WebSearchTool(BaseTool):
             if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
                 for d in docs:  # If docs are Document instances
                     documents.append(
-                    documents.append(
                         Document(metadata=d.metadata, page_content=d.page_content)
                     )
             elif isinstance(docs, list) and all(
                 isinstance(d, dict) and "content" in d for d in docs
             ):
                 for d in docs:  # If docs are dictionaries
-                    documents.append(
                     documents.append(
                         Document(metadata={"url": d["url"]}, page_content=d["content"])
                         # Document(metadata=d.metadata, page_content=d.page_content)
