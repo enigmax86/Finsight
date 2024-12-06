@@ -46,7 +46,6 @@ def combine_conversation_history(state: state.OverallState, vector_store=None):
             for msg in state["messages"][-config.NUM_PREV_MESSAGES :]
         )
 
-    retrieved_contexts = []
     log_message("Retrieving relevant conversational history from vector DB.")
     query = state["question"]
     retrieved_contexts = cache_retriever.similarity_search(
@@ -58,7 +57,7 @@ def combine_conversation_history(state: state.OverallState, vector_store=None):
     )
 
     retrieved_context = "\n".join(
-        f"User:{context['query']}\n Chatbot : {context["answer"]}" for context in retrieved_contexts
+        f"User:{ctx.page_content}\n Chatbot : {ctx.metadata['answer']}" for ctx in retrieved_contexts
     )
 
     # Combine both sources of context
