@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from workflows.repeater import repeater
+from workflows.simple_parallel import simple_parallel
 from .evaluators import e2e as e2e_evaluators
 from .evaluators import retrieval as retrieval_evaluators
 from .evaluate import evaluate
@@ -13,7 +13,7 @@ if __name__ == "__main__":
 
     for dataset in ["Multi-Hop-Full-Filtered"]:
         for name, workflow in (
-            ("repeater", repeater),
+            ("simple_parallel", simple_parallel),
             # ("with_metadata_filtering", with_metadata_filtering),
         ):
             evaluate(

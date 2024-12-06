@@ -1,7 +1,7 @@
 from langchain_core.messages import HumanMessage
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, Field
-
+from prompt import prompts
 import state
 import config
 from llm import llm
@@ -14,10 +14,7 @@ class Prompt_For_GPT4(BaseModel):
     prompt: str = Field(description="The prompt given to the user.")
 
 
-_system_prompt = """
-You are a helpful chat assistant. You have been asked to assist a user with any prompt they provide.
-Your task is to create a system prompt for GPT-4 model corresponding to the task provided to you. Like you should write such a prompt with such details that the model can understand the task and generate code to perform the task in python. The model should only give the code to perform the task and nothing else.
-"""
+_system_prompt = prompts.task_nodes_system_prompt
 
 generate_prompt_prompt = ChatPromptTemplate.from_messages(
     [

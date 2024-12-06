@@ -7,6 +7,7 @@ from langchain_community.utilities import BingSearchAPIWrapper
 from langchain_google_community import GoogleSearchAPIWrapper
 from langchain_core.tools import BaseTool
 from dotenv import load_dotenv
+
 load_dotenv()
 
 from nodes.data_loaders import (
@@ -29,7 +30,7 @@ class WebSearchTool(BaseTool):
     max_results: int = 1
 
     tavily_api_wrapper: TavilySearchResults = TavilySearchResults(max_results=1)
-    google_api_wrapper: GoogleSearchAPIWrapper = GoogleSearchAPIWrapper(k=1 )
+    google_api_wrapper: GoogleSearchAPIWrapper = GoogleSearchAPIWrapper(k=1)
     bing_api_wrapper: BingSearchAPIWrapper = BingSearchAPIWrapper(k=1)  # type: ignore
 
     def _run(
@@ -49,12 +50,14 @@ class WebSearchTool(BaseTool):
             if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
                 for d in docs:  # If docs are Document instances
                     documents.append(
+                    documents.append(
                         Document(metadata=d.metadata, page_content=d.page_content)
                     )
             elif isinstance(docs, list) and all(
                 isinstance(d, dict) and "content" in d for d in docs
             ):
                 for d in docs:  # If docs are dictionaries
+                    documents.append(
                     documents.append(
                         Document(metadata={"url": d["url"]}, page_content=d["content"])
                         # Document(metadata=d.metadata, page_content=d.page_content)

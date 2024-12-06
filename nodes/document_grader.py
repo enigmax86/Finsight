@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
-
+from prompt import prompts
 import state, nodes
 from llm import llm
 import uuid
@@ -28,20 +28,7 @@ class DocumentGraderInput(BaseModel):
     document: str
 
 
-_system_prompt = """You are a grader assessing relevance of a retrieved document to a user question. 
-    - Consider a document relevant if it contains information that can help answer the question.
-    - For fact-based queries, look for potential information even in large tables or lengthy documents. 
-    - Be inclusive in your assessment - prefer keeping potentially useful documents.
-    - Extract partial relevance - a document doesn't need to contain the ENTIRE answer to be considered relevant. Documents that may contain some part of the answer MUST be marked Relevant.
-    - Look for keywords, semantic meaning, and potential information sources.
-    
-    Provide a score:
-    - 'yes' if the document contains ANY potentially useful information
-    - 'no' only if the document is clearly unrelated or irrelevant
-
-    You will be penalised if you exclude a potentially useful document.
-    
-    Remember: It's better to include a marginally relevant document than to exclude a potentially useful one."""
+_system_prompt = prompts.document_grader_system_prompt
 
 grade_prompt = ChatPromptTemplate.from_messages(
     [

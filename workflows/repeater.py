@@ -5,26 +5,59 @@ import json
 
 import state, nodes, edges
 from nodes.question_decomposer import (
-    cache_retreiver_call,
+    cache_retriever_call,
     question_decomposer_v5,
     question_decomposer_v6,
     combine_questions_v3,
     check_sufficient,
 )
 from .rag_e2e import rag_e2e
-from state import QuestionNode , add_child_to_node
+from state import QuestionNode
+
+import requests
 import config
-from utils import send_logs , log_message , tree_log
-from config import LOGGING_SETTINGS , WORKFLOW_SETTINGS
+
+
+from pydantic import BaseModel
+
+class Document(BaseModel):
+    metadata: dict
+    page_content: str
 
 
 def write_cache(query, answer):
     id = str(uuid.uuid4())
     # combined_answer=answer+' '+citations
-    entry = {"record_id": id, "query": query, "answer": answer, "type": "cache"}
+    entry = {"record_id": id, "query": query, "answer": answer, "is_cache": "cache"}
     with open("./data_cache/answers.jsonlines", "a") as f:
         f.write(json.dumps(entry) + "\n")
 
+def call_answer_endpoint(query):
+    url = f"http://{config.VECTOR_STORE_HOST}:{config.VECTOR_STORE_PORT}/answer"
+
+    params = {"question": query}
+    
+    try:
+        # Make the POST request
+        response = requests.post(url, params=params)
+        
+        # Check if the response was successful
+        if response.status_code == 200:
+            response=response.json()
+            
+
+            documents=[Document.model_validate(doc) for doc in response['documents']]
+            documents_after_metada=[Document.model_validate(doc) for doc in response['documents_after_metadata_filter']]
+
+            response['documents']=documents
+            response['documents_after_metadata_filter']=documents_after_metada
+
+            return response  # Assuming the API returns JSON
+        else:
+            return {"error": f"API call failed with status code {response.status_code}"}
+    except requests.exceptions.RequestException as e:
+        # Handle any exceptions that occur during the API call
+        return {"error": str(e)}
 
 # Function to build the question tree
 def build_question_tree(
@@ -319,373 +352,63 @@ def decomposer_node_3(state: state.OverallState):
 
 
 def rag_1_time(state: state.InternalRAGState):
-    question_group_id = str(uuid.uuid4())
+    #question_group_id = str(uuid.uuid4())
     question = state["question"]
-    try:
-        cache_output = cache_retreiver_call(question)
-    except:
-        cache_output = None
+    res=call_answer_endpoint(question)
+    question_tree = QuestionNode.from_dict(state["question_tree_1"])
+    question_node = search_question_in_tree(question_tree, question)
+    question_node.answer = res["answer"]
+    question_node.citations = res["citations"]
+    documents = res["documents"]
+    write_cache(question, res["answer"])
 
-    # documents = None
-    question_tree = None
-    if cache_output is None or cache_output == "No":
-        res = rag_e2e.invoke(
-            {
-                "question": question,
-                "question_group_id": question_group_id,
-                "prev_node" : "decomposer_node_1",
-            }
-        )
-        question_tree = QuestionNode.from_dict(state["question_tree_1"])
-        question_node = search_question_in_tree(question_tree, question)
-        log_message(f"child_result{res}" , 1)
-        question_node.answer = res["answer"]
-        question_node.citations = res["citations"]
-        question_node.log_tree = res["log_tree"]
-        question_node.last_node = res["prev_node"]
-        # documents=res['documents']
-        write_cache(question, res["answer"])
-
-        log_message(f"question_node.log_tree : {question_node.log_tree}" , 1)
-        ###### log_tree part
-        id = str(uuid.uuid4())
-        child_node = "rag_1_time" + "//" + id
-        parent_node = state.get("prev_node" , "START")
-        log_tree = {}
-        log_tree[parent_node] = [child_node]
-        log_tree[child_node] = ["rag_1_time"]
-        ##### Server Logging part
-        log_message(f"question_tree.to_dict() : {question_tree.to_dict()}" , 1)
-        output_state = {
-            # "decomposed_questions": [prev_question],
-            "question_tree_1": question_tree.to_dict(),
-            "combined_documents": res["documents"],
-            "prev_node" : "rag_1_time_cache",
-            # "question_group": [state["question_group"]],
-            # "number_of_question" : [len(state["question_group"])]
-            # "prev_node" : child_node,
-            # "log_tree" : log_tree ,
-        }
-        
-        
-        ######
-        return output_state
-    else:
-        question_tree = QuestionNode.from_dict(state["question_tree_1"])
-        question_node = search_question_in_tree(question_tree, question)
-        question_node.answer = cache_output["answer"]
-        # question_node.citations = res["citations"]
-        # question_node.log_tree = res["log_tree"]
-        # question_node.last_node = res["prev_node"]
-        # write_cache(question, res["answer"])
-
-        # log_message(f"question_node.log_tree : {question_node.log_tree}" , 1)
-        ###### log_tree part
-        id = str(uuid.uuid4())
-        child_node = "rag_1_time" + "//" + id
-        parent_node = state.get("prev_node" , "START")
-        log_tree = {}
-        log_tree[parent_node] = [child_node]
-        log_tree[child_node] = ["rag_1_time"]
-        ##### Server Logging part
-        # log_message(f"question_tree.to_dict() : {question_tree.to_dict()}" , 1)
-
-        output_state = {
-            "question_tree_1": question_tree.to_dict(),
-            "aggregate1_parents": child_node , 
-        }
-
-        send_logs(
-            parent_node = "decomposer_node_1" , 
-            curr_node= child_node , 
-            child_node=None , 
-            input_state=state , 
-            output_state=output_state , 
-            text="Answered_from_cache",
-        )
-
-
-        return output_state
+    return {
+        # "decomposed_questions": [prev_question],
+        "question_tree_1": question_tree.to_dict(),
+        "combined_documents": documents,
+        # "question_group": [state["question_group"]],
+        # "number_of_question" : [len(state["question_group"])]
+    }
 
 
 def rag_2_time(state: state.InternalRAGState):
-    question_group_id = str(uuid.uuid4())
+
     question = state["question"]
-    try:
-        cache_output = cache_retreiver_call(question)
-    except:
-        cache_output = None
+    res=call_answer_endpoint(question)
+    question_tree = QuestionNode.from_dict(state["question_tree_2"])
+    question_node = search_question_in_tree(question_tree, question)
+    question_node.answer = res["answer"]
+    question_node.citations = res["citations"]
+    documents = res["documents"]
+    write_cache(question, res["answer"])
 
-    # documents = None
-    question_tree = None
-    if cache_output is None or cache_output == "No":
-        res = rag_e2e.invoke(
-            {
-                "question": question,
-                "question_group_id": question_group_id,
-                "prev_node" : "decomposer_node_2",
-            }
-        )
-        question_tree = QuestionNode.from_dict(state["question_tree_2"])
-        question_node = search_question_in_tree(question_tree, question)
-        # log_message(f"child_result{res}" , 1)
-        question_node.answer = res["answer"]
-        question_node.citations = res["citations"]
-        question_node.log_tree = res["log_tree"]
-        question_node.last_node = res["prev_node"]
-        # documents=res['documents']
-        write_cache(question, res["answer"])
-
-        # log_message(f"question_node.log_tree : {question_node.log_tree}" , 1)
-        ###### log_tree part
-        id = str(uuid.uuid4())
-        child_node = "rag_2_time" + "//" + id
-        parent_node = state.get("prev_node" , "START")
-        log_tree = {}
-        log_tree[parent_node] = [child_node]
-        log_tree[child_node] = ["rag_2_time"]
-        ##### Server Logging part
-        log_message(f"question_tree.to_dict() : {question_tree.to_dict()}" , 1)
-        output_state = {
-            # "decomposed_questions": [prev_question],
-            "question_tree_2": question_tree.to_dict(),
-            "combined_documents": res["documents"],
-            # "question_group": [state["question_group"]],
-            # "number_of_question" : [len(state["question_group"])]
-            # "prev_node" : child_node,
-            # "log_tree" : log_tree ,
-        }
-        
-        # send_logs(
-        #     parent_node = parent_node , 
-        #     curr_node= child_node , 
-        #     child_node=None , 
-        #     input_state=state , 
-        #     output_state=output_state , 
-        #     text=child_node.split("//")[0] ,
-        # )
-        
-        ######
-        return output_state
-    else:
-        question_tree = QuestionNode.from_dict(state["question_tree_2"])
-        question_node = search_question_in_tree(question_tree, question)
-        question_node.answer = cache_output["answer"]
-        # question_node.citations = res["citations"]
-        # question_node.log_tree = res["log_tree"]
-        # question_node.last_node = res["prev_node"]
-        # write_cache(question, res["answer"])
-
-        # log_message(f"question_node.log_tree : {question_node.log_tree}" , 1)
-        ###### log_tree part
-        id = str(uuid.uuid4())
-        child_node = "rag_2_time_cache" + "//" + id
-        parent_node = state.get("prev_node" , "START")
-        log_tree = {}
-        log_tree[parent_node] = [child_node]
-        log_tree[child_node] = ["rag_2_time"]
-        ##### Server Logging part
-        # log_message(f"question_tree.to_dict() : {question_tree.to_dict()}" , 1)
+    return {
+        # "decomposed_questions": [prev_question],
+        "question_tree_2": question_tree.to_dict(),
+        "combined_documents": documents,
+        # "question_group": [state["question_group"]],
+        # "number_of_question" : [len(state["question_group"])]
+    }
 
 
-    
-
-        output_state = {
-            "question_tree_2": question_tree.to_dict(),
-            "aggregate2_parents": child_node , 
-        }
-
-        send_logs(
-            parent_node = "decomposer_node_2" , 
-            curr_node= child_node , 
-            child_node=None , 
-            input_state=state , 
-            output_state=output_state , 
-            text=child_node.split("//")[0], 
-        )
-
-
-        return output_state
-    
 def rag_3_time(state: state.InternalRAGState):
-    question_group_id = str(uuid.uuid4())
+    
     question = state["question"]
-    try:
-        cache_output = cache_retreiver_call(question)
-    except:
-        cache_output = None
+    res=call_answer_endpoint(question)
+    question_tree = QuestionNode.from_dict(state["question_tree_3"])
+    question_node = search_question_in_tree(question_tree, question)
+    question_node.answer = res["answer"]
+    question_node.citations = res["citations"]
+    documents = res["documents"]
+    write_cache(question, res["answer"])
 
-    # documents = None
-    question_tree = None
-    if cache_output is None or cache_output == "No":
-        res = rag_e2e.invoke(
-            {
-                "question": question,
-                "question_group_id": question_group_id,
-                "prev_node" : "decomposer_node_3",
-            }
-        )
-        question_tree = QuestionNode.from_dict(state["question_tree_3"])
-        question_node = search_question_in_tree(question_tree, question)
-        # log_message(f"child_result{res}" , 1)
-        question_node.answer = res["answer"]
-        question_node.citations = res["citations"]
-        question_node.log_tree = res["log_tree"]
-        question_node.last_node = res["prev_node"]
-        # documents=res['documents']
-        write_cache(question, res["answer"])
-
-        # log_message(f"question_node.log_tree : {question_node.log_tree}" , 1)
-        ###### log_tree part
-        id = str(uuid.uuid4())
-        child_node = "rag_3_time" + "//" + id
-        parent_node = state.get("prev_node" , "START")
-        log_tree = {}
-        log_tree[parent_node] = [child_node]
-        log_tree[child_node] = ["rag_3_time"]
-        ##### Server Logging part
-        log_message(f"question_tree.to_dict() : {question_tree.to_dict()}" , 1)
-        output_state = {
-            # "decomposed_questions": [prev_question],
-            "question_tree_3": question_tree.to_dict(),
-            "combined_documents": res["documents"],
-            # "question_group": [state["question_group"]],
-            # "number_of_question" : [len(state["question_group"])]
-            # "prev_node" : child_node,
-            # "log_tree" : log_tree ,
-        }
-        
-        # send_logs(
-        #     parent_node = parent_node , 
-        #     curr_node= child_node , 
-        #     child_node=None , 
-        #     input_state=state , 
-        #     output_state=output_state , 
-        #     text=child_node.split("//")[0] ,
-        # )
-        
-        ######
-        return output_state
-    else:
-        question_tree = QuestionNode.from_dict(state["question_tree_3"])
-        question_node = search_question_in_tree(question_tree, question)
-        question_node.answer = cache_output["answer"]
-        # question_node.citations = res["citations"]
-        # question_node.log_tree = res["log_tree"]
-        # question_node.last_node = res["prev_node"]
-        # write_cache(question, res["answer"])
-
-        # log_message(f"question_node.log_tree : {question_node.log_tree}" , 1)
-        ###### log_tree part
-        id = str(uuid.uuid4())
-        child_node = "rag_3_time_cache" + "//" + id
-        parent_node = state.get("prev_node" , "START")
-        log_tree = {}
-        log_tree[parent_node] = [child_node]
-        log_tree[child_node] = ["rag_3_time"]
-        ##### Server Logging part
-        # log_message(f"question_tree.to_dict() : {question_tree.to_dict()}" , 1)
-
-
-
-        output_state = {
-            "question_tree_3": question_tree.to_dict(),
-            "aggregate3_parents": child_node , 
-        }
-
-        # send_logs(
-        #     parent_node = "decomposer_node_3" , 
-        #     curr_node= child_node , 
-        #     child_node=None , 
-        #     input_state=state , 
-        #     output_state=output_state , 
-        #     text= child_node.split("//")[0],
-        # )
-
-
-
-        return output_state
-
-
-# def rag_2_time(state: state.InternalRAGState):
-#     question_group_id = str(uuid.uuid4())
-#     question = state["question"]
-#     try:
-#         cache_output = cache_retreiver_call(question)
-#     except:
-#         cache_output = None
-#     documents = None
-#     question_tree = None
-#     if cache_output is None or cache_output == "No":
-#         res = rag_e2e.invoke(
-#             {
-#                 "question": question,
-#                 "question_group_id": question_group_id,
-#             }
-#         )
-#         question_tree = QuestionNode.from_dict(state["question_tree_2"])
-#         question_node = search_question_in_tree(question_tree, question)
-#         question_node.answer = res["answer"]
-#         question_node.citations = res["citations"]
-#         documents = res["documents"]
-#         write_cache(question, res["answer"])
-
-#         return {
-#             # "decomposed_questions": [prev_question],
-#             "question_tree_2": question_tree.to_dict(),
-#             "combined_documents": documents,
-#             # "question_group": [state["question_group"]],
-#             # "number_of_question" : [len(state["question_group"])]
-#         }
-#     else:
-#         question_tree = QuestionNode.from_dict(state["question_tree_2"])
-#         question_node = search_question_in_tree(question_tree, question)
-#         question_node.answer = cache_output["answer"]
-
-#         return {
-#             "question_tree_2": question_tree.to_dict(),
-#         }
-
-
-# def rag_3_time(state: state.InternalRAGState):
-#     question_group_id = str(uuid.uuid4())
-#     question = state["question"]
-#     try:
-#         cache_output = cache_retreiver_call(question)
-#     except:
-#         cache_output = None
-#     documents = None
-#     question_tree = None
-#     if cache_output is None or cache_output == "No":
-#         res = rag_e2e.invoke(
-#             {
-#                 "question": question,
-#                 "question_group_id": question_group_id,
-#             }
-#         )
-#         question_tree = QuestionNode.from_dict(state["question_tree_3"])
-#         question_node = search_question_in_tree(question_tree, question)
-#         question_node.answer = res["answer"]
-#         question_node.citations = res["citations"]
-#         documents = res["documents"]
-#         write_cache(question, res["answer"])
-
-#         return {
-#             # "decomposed_questions": [prev_question],
-#             "question_tree_3": question_tree.to_dict(),
-#             "combined_documents": documents,
-#             # "question_group": [state["question_group"]],
-#             # "number_of_question" : [len(state["question_group"])]
-#         }
-#     else:
-#         question_tree = QuestionNode.from_dict(state["question_tree_3"])
-#         question_node = search_question_in_tree(question_tree, question)
-#         question_node.answer = cache_output["answer"]
-
-#         return {
-#             "question_tree_3": question_tree.to_dict(),
-#         }
-
+    return {
+        # "decomposed_questions": [prev_question],
+        "question_tree_3": question_tree.to_dict(),
+        "combined_documents": documents,
+        # "question_group": [state["question_group"]],
+        # "number_of_question" : [len(state["question_group"])]
+    }
 
 def aggregate1(state: state.OverallState):
     main_question = state["question"]
@@ -908,9 +631,6 @@ def aggregate3(state: state.OverallState):
 
 
 graph = StateGraph(state.OverallState)
-# graph.add_node(nodes.process_query.__name__, nodes.process_query)
-# graph.add_node(nodes.ask_clarifying_questions.__name__, nodes.ask_clarifying_questions)
-# graph.add_node(nodes.refine_query.__name__, nodes.refine_query)
 
 graph.add_node(decomposer_node_1.__name__, decomposer_node_1)
 graph.add_node(decomposer_node_2.__name__, decomposer_node_2)

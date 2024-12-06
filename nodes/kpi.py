@@ -7,7 +7,7 @@ from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 import pathway as pw
 from pathway.udfs import DiskCache
-
+from prompt import prompts
 import state
 from llm import llm
 from retriever import retriever
@@ -30,19 +30,7 @@ class Value(BaseModel):
 
 
 get_required_value_prompt = ChatPromptTemplate.from_template(
-    """You are a financial analyst. You have been given the task to answer the following question: {question}.
-
-# Instructions
-1. You should extract the required information from the given documents and provide the answer.
-2. Make sure the answer is only from the documents provided.
-3. Make sure the numbers are not written as words.
-   Eg. Write 1000 instead of one thousand, 1000000 instead of one million.
-4. Also don't use any commas in the numbers.
-5. If the answer is not present in the documents, give None in the `value` field.
-
-You are given the following documents:
-{docs}
-"""
+    prompts.get_required_value_prompt
 )
 
 value_llm = get_required_value_prompt | llm.with_structured_output(Value)
@@ -437,20 +425,7 @@ def calculate_kpis(state: state.KPIState):
 
 
 generate_answer_from_kpis_prompt = ChatPromptTemplate.from_template(
-    """You are a financial analyst. You have been given the task to answer the following question: {question}.
-
-# Instructions
-1. Some useful KPIs have already been calculated. The values are obtained from the company's financial statements. You should use the KPIs to appropriately answer the question.
-2. Make sure the answer contains all the necessary numbers and information.
-3. Make sure that you don't provide any unnecessary information.
-4. Make sure that you don't use any facts that are not provided/inferred from the given KPIs.
-
-NOTE: You will be strictly punished if you provide any information that is not provided or cannot be inferred from the information provided.
-
-Here are the KPIs calculated for the companies:
-{kpis}
-
-"""
+    prompts.generate_answer_from_kpis_prompt
 )
 _generate_answer_from_kpis = generate_answer_from_kpis_prompt | llm | StrOutputParser()
 

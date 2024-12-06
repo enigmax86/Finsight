@@ -219,6 +219,7 @@ class OverallState(TypedDict):
     user_id: str
     messages: Annotated[List[str], operator.add]
     question: str
+    context_required : bool
     follow_up_questions: List[str]
     combined_citations: Annotated[List[dict], operator.add]
     final_answer: str
@@ -375,6 +376,8 @@ class InternalRAGState(TypedDict):
     send_log_tree_logs: str
     prev_node_rewrite: str
     aggregate1_parents: Annotated[str, prev_node_merge2]  # parent nodes for aggregate nodes
+
+    cache_output: str
 
 class QuestionDecomposer(TypedDict):
     subquestions: Annotated[List[str], operator.add]

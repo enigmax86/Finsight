@@ -5,7 +5,7 @@ import json
 
 import state, nodes, edges
 from nodes.question_decomposer import (
-    cache_retreiver_call,
+    cache_retriever_call,
     question_decomposer_v5,
     question_decomposer_v6,
     combine_questions_v3,
@@ -143,10 +143,10 @@ def decomposer_node_3(state: state.OverallState):
 def rag_1_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    cache_output = cache_retreiver_call(question)
-    documents = None
-    question_tree = None
-    if cache_output == "No":
+    cache_output=cache_retriever_call(question)
+    documents=None
+    question_tree=None
+    if(cache_output=='No'):
         res = rag_e2e.invoke(
             {
                 "question": question,
@@ -180,10 +180,10 @@ def rag_1_time(state: state.InternalRAGState):
 def rag_2_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    cache_output = cache_retreiver_call(question)
-    documents = None
-    question_tree = None
-    if cache_output == "No":
+    cache_output=cache_retriever_call(question)
+    documents=None
+    question_tree=None
+    if(cache_output=='No'):
         res = rag_e2e.invoke(
             {
                 "question": question,
@@ -217,10 +217,10 @@ def rag_2_time(state: state.InternalRAGState):
 def rag_3_time(state: state.InternalRAGState):
     question_group_id = str(uuid.uuid4())
     question = state["question"]
-    cache_output = cache_retreiver_call(question)
-    documents = None
-    question_tree = None
-    if cache_output == "No":
+    cache_output=cache_retriever_call(question)
+    documents=None
+    question_tree=None
+    if(cache_output=='No'):
         res = rag_e2e.invoke(
             {
                 "question": question,

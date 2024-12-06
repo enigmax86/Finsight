@@ -11,7 +11,9 @@ from .decomposed_questions import (
     repeat_3,
     check_answer_fit_1,
     check_answer_fit_2,
+    cache_check
 )
+from .context_required import combine_history_or_not
 from .docs_relevance import assess_graded_documents
 from .decomposed_questions import send_decomposed_questions, critic_check
 from .clarifying_questions import refine_query_or_not, check_query_type

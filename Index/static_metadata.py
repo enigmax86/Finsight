@@ -5,11 +5,16 @@ from typing import Literal
 from database import *
 from config import *
 import os
+from langchain.chat_models import ChatOpenAI
 
 client = instructor.from_anthropic(anthropic.Anthropic())
 db = FinancialDatabase()
+llm = ChatOpenAI(model="gpt-4o")
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata"
+class ListofKeyValues(BaseModel):
+    listofstr: list[str] = Field(
+        description="List of strings where each string is a detailed description of some value."
+    )
 
 
 class StaticStatementSchema(BaseModel):
@@ -106,6 +111,46 @@ def extract_static_metatdata(nodes: list):
         response_model=StaticStatementSchema,
     )
     response = response[0]
+
+    if response.type:
+        type = response.type
+        if type not in ["10-K", "10-Q", "Finance", "Legal", "Other"]:
+            type = "Other"
+    else:
+        type = "Other"
+
+    if response.company_name:
+        company_name = response.company_name
+    else:
+        company_name = None
+
+    if response.year:
+        year = response.year
+    else:
+        year = None
+
+    if response.quarter:
+        quarter = response.quarter
+        if quarter not in ["Q1", "Q2", "Q3"]:
+            quarter = None
+    else:
+        quarter = None
+
+    return type, company_name, year, quarter
+
+def extract_static_metadata_using_openai(nodes: list):
+    """
+    Extracts static metadata from the document.
+    """
+    nodes_first_10_pages = []
+    for node in nodes:
+        if len(node.bbox) > 0 and node.bbox[0].page < 10:
+            nodes_first_10_pages.append(node)
+    document_first_10_page_text = "\n".join(node.text for node in nodes_first_10_pages)
+
+    response = llm.with_structured_output(StaticStatementSchema).invoke(
+        DOCUMENT_CONTEXT_PROMPT.format(doc_content=document_first_10_page_text) + "\n" + static_metadata_prompt.format(companies=db.get_companies())
+    )
 
     if response.type:
         type = response.type

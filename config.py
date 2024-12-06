@@ -54,7 +54,7 @@ DOCS_RELEVANCE_THRESHOLD = 1
 NUM_METRICS = 3
 NUM_CHARTS = 5
 
-CACHE_RETREIVER_DOCS = 3
+cache_retriever_DOCS = 3
 
 # Max retries for different nodes
 # 2 2 1 1
@@ -79,6 +79,7 @@ EVAL_QUERY_BATCH_SIZE = 10
 # Max number of retries for the entire pipeline
 MAX_RETRIES = 3
 
+
 # Max number of questions that the query clarifier should ask
 MAX_QUESTIONS_TO_ASK = 3
 
@@ -88,7 +89,7 @@ SIMULATE_ERRORS = {
     "anthropic": False,
     "gemini": False,
     "llama": False,
-    "mistral": False , 
+    "mistral": False,
     "tavily": False,
     "google_search": False,
     "bing": False,
@@ -112,7 +113,7 @@ WORKFLOW_SETTINGS = {
     "hallucination_checker": "llm",  # "hhem"
     "grade_answer": True,
     "grade_web_answer": True,
-    #
+    "semantic_cache": True,
     "check_safety": True,
     "query_expansion": False,
     "follow_up_questions": True,
@@ -181,9 +182,8 @@ WORKFLOW_SETTINGS = {
 LOGGING_SETTINGS = {
     "START": True,  # Always True
     "check_safety": True,
-    "split_path_decider_2" : True , 
-    "split_path_decider_1" : True , 
-
+    "split_path_decider_2": True,
+    "split_path_decider_1": True,
     "combine_conversation_history_v2": True,
     "combine_conversation_history": True,
     "refine_query": True,

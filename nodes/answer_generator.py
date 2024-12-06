@@ -4,7 +4,7 @@ from langchain.prompts import ChatPromptTemplate
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import SystemMessage, HumanMessage
-
+from prompt import prompts
 import state, config, nodes
 from llm import llm
 import uuid
@@ -36,21 +36,7 @@ def remove_unnecessary_metadata_for_generation(docs: list[Document]) -> list[Doc
     return docs
 
 
-basic_citation_prompt = """
-You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know. You are also provided an image which the user has uploaded and may or may not be relevant to the question.
-
-- Provide clear and concise answers.
-- Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.                                                          
-- Do not hallucinate ( Make sure that you use the exact values from the context in the generated answer always. You can't afford a mistake here )
-- If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
-- Use inline citations in the text (e.g., [[1/<filename.txt>/<page_no.>]], [[2/<filename2.txt/<page_no2.>]], etc.) to refer to specific sources in the citation list.
-- In the citations list make sure to include the parent document (PDF) title and page number
-- At the end of your answer, provide a numbered list of citations, formatted as:
-Sources : ( [1] Parent Document Title, path to the document , Page Number )
-
-Make sure to include the actual filename , filepath , page number and not just this string. 
-
-"""
+basic_citation_prompt = prompts.basic_citation_prompt
 
 
 def generate_answer(state: state.InternalRAGState):
@@ -146,34 +132,7 @@ class WebAnswerOutput(BaseModel):
     )
 
 
-ans_with_structured_citations_prompt = """You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know. You are also provided an image which the user has uploaded and may or may not be relevant to the question.
-
-**Instructions:**
-- Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.  
-1. Provide the main answer as a markdown formatted string. 
-2. Provide citations as a structured list of dictionaries. Each dictionary should contain:
-    - "citation_content": The exact sentence for which citation is being added.
-    - "page": Page number of the cited content.
-    - "file_name" : Exact Name of the PDF file or document. ( Never create hypothetical or artificial name )
-    - "file_path": Exact Path of the PDF file or document.  ( Never create hypothetical or artificial file name )
-3. Do not hallucinate. 
-4. Never use relative terms for year reference like last year , next year in answer . Use absolute year number references. 
-5. If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
-**Output Format:**
-{{
-  "main_answer": "<Main Answer>",
-  "citations": [
-    {{
-      "citation_content": "<The exact sentence for which citation is being added>",
-      "page": <Page Number>,
-      "file_name" : <Name of the PDF file or document>,
-      "file_path": "<Path to the Document>"
-    }},
-    ...
-  ]
-}}
-
-"""
+ans_with_structured_citations_prompt = prompts.ans_with_structured_citations_prompt
 
 
 def generate_answer_with_citation_state(state: state.InternalRAGState):
@@ -281,71 +240,11 @@ class AnswerWithCitationOutput(BaseModel):
     )
 
 
-format1 = """
-Inline citations :  `[[<number>/<website_link>/<unique_id>]]` ( <number> means sequencial numbering )
-At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers. Each source should include:
-   - Citation number ( matching the inline citation)
-   - Title (Title of the article or page)
-   - Website_link (exact website url from where context is retrived) [Never create artificial urls in any case]
+format1 = prompts.format1
 
-{{
-    Sources:
-    [1] <title> , <website_link>
-}}
-"""
+format2 = prompts.format2
 
-format2 = """
-Inline citations : `[[<number>/<file_name>/<page_number>/<unique_id>]]` ( <number> means sequencial numbering )
-At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers. Each source should include:
-   - Citation number (matching the inline citation).
-   - File name. (exact file name)
-   - Page number. (exact page number )
-   - File path. ( exact file path )
-Eg : 
-{{
-    Sources:
-    [1] goog-10-k-2021.pdf, Page 60, data/goog-10-k-2021.pdf
-    [2] goog-10-k-2021.pdf, Page 33, data/goog-10-k-2021.pdf
-}}
-"""
-
-citation_adder_prompt = """
-You are tasked with adding inline citations and a list of sources to a given answer. 
-The citations are provided as a list of dictionaries containing specific content, page numbers, file names, and file paths.
-
-Your tasks:
-1. Identify where each citation's `citation_content` matches the `final_answer`. It may not be an exact match but if the data or information from the citation content is used in a sentence in the final answer then citation needs to be added there in the final answer.
-2. Add an inline citation in the format mentioned below immediately after the matching sentence / used information  in the answer.
-3. Make sure there is a list of sources at the end of the answer. 
-4. At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers
-Example 1 : 
-    Sources:
-    [1] goog-10-k-2021.pdf, Page 60, data/goog-10-k-2021.pdf
-    [2] <title> , <website_link>
-
-Example 2 : 
-    Sources:
-    [1] goog-10-k-2021.pdf, Page 60, data/goog-10-k-2021.pdf
-    [2] <title> , <website_link>
-
- [If there is a url in the citation then use format_for_web_sources]
- [Use format_from_document_sources: If there is no url in the citation which means the citation is from the ]
- Format_for_web_sources (If citation has a website) : {format1}
- Format_for_document_sources : {format2}
-
-Ensure:
-- Inline citations are correctly numbered. 
-- Make sure you do not miss any citation from the combined citations.
-- Always use exact citations ( pdf name or website ) from the citations. 
-- Always use exact urls if present. Do not use urls if not present. Never create artificial urls for a citation in any case.
-
-Input:
-- Answer: {final_answer}
-- Citations: {combined_citations}
-
-Output:
-The answer with inline citations and the sources list.
-"""
+citation_adder_prompt = prompts.citation_adder_prompt
 
 
 citation_adder_prompt_template = ChatPromptTemplate.from_template(citation_adder_prompt)
@@ -516,40 +415,7 @@ def append_citations_internal(state: state.OverallState):
 
 ## WEB ANSWER TEMPLATE
 web_generator_prompt = ChatPromptTemplate.from_template(
-    """
-You are an assistant for question-answering tasks, and you can refer to the following pieces of retrieved context to answer the question. Please provide a well-reasoned answer and support it with citations from the context. If you don't know the answer, just say that you don't know.
-
-**Instructions:**
-- Provide clear and concise answers. 
-- Make sure the information in the answer generated are based on factual information from the context and should not be artificially generated.  
-1. Provide the main answer as a markdown formatted string. 
-2. Provide citations as a structured list of dictionaries. Each dictionary should contain:
-    - "citation_content": The exact sentence for which citation is being added.
-    - "title": Title of the article or page.
-    - "website" : exact website url from where context is retrived.
-3. Do not hallucinate. 
-4. If the query cannot be answered with the provided context make sure to output : "The query cannot be answered with the provided context"
-5. Make sure you make things absolute in the final answer : Whenever you are generating answer with values which contain relative terms ( Eg : last year , previous year, next year) using the present year data of the context and make all those relative terms absolute specially in the case of years. 
-
-**Output Format:**
-{{
-  "main_answer": "<Main Answer>",
-  "citations": [
-    {{
-        "citation_content": "<The exact sentence for which citation is being added>",
-        "title": <Title of the article or page>,
-        "website" : <exact website url from where context is retrived>,
-    }},
-    ...
-  ]
-}}
-
-Question: {question}
-
-Context: {context}
-
-Answer: 
-"""
+    prompts.web_generator_prompt
 )
 rag_chain_web = web_generator_prompt | llm.with_structured_output(WebAnswerOutput)
 

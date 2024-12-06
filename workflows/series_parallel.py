@@ -31,24 +31,15 @@ def rag1(state: state.InternalRAGState):
     )
     print(f"\n\n {res} \n\n")
     answer = res["answer"]
-    # citations = res["citations"]
     return {
-        # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_documents": res["documents"],
-        # "combined_citations": [citations],
+        "combined_documents": res.get("documents",[]),
         "question_group": [state["question_group"]],
-        # "number_of_question" : [len(state["question_group"])]
     }
 
 
 def rag2(state: state.InternalRAGState):
-    # prev_question = None
-    # prev_answer = None
     question_group_id = str(uuid.uuid4())
-    # for question in state["question_group"]:
-    #     # question_group_id=state.get("question_group_id", 1)
-    #     if prev_answer:
     question = question_combiner.invoke(
         {
             "next_question": state["question_group"][-1][1],
@@ -60,27 +51,16 @@ def rag2(state: state.InternalRAGState):
     res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
     print(f"\n\n {res} \n\n")
     answer = res["answer"]
-    # citations = res["citations"]
-
-    # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
-        # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_documents": res["documents"],
-        # "combined_citations": [citations],
+        "combined_documents": res.get("documents",[]),
         "question_group": [state["question_group"]],
-        # "number_of_question" : [len(state["question_group"])]
     }
 
 
 def rag3(state: state.InternalRAGState):
-    # prev_question = None
-    # prev_answer = None
     question_group_id = str(uuid.uuid4())
-    # for question in state["question_group"]:
-    #     # question_group_id=state.get("question_group_id", 1)
-    #     if prev_answer:
     question = question_combiner.invoke(
         {
             "next_question": state["question_group"][-1][2],
@@ -92,16 +72,10 @@ def rag3(state: state.InternalRAGState):
     res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
     print(f"\n\n {res} \n\n")
     answer = res["answer"]
-    # citations = res["citations"]
-
-    # decomposed_answers = state["decomposed_answers"][-1].append(answer)
 
     return {
-        # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_documents": res["documents"],
-        # "combined_citations": [citations],
-        # "number_of_question" : [len(state["question_group"])]
+        "combined_documents": res.get("documents",[]),
         "question_group": [state["question_group"]],
     }
 
@@ -114,8 +88,8 @@ graph.add_node(rag1.__name__, rag1)
 graph.add_node(rag2.__name__, rag2)
 graph.add_node(rag3.__name__, rag3)
 graph.add_node(nodes.combine_answer_v1.__name__, nodes.combine_answer_v1)
-# graph.add_node(nodes.ask_follow_up_questions.__name__,nodes.ask_follow_up_questions)
-
+graph.add_node(nodes.append_citations.__name__,nodes.append_citations)
+graph.add_edge(START,nodes.expand_question.__name__)
 graph.add_edge(nodes.expand_question.__name__, nodes.decompose_question_v2.__name__)
 graph.add_conditional_edges(nodes.decompose_question_v2.__name__, edges.send_decomposed_question_groups_with_serial_hack, [rag1.__name__])  # type: ignore
 graph.add_conditional_edges(
@@ -134,8 +108,7 @@ graph.add_conditional_edges(
 )
 graph.add_edge(rag3.__name__, nodes.combine_answer_v1.__name__)
 graph.add_edge(nodes.combine_answer_v1.__name__,nodes.append_citations.__name__)
-graph.add_edge(nodes.append_citations.__name__ , nodes.ask_follow_up_questions.__name__)
-graph.add_edge(nodes.ask_follow_up_questions.__name__,END)
+graph.add_edge(nodes.append_citations.__name__ ,END)
 # fmt: on
 
 series_parallel = graph.compile()
