@@ -295,7 +295,7 @@ def append_citations(state: state.OverallState):
     Generate final answer with inline citations and sources using LLM.
     """
     combined_citations = state["combined_citations"]
-    print(f"\n Combined citations : \n {combined_citations} \n")
+    log_message(f"\n Combined citations : \n {combined_citations} \n")
     final_answer = state["final_answer"]
 
     # for citation in combined_citations:
@@ -363,8 +363,8 @@ def append_citations_internal(state: state.OverallState):
     combined_citations = state["citations"]
     final_answer = state["answer"]
 
-    print(f"combine_citations : {combined_citations}")
-    print(f"final_answer : {final_answer}")
+    log_message(f"combine_citations : {combined_citations}")
+    log_message(f"final_answer : {final_answer}")
 
     # for citation in combined_citations:
     #     if citation
@@ -391,7 +391,6 @@ def append_citations_internal(state: state.OverallState):
     ######
 
     ##### Server Logging part
-    print(final_answer_with_citations)
     output_state = {
         "answer": final_answer_with_citations,
         "prev_node": child_node,
