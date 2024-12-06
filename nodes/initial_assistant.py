@@ -9,7 +9,7 @@ from utils import log_message
 import uuid
 from utils import send_logs
 from config import LOGGING_SETTINGS
-from retriever import cache_retreiver
+from retriever import cache_retriever
 
 
 class QueryDraftDecision(BaseModel):
@@ -23,12 +23,7 @@ class QueryDraftDecision(BaseModel):
     )
 
 
-_system_prompt = """
-You are a conversational system tasked with determining whether the user's input requires a retrieval process. You are only supposed to trigger the RAG pipeline if the user's query requires external information or context-specific knowledge beyond the current conversation and is a financial query. If it is not financial, you should set it to false. You can send it forward to the RAG pipeline if the query requires internet-based information. Your responsibilities are as follows:
-Using the provided conversation history and the user's latest query:
-1. Rewrite the query to include relevant context from the image and previous conversation into the refined query. Don't add any new question or expand the question but only refine the existing one with some relevant context.
-2. Maintain the conversational context while analyzing the user's intent.
-"""
+_system_prompt = prompts.initial_assistant_prompt
 
 import os
 import jsonlines
@@ -53,7 +48,7 @@ def combine_conversation_history(state: state.OverallState, vector_store=None):
     retrieved_contexts = []
     log_message("Retrieving relevant conversational history from vector DB.")
     query = state["question"]
-    retrieved_contexts = cache_retreiver.similarity_search(
+    retrieved_contexts = cache_retriever.similarity_search(
         query,
         config.NUM_PREV_MESSAGES,
         metadata_filter=nodes.convert_metadata_to_jmespath(
@@ -146,7 +141,7 @@ def combine_conversation_history(state: state.OverallState, vector_store=None):
 #     # Retrieve relevant context from vector DB
 #     log_message("Retrieving relevant conversational history from vector DB.")
 #     query = state["question"]
-#     retrieved_contexts = cache_retreiver.similarity_search(
+#     retrieved_contexts = cache_retriever.similarity_search(
 #         query,
 #         config.NUM_PREV_MESSAGES,
 #         metadata_filter=nodes.convert_metadata_to_jmespath(

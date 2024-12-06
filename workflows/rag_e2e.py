@@ -9,7 +9,13 @@ sys.setrecursionlimit(1000)
 # fmt: off
 graph = StateGraph(state.InternalRAGState)
 
+
 graph.add_node(nodes.generate_answer_with_citation_state.__name__, nodes.generate_answer_with_citation_state)
+
+
+if WORKFLOW_SETTINGS['semantic_cache']:
+    graph.add_node(nodes.cache_retriever_node.__name__, nodes.cache_retriever_node)
+
 
 if WORKFLOW_SETTINGS["assess_graded_documents"] or WORKFLOW_SETTINGS["assess_metadata_filters"] or WORKFLOW_SETTINGS["check_hallucination"] or WORKFLOW_SETTINGS["grade_answer"]:
     graph.add_node(nodes.generate_web_answer.__name__, nodes.generate_web_answer)
@@ -35,9 +41,22 @@ if WORKFLOW_SETTINGS["metadata_filtering"]:
         graph.add_node("retriever", nodes.retrieve_documents_with_quant_qual)
     else:
         graph.add_node("retriever", nodes.retrieve_documents_with_metadata)
+    
+    if WORKFLOW_SETTINGS['semantic_cache']:
+        graph.add_edge(START, nodes.cache_retriever_node.__name__)
+        graph.add_conditional_edges(
+            nodes.cache_retriever_node.__name__,
+            edges.cache_check,
+            {
+                'no_cache': nodes.extract_metadata.__name__,
+                'cache_present': END
+            }
+        )
+    else:
+        graph.add_edge(START,nodes.extract_metadata.__name__)
 
-    graph.add_edge(START, nodes.extract_metadata.__name__)
     graph.add_edge(nodes.extract_metadata.__name__, "retriever")
+
 
     if WORKFLOW_SETTINGS["assess_metadata_filters"]:
         _ok_node = ""
@@ -57,9 +76,21 @@ if WORKFLOW_SETTINGS["metadata_filtering"]:
             },
         )
 else:
-    graph.add_node("retriever", nodes.retrieve_documents)
 
-    graph.add_edge(START, "retriever")
+    if WORKFLOW_SETTINGS['semantic_cache']:
+        graph.add_edge(START, nodes.cache_retriever_node.__name__)
+        graph.add_conditional_edges(
+            nodes.cache_retriever_node.__name__,
+            edges.cache_check,
+            {
+                'no_cache': "retriever",
+                'cache_present': END
+            }
+        )
+    else:
+        graph.add_edge(START, "retriever")
+
+    graph.add_node("retriever", nodes.retrieve_documents)
 
 
 

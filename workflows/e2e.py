@@ -143,5 +143,7 @@ e2e = graph.compile(
         nodes.ask_clarifying_questions.__name__,
         nodes.identify_missing_reports.__name__,
         nodes.download_missing_reports.__name__,
+        nodes.ask_follow_up_questions.__name__ , 
     ],
+
 )

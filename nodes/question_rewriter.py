@@ -11,7 +11,7 @@ import uuid
 
 from utils import send_logs
 from config import LOGGING_SETTINGS
-
+from prompt import prompts
 
 class Hyde_doc(BaseModel):
     """Generate Hypothetical Answer to the query"""
@@ -20,7 +20,7 @@ class Hyde_doc(BaseModel):
 
 
 # System prompt for the question rewriter
-_system_prompt = """You are a question re-writer that converts an input question to a better version that is optimized for vectorstore retrieval. Look at the input and try to reason about the underlying semantic intent / meaning."""
+_system_prompt = prompts.re_write_system_prompt
 re_write_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt),
@@ -32,9 +32,7 @@ re_write_prompt = ChatPromptTemplate.from_messages(
 )
 question_rewriter = re_write_prompt | llm | StrOutputParser()
 
-_system_prompt_answergrader = """You are a question re-writer that converts an input question to a better version that is optimized for vectorstore retrieval.The input contains the intial query by the user and a generated answer.
-The generated answer was not able to completely resolve the query. Look at the input and try to reason about the underlying semantic intent / meaning. 
-Try to understand why the answer was not able to resolve the query and rewrite the query."""
+_system_prompt_answergrader = prompts._system_prompt_answergrader
 re_write_prompt_answergrader = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_answergrader),
@@ -46,9 +44,7 @@ re_write_prompt_answergrader = ChatPromptTemplate.from_messages(
 )
 question_rewriter2 = re_write_prompt_answergrader | llm | StrOutputParser()
 
-_system_prompt_gradedocs = """You are a question re-writer that converts an input question to a better version that is optimized for vectorstore retrieval. The input contains the intial query by the user and the reason why all the retrieved documents were irrelevant to the query and what was missing the documents. 
-Look at the input and try to reason about the underlying semantic intent / meaning. 
-Try to understand why the documents were irrelevant to the query and rewrite the query emphasing more on the part that was missing in the documents."""
+_system_prompt_gradedocs = prompts._system_prompt_gradedocs
 re_write_prompt_gradedocs = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt_gradedocs),
@@ -143,7 +139,7 @@ def rewrite_question(state: state.InternalRAGState):
 
 
 # System prompt for the HyDE-based rewriter
-_hyde_system_prompt = """You are an assistant that generates a hypothetical answer based on the provided question. This hypothetical answer should not be too long and should help clarify the semantic intent and underlying meaning of the question, allowing for a more optimized query formulation. Generate a concise hypothetical answer and then rephrase the question to better match this document."""
+_hyde_system_prompt = prompts._hyde_system_prompt
 hyde_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _hyde_system_prompt),

@@ -375,6 +375,8 @@ class InternalRAGState(TypedDict):
     prev_node_rewrite: str
 
 
+    cache_output: str
+
 class QuestionDecomposer(TypedDict):
     subquestions: Annotated[List[str], operator.add]
     collection: Annotated[List[str], operator.add]
@@ -500,7 +502,8 @@ class PersonaState(TypedDict):
     persona_generated_questions: Annotated[List[str], operator.add]
     persona_generated_answers: Annotated[List[str], operator.add]
     persona_specific_answers: Annotated[List[str], operator.add]
-    prev_node: Annotated[str, prev_node_merge]
-    persona_last_nodes: Annotated[
-        str, prev_node_merge2
-    ]  # parent nodes for combine_persona_specific_answers
+    prev_node : Annotated[str , prev_node_merge]
+    persona_last_nodes : Annotated[str , prev_node_merge2] # parent nodes for combine_persona_specific_answers
+    log_tree: Annotated[
+        Dict[str, List[str]], add_child_to_node
+    ]  # [ key ( prev_node_name+//+uuid ) : value ( List[str (prev_node_name+//+uuid )])]

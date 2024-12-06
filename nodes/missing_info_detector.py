@@ -1,5 +1,5 @@
 from typing import List
-
+from prompt import prompts
 from pydantic import BaseModel, Field
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -20,10 +20,7 @@ class MissingInfo(BaseModel):
     )
 
 
-_system_prompt = """You are an evaluator determining if the retrieved documents provide sufficient information to answer the user question.\n
-    If the documents contain enough information to answer the question, classify them as 'sufficient.'\n
-    If critical information is missing to answer the question, classify as 'insufficient' and list the missing elements briefly.\n
-    Aim to capture any gaps in data that prevent a complete answer to the user question."""
+_system_prompt = prompts.missing_info_system_prompt
 grade_prompt = ChatPromptTemplate.from_messages(
     [
         ("system", _system_prompt),

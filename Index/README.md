@@ -1,4 +1,8 @@
-### Run the vector_store inside the Pathway_High_Prep folder using the following command
+### To run vector_store.py run the following command in the parent directory of Index folder
 ```bash
 python -m Index.vector_store
+```
+### To run vector_store_advanced.py (advanced functionalities like: succinct context for each chunk) run the below command in the parent directory of Index folder
+```bash
+python -m Index.vector_store_advanced
 ```
