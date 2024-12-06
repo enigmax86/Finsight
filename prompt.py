@@ -14585,10 +14585,6 @@ You should be polite, friendly, professional, and provide accurate information.
     - Otherwise, provide the refined, professional query.
 """
 
-class yo:
-        hell = "asd"
-#TODO remove the below line and uncomment the below below para
-# prompts = mistral_ai_prompts()
 
 prompt_map = {
     "openai": open_ai_prompts(),
@@ -14598,4 +14594,3 @@ prompt_map = {
     "anthropic": anthropic_ai_prompts(),
 }
 prompts = prompt_map.get(config.INITIAL_MODEL_PROVIDER)
-print(type(prompts))
