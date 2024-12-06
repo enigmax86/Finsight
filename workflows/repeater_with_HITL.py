@@ -286,7 +286,7 @@ def rag_1_time(state: state.InternalRAGState):
     output_state = {
         # "decomposed_questions": [prev_question],
         "question_tree_1": question_tree.to_dict(),
-        "combined_documents": res["documents"],
+        "combined_documents": res.get("documents",[]),
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
         # "prev_node" : child_node,
@@ -339,7 +339,7 @@ def rag_2_time(state: state.InternalRAGState):
     output_state = {
         # "decomposed_questions": [prev_question],
         "question_tree_2": question_tree.to_dict(),
-        "combined_documents": res["documents"],
+        "combined_documents": res.get("documents",[]),
         # "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
         # "prev_node" : child_node,

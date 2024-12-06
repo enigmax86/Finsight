@@ -34,7 +34,7 @@ def rag1(state: state.InternalRAGState):
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_documents": res["documents"],
+        "combined_documents": res.get("documents",[]),
         # "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -65,7 +65,7 @@ def rag2(state: state.InternalRAGState):
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_documents": res["documents"],
+        "combined_documents": res.get("documents",[]),
         # "combined_citations": [citations],
         "question_group": [state["question_group"]],
         # "number_of_question" : [len(state["question_group"])]
@@ -96,7 +96,7 @@ def rag3(state: state.InternalRAGState):
     return {
         # "decomposed_questions": [prev_question],
         "decomposed_answers": [answer],
-        "combined_documents": res["documents"],
+        "combined_documents": res.get("documents",[]),
         # "combined_citations": [citations],
         # "number_of_question" : [len(state["question_group"])]
         "question_group": [state["question_group"]],

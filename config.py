@@ -111,15 +111,10 @@ WORKFLOW_SETTINGS = {
     "rewrite_with_hyde": False,
     "check_hallucination": False,
     "hallucination_checker": "llm",  # "hhem"
-<<<<<<< Updated upstream
     "grade_answer": True,
     "grade_web_answer": True,
-    #
-=======
-    "grade_answer": False,
-    "grade_web_answer": False,
     "semantic_cache": True,
->>>>>>> Stashed changes
+    
     "check_safety": True,
     "query_expansion": False,
     "follow_up_questions": True,

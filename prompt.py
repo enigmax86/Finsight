@@ -14588,14 +14588,14 @@ You should be polite, friendly, professional, and provide accurate information.
 class yo:
         hell = "asd"
 #TODO remove the below line and uncomment the below below para
-prompts = mistral_ai_prompts()
+# prompts = mistral_ai_prompts()
 
-# prompt_map = {
-#     "openai": open_ai_prompts(),
-#     "llama": llama_ai_prompts(),
-#     "gemini": gemini_ai_prompts(),
-#     "mistral": mistral_ai_prompts(),
-#     "anthropic": anthropic_ai_prompts(),
-# }
-# prompts = prompt_map.get(config.LLM)
-# print(type(prompts))
+prompt_map = {
+    "openai": open_ai_prompts(),
+    "llama": llama_ai_prompts(),
+    "gemini": gemini_ai_prompts(),
+    "mistral": mistral_ai_prompts(),
+    "anthropic": anthropic_ai_prompts(),
+}
+prompts = prompt_map.get(config.INITIAL_MODEL_PROVIDER)
+print(type(prompts))

@@ -265,12 +265,8 @@ if __name__ == "__main__":
         port=config.VECTOR_STORE_PORT,
         document_store=doc_store,
     )
-<<<<<<< Updated upstream
-    server.run()
-=======
 
     ##ADDING IN SERVE CALLABLE FOR OTHER END POINTS
     serve_callable(server,"/answer", InputSchema, handler, **rest_kwargs)
 
     server.run()
->>>>>>> Stashed changes

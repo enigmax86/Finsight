@@ -8,15 +8,9 @@ from config import NUM_PREV_MESSAGES
 import state
 from state import QuestionNode, OverallState
 from llm import llm
-<<<<<<< Updated upstream
-from retriever import cache_retreiver
 from prompt import prompts
-import uuid, nodes
-=======
 from retriever import cache_retriever
-
 import uuid , nodes 
->>>>>>> Stashed changes
 from utils import send_logs
 from config import LOGGING_SETTINGS
 import config
@@ -835,18 +829,6 @@ Answers:
 
 cache_answer = cache_answer_prompt | llm.with_structured_output(CacheSufficient)
 
-<<<<<<< Updated upstream
-
-def cache_retreiver_call(query):
-    docs = cache_retreiver.similarity_search(
-        query,
-        config.CACHE_RETREIVER_DOCS,
-        metadata_filter=nodes.convert_metadata_to_jmespath({"is_cache": "True"}),
-    )
-    answers_str = [f"{no}. {i.metadata['answer']}" for no, i in enumerate(docs)]
-    index = cache_answer.invoke(
-        {"question": query, "answers": "\n".join(answers_str)}
-=======
 def cache_retriever_call(query):
     docs=cache_retriever.similarity_search(
         query,
@@ -862,7 +844,6 @@ def cache_retriever_call(query):
             "question":query,
             "answers":'\n'.join(answers_str)
         }
->>>>>>> Stashed changes
     ).index
     print(index)
 
@@ -870,13 +851,6 @@ def cache_retriever_call(query):
         return "No"
 
     else:
-<<<<<<< Updated upstream
-        entry = docs[index]
-        answer = entry.metadata["answer"]
-        final = {"answer": answer}
-
-    return final
-=======
         entry=docs[index]
         answer=entry.metadata['answer']
         final=answer
@@ -907,4 +881,3 @@ def cache_retriever_node(state:state.InternalRAGState ):
 
 
 
->>>>>>> Stashed changes
