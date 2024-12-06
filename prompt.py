@@ -14507,6 +14507,7 @@ Output:
 
         Instructions:
         Only generate charts for data that can be visualized effectively. If the data is qualitative or some part of the data is missing then do not generate any chart for that data.
+        Do not keep similar data for any 2 dictionaries if you are generating multiple dictionaries.
 
         #### OUTPUT ####
         Return a list of dictionaries with the following keys
