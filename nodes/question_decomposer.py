@@ -830,11 +830,15 @@ Answers:
 cache_answer = cache_answer_prompt | llm.with_structured_output(CacheSufficient)
 
 def cache_retriever_call(query):
-    docs=cache_retriever.similarity_search(
-        query,
-        config.cache_retriever_DOCS,
-        metadata_filter=nodes.convert_metadata_to_jmespath({"is_cache":"True"})
-        )
+    try:
+        docs=cache_retriever.similarity_search(
+            query,
+            config.cache_retriever_DOCS,
+            metadata_filter=nodes.convert_metadata_to_jmespath({"is_cache":"True"})
+            )
+    except:
+        return "No"
+
     #print(docs)
     answers_str=[f"{no}. {i.metadata['answer']}" for no,i in enumerate(docs)]
     #print(query)
