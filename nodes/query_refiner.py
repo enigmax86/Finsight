@@ -32,7 +32,7 @@ def refine_query(state: state.OverallState):
     clarifications = state["clarifications"]
     # Process clarifying questions and responses into a structured format
     combined_clarifications = " | ".join(
-        f"Q: {q['question']} options:{q["options"]}  A: {a}"
+        f"Q: {q['question']} options: {q['options']}  A: {a}"
         for q, a in zip(clarifying_questions, clarifications)
     )
     # Generate the final refined query using the original query and the combined clarifications
