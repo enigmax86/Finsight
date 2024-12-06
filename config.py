@@ -89,9 +89,9 @@ SIMULATE_ERRORS = {
     "anthropic": False,
     "gemini": False,
     "llama": False,
-    'mistral': False,
+    "mistral": False,
     "tavily": False,
-    "google": False,
+    "google_search": False,
     "bing": False,
     "retriever": False,
 }
@@ -114,7 +114,6 @@ WORKFLOW_SETTINGS = {
     "grade_answer": True,
     "grade_web_answer": True,
     "semantic_cache": True,
-    
     "check_safety": True,
     "query_expansion": False,
     "follow_up_questions": True,
@@ -183,9 +182,8 @@ WORKFLOW_SETTINGS = {
 LOGGING_SETTINGS = {
     "START": True,  # Always True
     "check_safety": True,
-    "split_path_decider_2" : True , 
-    "split_path_decider_1" : True , 
-
+    "split_path_decider_2": True,
+    "split_path_decider_1": True,
     "combine_conversation_history_v2": True,
     "combine_conversation_history": True,
     "refine_query": True,

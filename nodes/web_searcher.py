@@ -7,6 +7,7 @@ from langchain_community.utilities import BingSearchAPIWrapper
 from langchain_google_community import GoogleSearchAPIWrapper
 from langchain_core.tools import BaseTool
 from dotenv import load_dotenv
+
 load_dotenv()
 
 from nodes.data_loaders import (
@@ -29,7 +30,7 @@ class WebSearchTool(BaseTool):
     max_results: int = 1
 
     tavily_api_wrapper: TavilySearchResults = TavilySearchResults(max_results=1)
-    google_api_wrapper: GoogleSearchAPIWrapper = GoogleSearchAPIWrapper(k=1, google_api_key = "asidasidiad")
+    google_api_wrapper: GoogleSearchAPIWrapper = GoogleSearchAPIWrapper(k=1)
     bing_api_wrapper: BingSearchAPIWrapper = BingSearchAPIWrapper(k=1)  # type: ignore
 
     def _run(
@@ -42,7 +43,7 @@ class WebSearchTool(BaseTool):
                 raise RuntimeError("Simulating error in `tavily`")
 
             docs = self.tavily_api_wrapper.invoke({"query": query})
-            documents=[]
+            documents = []
 
             # Process docs based on its actual structure
             if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
