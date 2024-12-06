@@ -29,7 +29,6 @@ def rag1(state: state.InternalRAGState):
             "question_group_id": question_group_id,
         }
     )
-    print(f"\n\n {res} \n\n")
     answer = res["answer"]
     return {
         "decomposed_answers": [answer],
@@ -49,7 +48,6 @@ def rag2(state: state.InternalRAGState):
     ).combined_question
     log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
     res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
-    print(f"\n\n {res} \n\n")
     answer = res["answer"]
 
     return {
@@ -70,7 +68,6 @@ def rag3(state: state.InternalRAGState):
     ).combined_question
     log_message(f"Combined question:  {question}", f"question_group{question_group_id}")
     res = rag_e2e.invoke({"question": question, "question_group_id": question_group_id})
-    print(f"\n\n {res} \n\n")
     answer = res["answer"]
 
     return {

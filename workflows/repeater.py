@@ -198,7 +198,6 @@ def decomposer_node_1(state: state.OverallState):
         "log_tree" : log_tree ,
     }
 
-    print(f"INput state : {state} \n\n output_state : {output_state}") 
     send_logs(
         parent_node = parent_node , 
         curr_node= child_node , 
