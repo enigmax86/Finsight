@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import logging
+import multiprocessing
 import os
 from io import BytesIO
 from prompt import prompts
@@ -40,79 +41,78 @@ import uuid
 
 
 def serve_callable(
-        server,
-        route: str,
-        schema: type[pw.Schema],
-        callable_func: Callable,
-        **additional_endpoint_kwargs,
-    ):
-        def func_to_transformer(fn):
-            HTTP_CONN_RESPONSE_KEY = "result"
+    server,
+    route: str,
+    schema: type[pw.Schema],
+    callable_func: Callable,
+    **additional_endpoint_kwargs,
+):
+    def func_to_transformer(fn):
+        HTTP_CONN_RESPONSE_KEY = "result"
 
-            async_fn = coerce_async(fn)
+        async_fn = coerce_async(fn)
 
-            class FuncAsyncTransformer(
-                pw.AsyncTransformer, output_schema=pw.schema_from_types(result=dict)
-            ):
-                async def invoke(self, *args, **kwargs) -> dict:
-                    args = tuple(
-                        (
-                            arg.value
-                            if isinstance(arg, (pw.Json, pw.PyObjectWrapper))
-                            else arg
-                        )
-                        for arg in args
+        class FuncAsyncTransformer(
+            pw.AsyncTransformer, output_schema=pw.schema_from_types(result=dict)
+        ):
+            async def invoke(self, *args, **kwargs) -> dict:
+                args = tuple(
+                    (
+                        arg.value
+                        if isinstance(arg, (pw.Json, pw.PyObjectWrapper))
+                        else arg
                     )
-                    kwargs = {
-                        k: (
-                            v.value
-                            if isinstance(v, (pw.Json, pw.PyObjectWrapper))
-                            else v
-                        )
-                        for k, v in kwargs.items()
-                    }
+                    for arg in args
+                )
+                kwargs = {
+                    k: (v.value if isinstance(v, (pw.Json, pw.PyObjectWrapper)) else v)
+                    for k, v in kwargs.items()
+                }
 
-                    result = await async_fn(*args, **kwargs)
+                result = await async_fn(*args, **kwargs)
 
-                    return {HTTP_CONN_RESPONSE_KEY: result}
+                return {HTTP_CONN_RESPONSE_KEY: result}
 
-            def table_transformer(table: pw.Table) -> pw.Table:
-                return FuncAsyncTransformer(input_table=table).successful
+        def table_transformer(table: pw.Table) -> pw.Table:
+            return FuncAsyncTransformer(input_table=table).successful
 
-            return table_transformer
+        return table_transformer
 
-        server.serve(
-            route,
-            schema,
-            handler=func_to_transformer(callable_func),
-            **additional_endpoint_kwargs,
-        )
+    server.serve(
+        route,
+        schema,
+        handler=func_to_transformer(callable_func),
+        **additional_endpoint_kwargs,
+    )
 
-        return callable_func
+    return callable_func
 
-   
+
 class InputSchema(pw.Schema):
     question: str = pw.column_definition(
         description="Your question that you want the answer to",
     )
 
 
-def handler(question: str , prev_node):
+def handler(question: str, prev_node):
     question_group_id = str(uuid.uuid4())
     res = rag_e2e.invoke(
         {
             "question": question,
             "question_group_id": question_group_id,
-            "prev_node" : prev_node,
+            "prev_node": prev_node,
         }
     )
     print(f"{res}")
 
-    documents=[doc.model_dump() for doc in res['documents']]
-    documents_after_metada=[doc.model_dump() for doc in res['documents_after_metadata_filter']]
-    res['documents']=documents
-    res['documents_after_metadata_filter']=documents_after_metada
+    documents = [doc.model_dump() for doc in res["documents"]]
+    documents_after_metada = [
+        doc.model_dump() for doc in res["documents_after_metadata_filter"]
+    ]
+    res["documents"] = documents
+    res["documents_after_metadata_filter"] = documents_after_metada
     return res
+
 
 rest_kwargs = {"methods": ("GET", "POST")}
 
@@ -269,6 +269,13 @@ if __name__ == "__main__":
     )
 
     ##ADDING IN SERVE CALLABLE FOR OTHER END POINTS
-    serve_callable(server,"/answer", InputSchema, handler, **rest_kwargs)
+    serve_callable(server, "/answer", InputSchema, handler, **rest_kwargs)
 
-    server.run()
+    def run_server(server):
+        server.run()
+
+    while True:
+        process = multiprocessing.Process(target=run_server, args=(server,))
+        process.start()
+        process.join()
+        print("server ended...")
