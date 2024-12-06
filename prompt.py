@@ -14342,14 +14342,6 @@ Write a series of queries to extract Key Performance Indicators (KPIs) from the 
                 output= {question= What was the groundbreaking feature of the smartphone invented in 2023?, non_committal= 1}
                 """
         
-        extract_compamy_system_prompt = """Extract the company name and fiscal year from the following financial statement text. The fiscal year is often noted as a specific year (e.g., 2023 or 'Fiscal Year 2023'). """
-        
-        TABLE_PARSE_PROMPT = """Explain the following table row by row, covering each detail precisely.
-For each row, include all values and their associated units, measurements, or categories with the appropriate column names.
-Begin each row explanation by identifying the row title or label if present. For each of the rows, describe each column with its specific information and unit, and ensure no data is skipped.
-Make sure each row is in natural language and not just labels and numbers.
-If it is not a table, return 'No table.'."""
-
         # -----------------chart and insight prompts -----------------#
 
         is_visualizable_prompt = """
@@ -14486,6 +14478,42 @@ Output:
         - Best for: Composition analysis, part-to-whole relationships
         - Use sparingly, only when showing proportions
         Output should be a list of dictionaries with keys as type, data and instructions.
+
+        Here are some examples to guide you:
+        Input:
+        - The revenue of Company A was 100 million in 2020, 120 million in 2021, and 150 million in 2022.
+        - The revenue of Company B was 80 million in 2020, 90 million in 2021, and 110 million in 2022.
+        Output:
+        [
+            {{
+                "type": "Line Chart",
+                "data": "Company A: 100 million (2020), 120 million (2021), 150 million (2022), Company B: 80 million (2020), 90 million (2021), 110 million (2022)",
+                "instructions": "This line chart visualizes the revenue trend of Company A and Company B over the years 2020-2022."
+            }},
+            {{
+                "type": "Bar Chart",
+                "data": "Company A: 100 million, 120 million, 150 million, Company B: 80 million, 90 million, 110 million",
+                "instructions": "This bar chart compares the revenue of Company A and Company B across the years 2020-2022."
+            }}
+        ]
+
+        Input:
+        - The sales of Product X were higher in Q1 and Q3 compared to Q2 and Q4.
+        - The sales of Product Y were consistent across all quarters.
+        Output:
+        []
+        Reason: The data provided is qualitative and does not contain numerical values, making it unsuitable for chart visualization.
+
+
+        Instructions:
+        Only generate charts for data that can be visualized effectively. If the data is qualitative or some part of the data is missing then do not generate any chart for that data.
+
+        #### OUTPUT ####
+        Return a list of dictionaries with the following keys
+        - type: The type of chart to be generated (e.g., Line Chart, Bar Chart, Pie Chart)
+        - data: The data to be visualized in the chart
+        - instructions: A brief description of the chart and the data it represents.
+
         Where type is the type of chart, data is the data to be visualized and instructions are the instructions 
         you need to give to the code writer for generating the code for the chart.
         """

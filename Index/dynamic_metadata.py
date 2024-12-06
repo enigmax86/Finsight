@@ -8,7 +8,7 @@ import os
 
 client = instructor.from_anthropic(anthropic.Anthropic())
 
-os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata"
+# os.environ["TESSDATA_PREFIX"] = "/usr/share/tesseract-ocr/4.00/tessdata"
 
 FINANCE_TERMS_LITERALS = Literal[
     "financial_accounting",
