@@ -73,11 +73,11 @@ def tree_log(message, component="main"):
 
 def hover_text_func(curr_node , output_state):
     if curr_node.split("//")[0] == "extract_metadata":
-        return f"Decomposed_Question : {output_state.get("question" , "")} \n Metadata : {output_state.get("metadata", "")}"
+        return f"Decomposed_Question : {output_state.get('question' , '')} \n Metadata : {output_state.get('metadata', '')}"
     elif curr_node.split("//")[0] == "generate_answer_with_citation_state":
-        return f"Answer : {output_state.get("answer", "")}"
+        return f"Answer : {output_state.get('answer', '')}"
     elif curr_node.split("//")[0] == "generate_web_answer":
-        return f"Web answer : {output_state.get("answer", "")}"
+        return f"Web answer : {output_state.get('answer', '')}"
     elif curr_node.split("//")[0] == "combine_answer_analysis":
         return f"Final Answer : {output_state.get('final_answer', '')}"
     elif curr_node.split("//")[0] == "":
