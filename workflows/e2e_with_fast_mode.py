@@ -44,7 +44,11 @@ def get_e2e_workflow(mode="fast"):
         # TODO: add more fast mode settings
     else:
         # TODO: add slow mode settings
-        pass
+        config.DECOMPOSER_DEPTH = 3
+        config.NUM_PREV_MESSAGES = 5
+        config.MAX_PERSONAS_GENERATED = 4
+        config.MAX_QUESTIONS_GENERATED_BY_EACH_PERSONA = 3
+        config.MAX_QUESTIONS_TO_ASK = 3
 
     # fmt: off
     graph = StateGraph(state.OverallState)
