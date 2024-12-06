@@ -849,7 +849,6 @@ def cache_retriever_call(query):
             "answers":'\n'.join(answers_str)
         }
     ).index
-    print(index)
 
     if index == -1:
         return "No"
@@ -870,9 +869,8 @@ def cache_retriever_node(state:state.InternalRAGState ):
 
     output=cache_retriever_call(state['question'])
     answer=''
-    if output!='no':
+    if output!='No':
         answer=output
-    print(output)
 
     return{
         'cache_output':output,

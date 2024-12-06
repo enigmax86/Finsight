@@ -190,13 +190,6 @@ answer_analysis = answer_analysis_prompt | llm | StrOutputParser()
 
 def combine_answer_analysis(state: state.OverallState):
     log_message("--COMBINING THE ANSWER--")
-    print(
-        {
-            "query": state["question"],
-            "answer": state["final_answer"],
-            "KPI_answer": state.get("kpi_answer", None),
-        }
-    )
     answer = answer_analysis.invoke(
         {
             "query": state["question"],
