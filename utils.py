@@ -102,14 +102,14 @@ def send_logs(
         tree_log(f"{payload}")
         # if response.status_code == 200:
         #     # tree_log(f"{curr_node}  : Request successful." , 1)
-        #     # log_message(f"{curr_node}  : Request successful." , 1)
+            # log_message(f"{curr_node}  : Request successful." , 1)
         #     # log_message(f"{{'parent_node': {payload['parent_node']} \n 'current_node' : {payload['current_node']} \n 'child_node' : {payload['child_node']} \n 'text' : {payload['text']}\n\n }}" , 1)
 
-        #     return response.json()  # Return the JSON response from the server
+            # return response.json()  # Return the JSON response from the server
         # else:
         #     # tree_log(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
-        #     # log_message(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
-        #     return None
+            # log_message(f"{curr_node} : Request failed with status code: {response.status_code}"  ,1)
+            # return None
         
         # tree_log()
     except requests.exceptions.RequestException as e:

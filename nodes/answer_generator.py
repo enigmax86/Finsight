@@ -330,14 +330,13 @@ Example 2 :
 
  [If there is a url in the citation then use format_for_web_sources]
  [Use format_from_document_sources: If there is no url in the citation which means the citation is from the ]
- Format_for_web_sources  : {format1}
+ Format_for_web_sources (If citation has a website) : {format1}
  Format_for_document_sources : {format2}
 
 Ensure:
-- Inline citations are correctly numbered.
-- Make sure there is a list of Sources at the end of the answer 
-- The numbers in the sources list at the end should correspond accurately to the inline citations. 
+- Inline citations are correctly numbered. 
 - Make sure you do not miss any citation from the combined citations.
+- Always use exact citations ( pdf name or website ) from the citations. 
 - Always use exact urls if present. Do not use urls if not present. Never create artificial urls for a citation in any case.
 
 Input:
@@ -355,12 +354,49 @@ citation_adder = citation_adder_prompt_template | llm.with_structured_output(
     AnswerWithCitationOutput
 )
 
+web_citation_adder_prompt = """
+You are tasked with adding inline citations and a list of sources to a given answer. 
+The citations are provided as a list of dictionaries containing citation content , url of the source . 
+
+Your tasks:
+1. Identify where each citation's `citation_content` matches the `final_answer`. It may not be an exact match but if the data or information from the citation content is used in a sentence in the final answer then citation needs to be added there in the final answer.
+2. Add an inline citation in the format mentioned below immediately after the matching sentence / used information  in the answer.
+3. Make sure there is a list of sources at the end of the answer. 
+4. At the end of the answer, include a "Sources" section listing all the citations with their corresponding numbers
+Example 1 : 
+    Sources:
+    [1] <title> , <website_link>
+
+ [If there is a url in the citation then use format_for_web_sources]
+ Format_for_web_sources (If citation has a website) : {format1}
+
+Ensure:
+- Inline citations are correctly numbered. 
+- Make sure you do not miss any citation from the combined citations.
+- Always use exact urls if present. Do not use urls if not present. Never create artificial urls for a citation in any case.
+
+Input:
+- Final Answer: {final_answer}
+- Citations: {combined_citations}
+
+Output:
+The answer with inline citations and the sources list.
+"""
+
+
+web_citation_adder_prompt_template = ChatPromptTemplate.from_template(web_citation_adder_prompt)
+
+web_citation_adder = web_citation_adder_prompt_template | llm.with_structured_output(
+    AnswerWithCitationOutput
+)
+
 
 def append_citations(state: state.OverallState):
     """
     Generate final answer with inline citations and sources using LLM.
     """
     combined_citations = state["combined_citations"]
+    print(f"\n Combined citations : \n {combined_citations} \n")
     final_answer = state["final_answer"]
 
     # for citation in combined_citations:
@@ -400,7 +436,65 @@ def append_citations(state: state.OverallState):
     ##### Server Logging part
 
     output_state = {
-        "final_answer_with_citations": final_answer_with_citations,
+        "final_answer": final_answer_with_citations,
+        "prev_node": child_node,
+        "log_tree": log_tree,
+        "combine_answer_parents": child_node,
+    }
+
+    send_logs(
+        parent_node=parent_node,
+        curr_node=child_node,
+        child_node=None,
+        input_state=state,
+        output_state=output_state,
+        text=child_node.split("//")[0],
+    )
+
+    ######
+
+    return output_state
+
+
+def append_citations_internal(state: state.OverallState):
+    """
+    Generate final answer with inline citations and sources using LLM.
+    """
+
+    combined_citations = state["citations"]
+    final_answer = state["answer"]
+
+    print(f"combine_citations : {combined_citations}")
+    print(f"final_answer : {final_answer}")
+
+    # for citation in combined_citations:
+    #     if citation
+    # Prepare input for the LLM
+    input_data = {
+        "final_answer": final_answer,
+        "combined_citations": combined_citations,
+        "format1": format1,
+    }
+
+    # Invoke the LLM with the prompt
+    result = web_citation_adder.invoke(input_data)
+    final_answer_with_citations = result.final_answer
+
+    ###### log_tree part
+    # import uuid , nodes
+    id = str(uuid.uuid4())
+    child_node = nodes.append_citations_internal.__name__ + "//" + id
+    parent_node = state.get("prev_node", "START")
+    log_tree = {}
+    if not LOGGING_SETTINGS["append_citations"]:
+        child_node = parent_node
+    log_tree[parent_node] = [child_node]
+    ######
+
+    ##### Server Logging part
+    print(final_answer_with_citations)
+    output_state = {
+        "answer": final_answer_with_citations,
         "prev_node": child_node,
         "log_tree": log_tree,
         "combine_answer_parents": child_node,
@@ -482,7 +576,7 @@ def generate_web_answer(state: state.InternalRAGState):
             "context": remove_unnecessary_metadata_for_generation(documents),
             "question": question,
         }
-    )  # type: ignore
+    )  # type: ignore 
 
     web_generated_answer = res.main_answer
     answer = res.main_answer

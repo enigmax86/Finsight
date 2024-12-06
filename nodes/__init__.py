@@ -12,6 +12,7 @@ from .answer_generator import (
     generate_web_answer,
     append_citations,
     generate_answer_with_citation_state,
+    append_citations_internal , 
 )
 from .metadata_extractor import extract_metadata
 from .question_decomposer import (

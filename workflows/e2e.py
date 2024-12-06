@@ -38,8 +38,8 @@ def send_to_answer_analysis(state: state.OverallState):
 graph = StateGraph(state.OverallState)
 
 graph.add_node(nodes.general_llm.__name__, nodes.general_llm)
-graph.add_node("standalone_rag", map_fields_in_node(rag_e2e, {"answer":"final_answer" ,  "prev_node" : "combine_answer_parents"}))
-graph.add_node("web_rag", map_fields_in_node(web_rag, {"answer":"final_answer" ,  "prev_node" : "prev_node"}))
+graph.add_node("standalone_rag", map_fields_in_node(rag_e2e, {"answer":"final_answer" ,  "prev_node" : "combine_answer_parents" , "citations" : "combined_citations"}))
+graph.add_node("web_rag", map_fields_in_node(web_rag, {"answer":"final_answer" ,  "prev_node" : "prev_node" , "citations": "combined_citations"}))
 graph.add_node(nodes.identify_missing_reports.__name__, nodes.identify_missing_reports)
 graph.add_node(nodes.download_missing_reports.__name__, nodes.download_missing_reports)
 graph.add_node("decomposed_rag", repeater)
@@ -47,6 +47,7 @@ graph.add_node(dummpy_pre_kpi_node.__name__, dummpy_pre_kpi_node)
 graph.add_node("kpi_rag", map_fields_in_node(kpi_workflow, {"final_answer": "kpi_answer" ,  "prev_node" : "combine_answer_parents" }))
 graph.add_node("persona_rag", persona_workflow)
 graph.add_node("combine_answer_v1", nodes.combine_answer_analysis)
+graph.add_node(nodes.append_citations.__name__ , nodes.append_citations)
 
 graph.add_node(nodes.combine_conversation_history.__name__, nodes.combine_conversation_history)
 
@@ -124,7 +125,8 @@ graph.add_edge("decomposed_rag", "combine_answer_v1")
 graph.add_edge("kpi_rag", "combine_answer_v1")
 graph.add_edge("persona_rag", "combine_answer_v1")
 
-graph.add_edge("combine_answer_v1",rag_end_node)
+graph.add_edge("combine_answer_v1", nodes.append_citations.__name__)
+graph.add_edge(nodes.append_citations.__name__, rag_end_node)
 
 # fmt: on
 

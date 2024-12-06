@@ -29,7 +29,7 @@ class WebSearchTool(BaseTool):
     max_results: int = 1
 
     tavily_api_wrapper: TavilySearchResults = TavilySearchResults(max_results=1)
-    google_api_wrapper: GoogleSearchAPIWrapper = GoogleSearchAPIWrapper(k=1, google_api_key = "asidasidiad")
+    google_api_wrapper: GoogleSearchAPIWrapper = GoogleSearchAPIWrapper(k=1 )
     bing_api_wrapper: BingSearchAPIWrapper = BingSearchAPIWrapper(k=1)  # type: ignore
 
     def _run(
@@ -42,28 +42,31 @@ class WebSearchTool(BaseTool):
                 raise RuntimeError("Simulating error in `tavily`")
 
             docs = self.tavily_api_wrapper.invoke({"query": query})
+            documents = []
+            log_message(f"{docs} , type : {type(docs)} " , 1)
 
             # Process docs based on its actual structure
             if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
                 for d in docs:  # If docs are Document instances
-                    docs.append(
+                    documents.append(
                         Document(metadata=d.metadata, page_content=d.page_content)
                     )
             elif isinstance(docs, list) and all(
                 isinstance(d, dict) and "content" in d for d in docs
             ):
                 for d in docs:  # If docs are dictionaries
-                    docs.append(
+                    documents.append(
                         Document(metadata={"url": d["url"]}, page_content=d["content"])
+                        # Document(metadata=d.metadata, page_content=d.page_content)
                     )
             else:
                 web_results = "\n".join(
                     docs
                 )  # Assume docs is a list of strings or has content directly
                 web_results = Document(page_content=web_results)
-                docs = [web_results]
+                documents = [web_results]
 
-            return docs
+            return documents
         except Exception:
             try:
                 try:

@@ -100,7 +100,7 @@ def grade_documents(state: state.InternalRAGState):
         parent_node = "START"
     log_tree = {}
 
-    if not LOGGING_SETTINGS["grade_documents"]:
+    if not LOGGING_SETTINGS["grade_documents"] or state.get('send_log_tree_logs',"") == "False":
         child_node = parent_node
 
     log_tree[parent_node] = [child_node]

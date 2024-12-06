@@ -57,7 +57,7 @@ def chatbot():
     print("Welcome to the 10-K Analyzer Chatbot. Ask your question below.")
     question = input("Question: ")
 
-    initial_input = {"question": question, "fast_vs_slow": "slow"}
+    initial_input = {"question": question, "fast_vs_slow": "slow" , "user_id":user_id, }
     thread: RunnableConfig = {"configurable": {"thread_id": "1"}}
     to_restart_from: Optional[RunnableConfig] = None
     num_question_asked = 0

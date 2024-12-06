@@ -361,7 +361,8 @@ You are a financial analyst who has been given the task of drafting an answer to
 To achieve this you have used your team to research an answer to the question. You have additionally ran detailed analysis into the quantitivate aspects related to your question. This will let you add supporting detail to your answer.
 
 You are now tasked with combining these answers appropriately to get the final answer to the main question.
-Make sure you include all the necessary facts and details from the answers to create a comprehensive final answer. Be sure not to miss out on any important information."""
+Make sure you include all the necessary facts and details from the answers to create a comprehensive final answer. Be sure not to miss out on any important information.
+"""
 
 answer_analysis_prompt = ChatPromptTemplate.from_messages(
     [

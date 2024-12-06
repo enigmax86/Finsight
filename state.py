@@ -226,7 +226,8 @@ class OverallState(TypedDict):
     combined_documents: Annotated[List[Document], operator.add]
     missing_company_year_pairs: List[dict]
     reports_to_download: List[dict]
-
+    answer : str # For appending citations to standalone_rag , web_rag  
+    citations : str
     db_state: List[dict]
 
     personas: List[dict[str, str]]
@@ -299,8 +300,9 @@ class OverallState(TypedDict):
     combine_answer_parents: Annotated[
         str, prev_node_merge2
     ]  # parent nodes for final_combine_answer_analysis
-
-
+    aggregate1_parents: Annotated[str, prev_node_merge2]  # parent nodes for aggregate nodes
+    aggregate2_parents: Annotated[str, prev_node_merge2]  # parent nodes for aggregate nodes    
+    aggregate3_parents: Annotated[str, prev_node_merge2]  # parent nodes for aggregate nodes    
 class InternalRAGState(TypedDict):
     ## Ques
     user_id: str
@@ -372,7 +374,7 @@ class InternalRAGState(TypedDict):
 
     send_log_tree_logs: str
     prev_node_rewrite: str
-
+    aggregate1_parents: Annotated[str, prev_node_merge2]  # parent nodes for aggregate nodes
 
 class QuestionDecomposer(TypedDict):
     subquestions: Annotated[List[str], operator.add]

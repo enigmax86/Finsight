@@ -18,11 +18,16 @@ if WORKFLOW_SETTINGS["assess_graded_documents"] or WORKFLOW_SETTINGS["assess_met
     graph.add_edge(nodes.search_web.__name__, nodes.generate_web_answer.__name__)
     if WORKFLOW_SETTINGS["grade_web_answer"]:
         graph.add_node(nodes.grade_web_answer.__name__ , nodes.grade_web_answer)
+        # graph.add_node(nodes.append_citations_internal.__name__ , nodes.append_citations_internal)
 
         graph.add_edge(nodes.generate_web_answer.__name__ , nodes.grade_web_answer.__name__)
         graph.add_edge(nodes.grade_web_answer.__name__ , END)
+        # graph.add_edge(nodes.grade_web_answer.__name__ , nodes.append_citations_internal.__name__)
+        # graph.add_edge(nodes.append_citations_internal.__name__ , END)
     else:
-        graph.add_edge(nodes.generate_web_answer.__name__, END)
+        graph.add_edge(nodes.generate_web_answer.__name__ , END)
+        # graph.add_edge(nodes.generate_web_answer.__name__, nodes.append_citations_internal.__name__)
+        # graph.add_edge(nodes.append_citations_internal.__name__ , END)
 
 if WORKFLOW_SETTINGS["rewrite_with_hyde"]:
     graph.add_node("query_rewriter", nodes.rewrite_with_hyde)
@@ -158,8 +163,14 @@ if not WORKFLOW_SETTINGS["grade_answer"] and not WORKFLOW_SETTINGS["check_halluc
     if WORKFLOW_SETTINGS['calculator']:
         graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.calc_agent.__name__)
         graph.add_edge(nodes.calc_agent.__name__, END)
+        # # graph.add_node(nodes.append_citations_internal.__name__ , nodes.append_citations_internal)
+        # graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.append_citations_internal.__name__)
+        # graph.add_edge(nodes.append_citations_internal.__name__ , nodes.calc_agent.__name__)
+        # graph.add_edge(nodes.calc_agent.__name__, END)
     else:
         graph.add_edge(nodes.generate_answer_with_citation_state.__name__, END)
+        # graph.add_edge(nodes.generate_answer_with_citation_state.__name__, nodes.append_citations_internal.__name__)
+        # graph.add_edge(nodes.append_citations_internal.__name__ ,  END) 
 # fmt: on
 
 if WORKFLOW_SETTINGS["with_site_blocker"]:

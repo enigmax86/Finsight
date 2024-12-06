@@ -88,8 +88,9 @@ SIMULATE_ERRORS = {
     "anthropic": False,
     "gemini": False,
     "llama": False,
+    "mistral": False , 
     "tavily": False,
-    "google": False,
+    "google_search": False,
     "bing": False,
     "retriever": False,
 }
@@ -97,7 +98,7 @@ SIMULATE_ERRORS = {
 # Set to "stdout" to log to stdout, "server" to send the logs to the server, or a file name to log to a file
 LOG_FILE_NAME = "pipeline_log.txt"
 
-LOGGING_ENDPOINT = "http://192.168.156.15:8000/receive_nodes/"
+LOGGING_ENDPOINT = "http://192.168.198.15:8000/receive_nodes/"
 
 WORKFLOW_SETTINGS = {
     "metadata_filtering": True,
@@ -208,11 +209,11 @@ LOGGING_SETTINGS = {
     "decomposer_node_1": True,  # Always True
     "rag_1_time": True,
     # rag_e2e nodes ( Atleast 1 should be True : To visualize branching )
-    "expand_question": False,
+    "expand_question": True,
     "extract_metadata": True,
     "retrieve_documents_with_metadata": True,
     "grade_documents": True,
-    "rewrite_with_hyde": False,
+    "rewrite_with_hyde": True,
     "rewrite_question": True,
     "generate_answer_with_citation_state": True,
     "grade_answer": True,
@@ -224,6 +225,7 @@ LOGGING_SETTINGS = {
     "check_hallucination": True,
     "check_hallucination_hhem": True,
     ####
+    "general_llm" : True , 
     "aggregate1": True,
     "decomposer_node_2": True,
     "rag_2_time": True,

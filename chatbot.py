@@ -52,7 +52,7 @@ def chatbot():
     initial_input = {
         "question": question,
         "fast_vs_slow": "slow",
-        "user_id":user_id
+        "user_id":user_id,
         # "image_path": "./images/image6.png"
     }
     final_answer=""
