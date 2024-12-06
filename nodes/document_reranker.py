@@ -1,3 +1,4 @@
+import uuid
 from pydantic import BaseModel, Field
 import cohere
 
@@ -23,22 +24,18 @@ def rerank_documents(state: state.InternalRAGState):
     log_message("---RERANKING DOCUMENTS WITH COHERE---")
     documents = state["documents"]
     query = state["question"]
-    formatted_documents = [{"text": doc} for doc in documents]
+    document_texts = [doc.page_content for doc in documents]
 
     # Use Cohere's rerank API to rerank the documents
     response = cohere_client.rerank(
         model="rerank-english-v2.0",  # Specify the model version
         query=query,
-        documents=formatted_documents,
+        documents=document_texts,
         top_n=len(documents),  # Retrieve all documents in ranked order
-    )
-
-    # Store reranked documents based on relevance score
-    reranked_docs = [(doc.text, doc.relevance_score) for doc in response]
+    ).results
 
     # Sort documents by relevance score (highest first)
-    reranked_docs = sorted(reranked_docs, key=lambda x: x[1], reverse=True)
-    reranked = [doc for doc, score in reranked_docs]
+    reranked_docs = [documents[res.index] for res in response]
 
     ###### log_tree part
     # import uuid , nodes
@@ -61,7 +58,7 @@ def rerank_documents(state: state.InternalRAGState):
     ##### Server Logging part
 
     output_state = {
-        "documents": reranked,
+        "documents": reranked_docs,
         "prev_node": child_node,
         "log_tree": log_tree,
     }
@@ -78,5 +75,3 @@ def rerank_documents(state: state.InternalRAGState):
     ######
 
     return output_state
-
-    return {"documents": reranked}
