@@ -116,15 +116,7 @@ class LLM(BaseChatModel):
                 except Exception as e:
                     log_message(f"{model} failed on attempt {attempt + 1}: {e}")
 
-        user_input_given = input("All models failed. Do you want to retry? (y/n): ").strip().lower()
-        if user_input_given in {"yes", "y"}:
-            log_message("Retrying as per user request...")
-            from dotenv import load_dotenv
-            load_dotenv(override=True)
-            self.instanciate_models()
-            return self.invoke(input_given, config, stop=stop, **kwargs)  # Recursive retry
-        else:
-            raise RuntimeError("All models failed, and user chose not to retry.")
+        raise RuntimeError("All models failed, and user chose not to retry.")
 
     @override
     def with_structured_output(
