@@ -13,7 +13,7 @@ graph = StateGraph(state.InternalRAGState)
 graph.add_node(nodes.generate_answer_with_citation_state.__name__, nodes.generate_answer_with_citation_state)
 
 
-if WORKFLOW_SETTINGS['semantic_cache']:
+if WORKFLOW_SETTINGS["semantic_cache"]:
     graph.add_node(nodes.cache_retriever_node.__name__, nodes.cache_retriever_node)
 
 
@@ -47,7 +47,7 @@ if WORKFLOW_SETTINGS["metadata_filtering"]:
     else:
         graph.add_node("retriever", nodes.retrieve_documents_with_metadata)
     
-    if WORKFLOW_SETTINGS['semantic_cache']:
+    if WORKFLOW_SETTINGS["semantic_cache"]:
         graph.add_edge(START, nodes.cache_retriever_node.__name__)
         graph.add_conditional_edges(
             nodes.cache_retriever_node.__name__,
@@ -82,7 +82,7 @@ if WORKFLOW_SETTINGS["metadata_filtering"]:
         )
 else:
 
-    if WORKFLOW_SETTINGS['semantic_cache']:
+    if WORKFLOW_SETTINGS["semantic_cache"]:
         graph.add_edge(START, nodes.cache_retriever_node.__name__)
         graph.add_conditional_edges(
             nodes.cache_retriever_node.__name__,
@@ -123,7 +123,7 @@ if WORKFLOW_SETTINGS["grade_documents"]:
 if WORKFLOW_SETTINGS["reranking"]:
     graph.add_node(nodes.rerank_documents.__name__, nodes.rerank_documents)
 
-    if not WORKFLOW_SETTINGS["grade_documents"]:
+    if not WORKFLOW_SETTINGS["grade_documents"] and not WORKFLOW_SETTINGS["assess_metadata_filters"]:
         graph.add_edge("retriever", nodes.rerank_documents.__name__)
 
     graph.add_edge(nodes.rerank_documents.__name__, nodes.generate_answer_with_citation_state.__name__)
