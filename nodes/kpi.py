@@ -147,9 +147,6 @@ def _get_required_value(inp: dict[str, str]):
 def get_required_kpis(state: state.KPIState):
     # log_message(f"---- GETTING REQUIRED KPIs FOR : {analyses_to_be_done}")
     analyses_to_be_done = state["analyses_to_be_done"]  # filled in by query clarifier
-    print(
-        f"---- GETTING REQUIRED KPIs FOR {len(analyses_to_be_done)} analyses: {analyses_to_be_done}"
-    )
     log_message(
         f"---- GETTING REQUIRED KPIs FOR {len(analyses_to_be_done)} analyses: {analyses_to_be_done}",
     )
