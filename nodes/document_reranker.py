@@ -23,19 +23,22 @@ class DocumentRerank(BaseModel):
 def rerank_documents(state: state.InternalRAGState):
     log_message("---RERANKING DOCUMENTS WITH COHERE---")
     documents = state["documents"]
-    query = state["question"]
-    document_texts = [doc.page_content for doc in documents]
+    if len(documents) == 0:
+        reranked_docs = documents
+    else:
+        query = state["question"]
+        document_texts = [doc.page_content for doc in documents]
 
-    # Use Cohere's rerank API to rerank the documents
-    response = cohere_client.rerank(
-        model="rerank-english-v2.0",  # Specify the model version
-        query=query,
-        documents=document_texts,
-        top_n=len(documents),  # Retrieve all documents in ranked order
-    ).results
+        # Use Cohere's rerank API to rerank the documents
+        response = cohere_client.rerank(
+            model="rerank-english-v2.0",  # Specify the model version
+            query=query,
+            documents=document_texts,
+            top_n=len(documents),  # Retrieve all documents in ranked order
+        ).results
 
-    # Sort documents by relevance score (highest first)
-    reranked_docs = [documents[res.index] for res in response]
+        # Sort documents by relevance score (highest first)
+        reranked_docs = [documents[res.index] for res in response]
 
     ###### log_tree part
     # import uuid , nodes
