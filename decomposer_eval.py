@@ -2,7 +2,7 @@ from datetime import datetime
 import config
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.runnables.config import RunnableConfig
-from workflows.simple_parallel import simple_parallel as app
+from workflows.gen_critic_rag import generator_critic as app
 from workflows.kpi import kpi_workflow
 import sys
 

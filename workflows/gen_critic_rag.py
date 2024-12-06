@@ -80,7 +80,8 @@ def rag3(state: state.InternalRAGState):
 
 
 def start_rag(state: state.OverallState):
-    return {}
+    question=state["question"]
+    return {"question":question}
 
 
 graph = StateGraph(state.OverallState)
