@@ -42,18 +42,19 @@ class WebSearchTool(BaseTool):
                 raise RuntimeError("Simulating error in `tavily`")
 
             docs = self.tavily_api_wrapper.invoke({"query": query})
+            documents=[]
 
             # Process docs based on its actual structure
             if isinstance(docs, list) and all(isinstance(d, Document) for d in docs):
                 for d in docs:  # If docs are Document instances
-                    docs.append(
+                    documents.append(
                         Document(metadata=d.metadata, page_content=d.page_content)
                     )
             elif isinstance(docs, list) and all(
                 isinstance(d, dict) and "content" in d for d in docs
             ):
                 for d in docs:  # If docs are dictionaries
-                    docs.append(
+                    documents.append(
                         Document(metadata={"url": d["url"]}, page_content=d["content"])
                     )
             else:
@@ -61,9 +62,9 @@ class WebSearchTool(BaseTool):
                     docs
                 )  # Assume docs is a list of strings or has content directly
                 web_results = Document(page_content=web_results)
-                docs = [web_results]
+                documents = [web_results]
 
-            return docs
+            return documents
         except Exception:
             try:
                 try:

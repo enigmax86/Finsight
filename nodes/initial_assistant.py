@@ -37,17 +37,6 @@ import jsonlines
 def combine_conversation_history(state: state.OverallState, vector_store=None):
     messages = state.get("messages", [])
     user_id = state["user_id"]
-    file_path = os.path.join("data_convo", "conversation_history.jsonl")
-    if os.path.exists(file_path):
-        log_message(f"Loading conversation history from {file_path}.")
-        with jsonlines.open(file_path) as reader:
-            for record in reader:
-                if record["record_id"] == user_id:
-                    messages.append(HumanMessage(role="User", content=record["query"]))
-                    messages.append(AIMessage(role="Chatbot", content=record["answer"]))
-    else:
-        log_message(f"No external conversation history found in {file_path}.")
-
     num_messages = len(state["messages"])
     if num_messages == 0:
         log_message("No conversation history available.")
@@ -68,12 +57,12 @@ def combine_conversation_history(state: state.OverallState, vector_store=None):
         query,
         config.NUM_PREV_MESSAGES,
         metadata_filter=nodes.convert_metadata_to_jmespath(
-            {"is_cache": "False", "record_id": user_id}
+            {"record_id": user_id}
         ),
     )
 
     retrieved_context = "\n".join(
-        f"{context['role']}: {context['content']}" for context in retrieved_contexts
+        f"User:{context['query']}\n Chatbot : {context["answer"]}" for context in retrieved_contexts
     )
 
     # Combine both sources of context

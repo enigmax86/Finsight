@@ -219,6 +219,7 @@ class OverallState(TypedDict):
     user_id: str
     messages: Annotated[List[str], operator.add]
     question: str
+    context_required : bool
     follow_up_questions: List[str]
     combined_citations: Annotated[List[dict], operator.add]
     final_answer: str
