@@ -2,7 +2,7 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import MemorySaver
 
 import state
-from workflows.rag_e2e import rag_e2e
+from workflows.repeater import repeater
 
 # Cannot put it in nodes.__init__ because of circular imports
 from nodes import persona as persona_nodes
@@ -23,7 +23,7 @@ def should_continue(state: state.PersonaState):
 def rag_tool_node(state: state.PersonaState):
     parent_node = state.get("prev_node", "START")
 
-    res = rag_e2e.invoke(
+    res = repeater.invoke(
         {
             "question": state["persona_generated_questions"][-1],
             "prev_node": parent_node,
@@ -50,7 +50,7 @@ def rag_tool_node(state: state.PersonaState):
     ##### Server Logging part
 
     output_state = {
-        "persona_generated_answers": [res["answer"]],
+        "persona_generated_answers": [res["final_answer"]],
         "prev_node": child_node,
         "log_tree": log_tree,
     }
