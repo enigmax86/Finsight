@@ -22,7 +22,9 @@ from config import SIMULATE_ERRORS
 from utils import log_message
 from .model_wrappers import ChatGemini, Llama
 from dotenv import load_dotenv
+
 load_dotenv()
+
 
 class LLM(BaseChatModel):
     openai: Optional[ChatOpenAI] = None
@@ -44,9 +46,9 @@ class LLM(BaseChatModel):
         """
         # Define initialization logic for each model
         model_initializers = {
-            "openai": lambda: ChatOpenAI(model="gpt-4o-mini"),
+            "openai": lambda: ChatOpenAI(model="gpt-4o"),
             "anthropic": lambda: ChatAnthropic(model="claude-3-5-haiku-20241022"),  # type: ignore
-            "mistral": lambda: ChatMistralAI(model="mistral-large-latest"),  # type: ignore
+            "mistral": lambda: ChatMistralAI(model="open-mixtral-large-latest"),  # type: ignore
             "gemini": lambda: ChatGemini(model="gemini-1.5-flash"),
             "llama": lambda: Llama("meta/meta-llama-3-70b-instruct"),
         }
@@ -83,7 +85,6 @@ class LLM(BaseChatModel):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.instanciate_models()
-        
 
     @override
     def invoke(
